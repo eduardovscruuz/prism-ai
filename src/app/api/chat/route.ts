@@ -29,6 +29,10 @@ import { languageModel } from "@/server/llm/provider";
 import { systemPrompt } from "@/server/llm/system-prompt";
 import { rateLimit } from "@/server/rate-limit";
 import { enabledToolsFor, toolErrorMessage } from "@/server/tools";
+import { fileIdsIn, resolveAttachmentsForModel } from "@/server/chat/attachments";
+import { FILE_URL_PATTERN, getOwnedFilesMeta } from "@/server/files/storage";
+import { files as filesTable } from "@/server/db/schema";
+import { inArray } from "drizzle-orm";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -41,8 +45,19 @@ const bodySchema = z.object({
   message: z.object({
     role: z.literal("user"),
     parts: z
-      .array(z.object({ type: z.literal("text"), text: z.string().min(1).max(100_000) }))
-      .min(1),
+      .array(
+        z.union([
+          z.object({ type: z.literal("text"), text: z.string().max(100_000) }),
+          z.object({
+            type: z.literal("file"),
+            url: z.string().regex(FILE_URL_PATTERN),
+            mediaType: z.string().max(100),
+            filename: z.string().max(200).optional(),
+          }),
+        ]),
+      )
+      .min(1)
+      .max(11),
   }),
 });
 
@@ -88,18 +103,33 @@ export const POST = handler(async (req: Request) => {
 
   const history = await loadUIMessages(conversation.id);
   const isFirstMessage = history.length === 0;
-  const text = message.parts.map((p) => p.text).join("\n");
+  const text = message.parts
+    .filter((p) => p.type === "text")
+    .map((p) => p.text)
+    .join("\n");
+  const newMessage: TinyUIMessage = { id: "pending", role: "user", parts: message.parts };
+  const attachmentIds = fileIdsIn([newMessage]);
+  if (attachmentIds.length > 10) throw new HttpError(400, "Máximo de 10 anexos por mensagem.");
+  const owned = await getOwnedFilesMeta(user.id, attachmentIds);
+  if (owned.length !== attachmentIds.length) throw new HttpError(400, "Anexo inválido.");
+  if (!text.trim() && attachmentIds.length === 0) throw new HttpError(400, "Mensagem vazia.");
 
   const userRow = await appendMessage({
     conversationId: conversation.id,
     role: "user",
     parts: message.parts,
   });
+  if (attachmentIds.length > 0) {
+    await db
+      .update(filesTable)
+      .set({ conversationId: conversation.id, messageId: userRow.id })
+      .where(inArray(filesTable.id, attachmentIds));
+  }
   await audit(ctx, "message.sent", {
     entityType: "message",
     entityId: userRow.id,
     conversationId: conversation.id,
-    metadata: { chars: text.length, attachments: 0, modelId: model.id },
+    metadata: { chars: text.length, attachments: attachmentIds.length, modelId: model.id },
   });
 
   if (isFirstMessage) {
@@ -108,7 +138,7 @@ export const POST = handler(async (req: Request) => {
       userId: user.id,
       conversationId: conversation.id,
       chatModel: model,
-      firstMessage: text,
+      firstMessage: text || owned.map((f) => f.name).join(", "),
     });
   }
 
@@ -144,7 +174,10 @@ export const POST = handler(async (req: Request) => {
   const result = streamText({
     model: languageModel(model, credential.apiKey),
     instructions: systemPrompt(),
-    messages: await convertToModelMessages(uiMessages, { tools }),
+    messages: await convertToModelMessages(
+      (await resolveAttachmentsForModel(uiMessages, model, user.id)).messages,
+      { tools },
+    ),
     tools,
     stopWhen: isStepCount(MAX_STEPS),
     abortSignal: req.signal,

@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import { Badge } from "@/components/ui/badge";
 import type { TinyUIMessage } from "@/shared/chat";
 import type { PublicModel } from "@/shared/models";
+import { MessageAttachment } from "./attachments";
 import { Markdown } from "./markdown";
 import { ToolCard, type ToolPartView } from "./tool-card";
 
@@ -58,11 +59,26 @@ function textOf(message: TinyUIMessage) {
 }
 
 function UserMessage({ message }: { message: TinyUIMessage }) {
+  const text = textOf(message);
+  const files = message.parts.filter((p) => p.type === "file") as {
+    url: string;
+    mediaType: string;
+    filename?: string;
+  }[];
   return (
-    <div className="flex justify-end">
-      <div className="max-w-[85%] rounded-2xl bg-secondary px-4 py-2.5 text-sm whitespace-pre-wrap">
-        {textOf(message)}
-      </div>
+    <div className="flex flex-col items-end gap-2">
+      {files.length > 0 && (
+        <div className="flex max-w-[85%] flex-wrap justify-end gap-2">
+          {files.map((f, i) => (
+            <MessageAttachment key={i} url={f.url} mediaType={f.mediaType} filename={f.filename} />
+          ))}
+        </div>
+      )}
+      {text && (
+        <div className="max-w-[85%] rounded-2xl bg-secondary px-4 py-2.5 text-sm whitespace-pre-wrap">
+          {text}
+        </div>
+      )}
     </div>
   );
 }

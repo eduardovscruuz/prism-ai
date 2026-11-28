@@ -33,3 +33,7 @@ Uma linha por decisão tomada durante a implementação (o que o ARQUITETURA.md 
 - Modelos · Conversa cujo modelo foi desativado segue com o padrão do usuário na próxima mensagem (audita `model.switched` com `reason: model_disabled`). `gemini-3.8-flash` ficou `disabled` (sobrecarga frequente no nível gratuito).
 - Modelos · Suporte a PDF do Claude marcado como `true` com base na capacidade de entrada de documentos da API da Anthropic (as páginas de modelos/preços não listam PDF). GPT-6: PDF não listado como entrada direta → `false`.
 - Modelos · 429 do Google → mensagem "Limite gratuito do Gemini atingido…" no chat e `llm.failed` com `reason: free_tier_rate_limit`.
+- F4 · Anexos são enviados antes da mensagem (`POST /api/files`), que já cria a conversa se preciso; a mensagem referencia `/api/files/<id>` e o servidor confere a posse de cada arquivo. Máx. 10 anexos por mensagem.
+- F4 · O modelo recebe uma cópia transformada do histórico: imagem → data URL (só se `supports_vision`), senão aviso em texto; PDF → sempre o texto extraído. A UI e o banco guardam a parte `file` original.
+- F4 · PDF escaneado = média < 100 caracteres/página no `unpdf`. A transcrição única usa o modelo da conversa se aceitar PDF+vision, senão o primeiro utilizável do catálogo; respeita créditos (modelo `included`) e é registrada como `pdf_ocr`.
+- F4 · Colar imagem (Ctrl+V) no campo de mensagem também anexa.

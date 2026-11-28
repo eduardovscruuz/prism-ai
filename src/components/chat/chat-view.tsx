@@ -2,7 +2,7 @@
 
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
-import { ArrowUp, Square } from "lucide-react";
+import { ArrowUp, Paperclip, Square } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import useSWR, { mutate } from "swr";
@@ -12,6 +12,7 @@ import { api, chatErrorMessage, fetcher } from "@/lib/fetcher";
 import { KEYS } from "@/lib/keys";
 import type { ConversationSummary, TinyUIMessage } from "@/shared/chat";
 import type { PublicModel } from "@/shared/models";
+import { ComposerAttachments, type PendingUpload, type UploadedFile } from "./attachments";
 import { BalanceBadge } from "./balance-badge";
 import { MessageList } from "./message-list";
 import { ModelSelect } from "./model-select";
@@ -34,6 +35,9 @@ export function ChatView({ conversationId, title, initialMessages, initialModelI
   const [activeId, setActiveId] = useState(conversationId);
   const [modelId, setModelId] = useState(initialModelId);
   const [input, setInput] = useState("");
+  const [attachments, setAttachments] = useState<UploadedFile[]>([]);
+  const [pending, setPending] = useState<PendingUpload[]>([]);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const { data: modelsData } = useSWR<{ models: PublicModel[] }>(KEYS.models, fetcher);
   const models = modelsData?.models ?? [];
   const { data: convData } = useSWR<{ conversations: ConversationSummary[] }>(
@@ -53,7 +57,13 @@ export function ChatView({ conversationId, title, initialMessages, initialModelI
               conversationId: conversationRef.current,
               message: {
                 role: "user",
-                parts: last.parts.filter((p) => p.type === "text"),
+                parts: last.parts
+                  .filter((p) => p.type === "text" || p.type === "file")
+                  .map((p) =>
+                    p.type === "file"
+                      ? { type: "file", url: p.url, mediaType: p.mediaType, filename: p.filename }
+                      : p,
+                  ),
               },
             },
           };
@@ -101,9 +111,43 @@ export function ChatView({ conversationId, title, initialMessages, initialModelI
     return conversation.id;
   }
 
+  async function upload(fileList: FileList | File[]) {
+    const list = Array.from(fileList);
+    if (list.length === 0) return;
+    let conversationId: string;
+    try {
+      conversationId = await ensureConversation();
+    } catch {
+      toast.error("Não foi possível criar a conversa.");
+      return;
+    }
+    await Promise.all(
+      list.map(async (file) => {
+        const key = `${file.name}-${crypto.randomUUID()}`;
+        const kind = file.type === "application/pdf" ? "pdf" : "image";
+        setPending((p) => [...p, { key, name: file.name, kind }]);
+        try {
+          const form = new FormData();
+          form.append("file", file);
+          form.append("conversationId", conversationId);
+          form.append("modelId", modelId);
+          const res = await fetch("/api/files", { method: "POST", body: form });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.error ?? "Falha no envio.");
+          setAttachments((a) => [...a, data.file as UploadedFile]);
+          if (data.file.extraction === "ocr") void mutate(KEYS.me);
+        } catch (error) {
+          toast.error(`${file.name}: ${error instanceof Error ? error.message : "falha no envio"}`);
+        } finally {
+          setPending((p) => p.filter((x) => x.key !== key));
+        }
+      }),
+    );
+  }
+
   async function submit(text: string) {
     const trimmed = text.trim();
-    if (!trimmed || busy) return;
+    if ((!trimmed && attachments.length === 0) || busy || pending.length > 0) return;
     if (currentModel && !currentModel.usable) {
       toast.error(`${currentModel.label} não está disponível. Escolha outro modelo.`);
       return;
@@ -115,8 +159,15 @@ export function ChatView({ conversationId, title, initialMessages, initialModelI
       toast.error("Não foi possível criar a conversa.");
       return;
     }
+    const files = attachments.map((f) => ({
+      type: "file" as const,
+      mediaType: f.mime,
+      filename: f.name,
+      url: f.url,
+    }));
     setInput("");
-    await sendMessage({ text: trimmed });
+    setAttachments([]);
+    await sendMessage(files.length > 0 ? { text: trimmed, files } : { text: trimmed });
   }
 
   async function changeModel(next: string) {
@@ -188,7 +239,19 @@ export function ChatView({ conversationId, title, initialMessages, initialModelI
         }}
       >
         <div className="rounded-2xl border bg-card p-2 shadow-sm focus-within:ring-1 focus-within:ring-ring">
+          <ComposerAttachments
+            files={attachments}
+            pending={pending}
+            onRemove={(id) => setAttachments((a) => a.filter((f) => f.id !== id))}
+          />
           <Textarea
+            onPaste={(e) => {
+              const pasted = Array.from(e.clipboardData.files);
+              if (pasted.length > 0) {
+                e.preventDefault();
+                void upload(pasted);
+              }
+            }}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
@@ -203,13 +266,41 @@ export function ChatView({ conversationId, title, initialMessages, initialModelI
             className="max-h-48 min-h-10 resize-none border-0 bg-transparent shadow-none focus-visible:ring-0 dark:bg-transparent"
           />
           <div className="flex items-center justify-end gap-2 pt-1">
+            <input
+              ref={fileInputRef}
+              type="file"
+              multiple
+              hidden
+              accept="image/png,image/jpeg,image/webp,image/gif,application/pdf"
+              onChange={(e) => {
+                if (e.target.files) void upload(e.target.files);
+                e.target.value = "";
+              }}
+            />
+            <Button
+              type="button"
+              size="icon"
+              variant="ghost"
+              className="mr-auto"
+              aria-label="Anexar imagem ou PDF"
+              title="Anexar imagem ou PDF"
+              disabled={blocked || busy}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <Paperclip className="size-4" />
+            </Button>
             <ModelSelect models={models} value={modelId} onChange={changeModel} disabled={busy} />
             {busy ? (
               <Button type="button" size="icon" variant="secondary" onClick={() => stop()} aria-label="Parar">
                 <Square className="size-4" />
               </Button>
             ) : (
-              <Button type="submit" size="icon" disabled={!input.trim() || blocked} aria-label="Enviar">
+              <Button
+                type="submit"
+                size="icon"
+                disabled={(!input.trim() && attachments.length === 0) || blocked || pending.length > 0}
+                aria-label="Enviar"
+              >
                 <ArrowUp className="size-4" />
               </Button>
             )}

@@ -68,7 +68,7 @@ export function Sidebar({ userName, userEmail, onNavigate }: Props) {
     <aside className="flex h-full w-72 shrink-0 flex-col border-r bg-sidebar text-sidebar-foreground">
       <div className="flex items-center justify-between gap-2 p-3">
         <Link href="/" className="px-1 text-lg font-semibold tracking-tight" onClick={onNavigate}>
-          TinyGPT
+          Prism AI
         </Link>
         <Button
           size="sm"

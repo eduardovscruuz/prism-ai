@@ -7,7 +7,7 @@ Uma linha por decisão tomada durante a implementação (o que o ARQUITETURA.md 
 - F0 · Driver Postgres: `postgres` (postgres.js) com Drizzle, `casing: "snake_case"`.
 - F0 · Migrations e seed rodam no boot do servidor (`src/instrumentation.ts`): idempotentes, sem passo manual no Railway. `SKIP_BOOT=1` desliga.
 - F0 · Seed cria as contas demo pelo fluxo normal de cadastro (crédito inicial + auditoria) e ajusta o saldo com uma entrada `admin_adjust` no ledger, mantendo o ledger como fonte da verdade.
-- F0 · Senha das contas demo (`avaliador@`, `limite@`): `SEED_DEMO_PASSWORD`, padrão `tinygpt-demo-2026`. A do admin vem só de `SEED_ADMIN_PASSWORD` (sem padrão).
+- F0 · Senha das contas demo (`avaliador@`, `limite@`): `SEED_DEMO_PASSWORD`, padrão `prismai-demo-2026`. A do admin vem só de `SEED_ADMIN_PASSWORD` (sem padrão).
 - F0 · `audit_events.actor_user_id` sem FK e `credit_ledger.user_id` sem cascade: são append-only, então nenhuma operação em usuários pode tentar alterar ou apagar essas linhas.
 - F0 · Triggers append-only também bloqueiam `TRUNCATE`.
 - F0 · Rate limit do Better Auth em memória: 5/min em `/sign-in/email` e `/sign-up/email` (uma instância só no Railway).
@@ -27,3 +27,4 @@ Uma linha por decisão tomada durante a implementação (o que o ARQUITETURA.md 
 - F3 · Erros de tool usam `ToolError`: a mensagem (escrita por nós) aparece no card; erros de provedor continuam com mensagem genérica.
 - F3 · O resultado de cada tool inclui `durationMs` (exibido no card e auditado em `tool.called`/`tool.failed`, com args truncados em 500 caracteres e segredos mascarados).
 - F3 · Modelo sem suporte a tools recebe a chamada sem tools (registro `supports.tools`).
+- Rename · App renomeado de TinyGPT para Prism AI. As contas demo existentes (@tinygpt.app) trocam de e-mail no boot (seed) em vez de serem recriadas: ledger, conversas e auditoria ficam preservados. A senha demo passa a ser `prismai-demo-2026` (a do admin não muda). A função SQL `tinygpt_forbid_mutation` mantém o nome (migrations são imutáveis).

@@ -13,7 +13,7 @@ import { env } from "@/server/env";
 const isProd = process.env.NODE_ENV === "production";
 
 export const auth = betterAuth({
-  appName: "TinyGPT",
+  appName: "Prism AI",
   baseURL: env.BETTER_AUTH_URL,
   secret: env.BETTER_AUTH_SECRET,
   database: drizzleAdapter(db, { provider: "pg", schema }),

@@ -50,7 +50,7 @@ export function AuthForm() {
   return (
     <Card className="w-full max-w-sm">
       <CardHeader>
-        <CardTitle className="text-2xl">TinyGPT</CardTitle>
+        <CardTitle className="text-2xl">Prism AI</CardTitle>
         <CardDescription>
           {isSignup ? "Crie sua conta para começar." : "Entre para continuar suas conversas."}
         </CardDescription>

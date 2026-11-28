@@ -8,7 +8,7 @@ const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "TinyGPT",
+  title: "Prism AI",
   description: "Chat multi-modelo com tools, persistência e rastreabilidade.",
 };
 

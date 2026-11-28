@@ -45,3 +45,6 @@ Uma linha por decisão tomada durante a implementação (o que o ARQUITETURA.md 
 - F6 · A compactação roda dentro do mesmo stream da resposta (`createUIMessageStream`): o cliente recebe data parts transitórios `status: compacting/compacted` e `compaction` (limite do resumo), sem interromper o chat.
 - F6 · Antigas/recentes são separadas por mensagem (KEEP_RECENT = 6, depois 2); tool call e resultado ficam na mesma mensagem do assistente, então nunca são separados. Último recurso: truncar texto de PDFs antigos.
 - F6 · Modo demo em Configurações → Geral (`demo_context_limit`, mínimo 2.000; padrão 6.000).
+- F7 · Auditoria: usuário comum vê os eventos que causou + os eventos das próprias conversas (ex.: `share.viewed` anônimo); admin vê todos, com e-mail e IP. Paginação por cursor de data (`before`), filtro por categoria/ação, período, conversa e `request_id` (o "fio" de uma mensagem: `message.sent` → `llm.called` → `tool.called` → `credit.debited`).
+- F7 · Ajuste de saldo do admin: botão na coluna "Usuário" da auditoria; grava `admin_adjust` no ledger com `actor_user_id` e audita `credit.adjusted`. Rota exige `role = admin` (403 caso contrário).
+- F7 · Uso: últimos 30 dias por dia (fuso de Brasília), por modelo (marcando BYOK/gratuito), por conversa e extrato do ledger; o admin vê também o gasto do mês contra o teto global.

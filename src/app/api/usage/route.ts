@@ -1,0 +1,74 @@
+import { and, desc, eq, gte, sql } from "drizzle-orm";
+import { NextResponse } from "next/server";
+import { db } from "@/server/db";
+import { conversations, creditLedger, llmCalls, models, user as userTable } from "@/server/db/schema";
+import { platformMonthSpendUsd } from "@/server/credits";
+import { env } from "@/server/env";
+import { handler, requireUser } from "@/server/http";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+export const GET = handler(async (req: Request) => {
+  const { user } = await requireUser(req);
+  const since = new Date(Date.now() - 30 * 24 * 3600 * 1000);
+  const mine = and(eq(llmCalls.userId, user.id), gte(llmCalls.createdAt, since));
+
+  const totals = {
+    calls: sql<number>`count(*)::int`,
+    inputTokens: sql<number>`coalesce(sum(${llmCalls.inputTokens}),0)::int`,
+    outputTokens: sql<number>`coalesce(sum(${llmCalls.outputTokens}),0)::int`,
+    credits: sql<number>`coalesce(sum(${llmCalls.creditsCharged}),0)::int`,
+    costUsd: sql<number>`coalesce(sum(${llmCalls.costUsd}),0)::float`,
+  };
+  const day = sql<string>`to_char(date_trunc('day', ${llmCalls.createdAt} at time zone 'America/Sao_Paulo'), 'YYYY-MM-DD')`;
+
+  const [[balance], byDay, byConversation, byModel, ledger, platformSpend] = await Promise.all([
+    db.select({ creditBalance: userTable.creditBalance }).from(userTable).where(eq(userTable.id, user.id)),
+    db.select({ day, ...totals }).from(llmCalls).where(mine).groupBy(day).orderBy(day),
+    db
+      .select({ conversationId: llmCalls.conversationId, title: conversations.title, ...totals })
+      .from(llmCalls)
+      .leftJoin(conversations, eq(conversations.id, llmCalls.conversationId))
+      .where(mine)
+      .groupBy(llmCalls.conversationId, conversations.title)
+      .orderBy(desc(sql`sum(${llmCalls.creditsCharged})`))
+      .limit(15),
+    db
+      .select({
+        modelId: llmCalls.modelId,
+        label: models.label,
+        byok: llmCalls.byok,
+        availability: models.availability,
+        ...totals,
+      })
+      .from(llmCalls)
+      .leftJoin(models, eq(models.id, llmCalls.modelId))
+      .where(mine)
+      .groupBy(llmCalls.modelId, models.label, llmCalls.byok, models.availability)
+      .orderBy(desc(sql`count(*)`)),
+    db
+      .select({
+        id: creditLedger.id,
+        createdAt: creditLedger.createdAt,
+        delta: creditLedger.delta,
+        balanceAfter: creditLedger.balanceAfter,
+        reason: creditLedger.reason,
+      })
+      .from(creditLedger)
+      .where(eq(creditLedger.userId, user.id))
+      .orderBy(desc(creditLedger.createdAt))
+      .limit(30),
+    user.role === "admin" ? platformMonthSpendUsd() : Promise.resolve(null),
+  ]);
+
+  return NextResponse.json({
+    creditBalance: balance.creditBalance,
+    byDay,
+    byConversation,
+    byModel,
+    ledger,
+    platform:
+      platformSpend == null ? null : { monthSpendUsd: platformSpend, capUsd: env.PLATFORM_MONTHLY_CAP_USD },
+  });
+});

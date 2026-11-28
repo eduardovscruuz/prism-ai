@@ -1,6 +1,6 @@
 "use client";
 
-import { LogOut, MessageSquare, MoreHorizontal, Pencil, Plus, Settings, Trash2 } from "lucide-react";
+import { BarChart3, LogOut, MessageSquare, MoreHorizontal, Pencil, Plus, ScrollText, Settings, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -134,17 +134,24 @@ export function Sidebar({ userName, userEmail, onNavigate }: Props) {
         </ul>
       </nav>
 
-      <div className="border-t p-2">
-        <Link
-          href="/settings"
-          onClick={onNavigate}
-          className={cn(
-            "flex items-center gap-2 rounded-md px-2 py-2 text-sm hover:bg-sidebar-accent",
-            pathname === "/settings" && "bg-sidebar-accent font-medium",
-          )}
-        >
-          <Settings className="size-4 opacity-70" /> Configurações
-        </Link>
+      <div className="flex flex-col gap-0.5 border-t p-2">
+        {[
+          { href: "/settings", label: "Configurações", Icon: Settings },
+          { href: "/usage", label: "Uso", Icon: BarChart3 },
+          { href: "/audit", label: "Auditoria", Icon: ScrollText },
+        ].map(({ href, label, Icon }) => (
+          <Link
+            key={href}
+            href={href}
+            onClick={onNavigate}
+            className={cn(
+              "flex items-center gap-2 rounded-md px-2 py-2 text-sm hover:bg-sidebar-accent",
+              pathname === href && "bg-sidebar-accent font-medium",
+            )}
+          >
+            <Icon className="size-4 opacity-70" /> {label}
+          </Link>
+        ))}
       </div>
 
       <div className="flex items-center gap-2 border-t p-3">

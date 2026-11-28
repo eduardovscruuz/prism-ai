@@ -24,6 +24,7 @@ import { resolveCredential } from "@/server/llm/credentials";
 import { languageModel } from "@/server/llm/provider";
 import { systemPrompt } from "@/server/llm/system-prompt";
 import { rateLimit } from "@/server/rate-limit";
+import { enabledToolsFor, toolErrorMessage } from "@/server/tools";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -115,10 +116,15 @@ export const POST = handler(async (req: Request) => {
       }),
     );
 
+  const tools = model.supports.tools
+    ? await enabledToolsFor(user.id, { ctx, conversationId: conversation.id })
+    : {};
+
   const result = streamText({
     model: languageModel(model, credential.apiKey),
     instructions: systemPrompt(),
-    messages: await convertToModelMessages(uiMessages),
+    messages: await convertToModelMessages(uiMessages, { tools }),
+    tools,
     stopWhen: isStepCount(MAX_STEPS),
     abortSignal: req.signal,
     onStepEnd: (step) => {
@@ -140,12 +146,15 @@ export const POST = handler(async (req: Request) => {
   return createUIMessageStreamResponse({
     stream: toUIMessageStream<ToolSet, TinyUIMessage>({
       stream: result.stream,
+      tools,
       originalMessages: uiMessages,
       generateMessageId: randomUUID,
       messageMetadata: ({ part }) => {
         if (part.type === "start") return { modelId: model.id, createdAt: Date.now() };
       },
       onError: (error) => {
+        const toolMessage = toolErrorMessage(error);
+        if (toolMessage) return toolMessage;
         console.error("[chat] erro no stream", error);
         return "Não foi possível gerar a resposta. Tente de novo.";
       },

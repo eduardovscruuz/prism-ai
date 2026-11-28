@@ -23,3 +23,7 @@ Uma linha por decisão tomada durante a implementação (o que o ARQUITETURA.md 
 - F2 · `llm.called` e `credit.debited` auditados por chamada; o bloqueio (`credit.blocked` / `platform.cap_reached`) devolve HTTP 402 antes de gravar a mensagem do usuário.
 - F2 · Teto global: soma de `llm_calls.cost_usd` não-BYOK desde o 1º dia do mês (UTC).
 - F2 · Arredondamento: `ceil` por chamada (custo > 0 sempre debita ao menos 1 crédito).
+- F3 · Tools nativas chamam a API HTTP do Tavily direto (`/search` com 5 resultados, `/extract` com `extract_depth: "advanced"` e `format: "markdown"`), sem SDK extra.
+- F3 · Erros de tool usam `ToolError`: a mensagem (escrita por nós) aparece no card; erros de provedor continuam com mensagem genérica.
+- F3 · O resultado de cada tool inclui `durationMs` (exibido no card e auditado em `tool.called`/`tool.failed`, com args truncados em 500 caracteres e segredos mascarados).
+- F3 · Modelo sem suporte a tools recebe a chamada sem tools (registro `supports.tools`).

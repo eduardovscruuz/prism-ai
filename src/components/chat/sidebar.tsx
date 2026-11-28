@@ -1,6 +1,6 @@
 "use client";
 
-import { LogOut, MessageSquare, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
+import { LogOut, MessageSquare, MoreHorizontal, Pencil, Plus, Settings, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -133,6 +133,19 @@ export function Sidebar({ userName, userEmail, onNavigate }: Props) {
           })}
         </ul>
       </nav>
+
+      <div className="border-t p-2">
+        <Link
+          href="/settings"
+          onClick={onNavigate}
+          className={cn(
+            "flex items-center gap-2 rounded-md px-2 py-2 text-sm hover:bg-sidebar-accent",
+            pathname === "/settings" && "bg-sidebar-accent font-medium",
+          )}
+        >
+          <Settings className="size-4 opacity-70" /> Configurações
+        </Link>
+      </div>
 
       <div className="flex items-center gap-2 border-t p-3">
         <div className="min-w-0 flex-1">

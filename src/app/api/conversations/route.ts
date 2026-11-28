@@ -6,7 +6,7 @@ import { listConversations } from "@/server/chat/store";
 import { db } from "@/server/db";
 import { conversations } from "@/server/db/schema";
 import { handler, HttpError, readJson, requireUser } from "@/server/http";
-import { defaultModel } from "@/server/llm/models";
+import { userDefaultModel } from "@/server/llm/models";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -22,7 +22,7 @@ export const POST = handler(async (req: Request) => {
   const { user, ctx } = await requireUser(req);
   const body = createSchema.safeParse(await readJson(req));
   if (!body.success) throw new HttpError(400, "Dados inválidos");
-  const model = body.data.modelId ? findModel(body.data.modelId) : defaultModel();
+  const model = body.data.modelId ? findModel(body.data.modelId) : await userDefaultModel(user.id);
   if (!model) throw new HttpError(400, "Modelo desconhecido");
 
   const [row] = await db

@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import type { TinyUIMessage } from "@/shared/chat";
 import type { PublicModel } from "@/shared/models";
 import { Markdown } from "./markdown";
+import { ToolCard, type ToolPartView } from "./tool-card";
 
 type Props = { messages: TinyUIMessage[]; models: PublicModel[]; status: ChatStatus };
 
@@ -66,11 +67,29 @@ function UserMessage({ message }: { message: TinyUIMessage }) {
   );
 }
 
+function toolView(part: TinyUIMessage["parts"][number]): ToolPartView | null {
+  const p = part as Record<string, unknown>;
+  if (typeof p.type !== "string") return null;
+  if (p.type === "dynamic-tool") {
+    return { toolName: String(p.toolName), state: String(p.state), input: p.input, output: p.output, errorText: p.errorText as string | undefined };
+  }
+  if (p.type.startsWith("tool-")) {
+    return { toolName: p.type.slice(5), state: String(p.state), input: p.input, output: p.output, errorText: p.errorText as string | undefined };
+  }
+  return null;
+}
+
 function AssistantMessage({ message, modelLabel }: { message: TinyUIMessage; modelLabel: string }) {
   const aborted = message.metadata?.status === "aborted";
   return (
     <div className="flex flex-col gap-2">
-      <Markdown>{textOf(message)}</Markdown>
+      {message.parts.map((part, i) => {
+        if (part.type === "text") {
+          return part.text ? <Markdown key={i}>{part.text}</Markdown> : null;
+        }
+        const tool = toolView(part);
+        return tool ? <ToolCard key={i} part={tool} /> : null;
+      })}
       <div className="flex items-center gap-2">
         {modelLabel && (
           <Badge variant="outline" className="text-[10px] font-normal text-muted-foreground">

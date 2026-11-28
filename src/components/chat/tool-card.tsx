@@ -1,0 +1,81 @@
+"use client";
+
+import { AlertCircle, ChevronRight, Globe, Loader2, Search, Wrench } from "lucide-react";
+import { useState } from "react";
+import { cn } from "@/lib/utils";
+
+export type ToolPartView = {
+  toolName: string;
+  state: string;
+  input?: unknown;
+  output?: unknown;
+  errorText?: string;
+};
+
+const ICONS: Record<string, typeof Wrench> = { web_search: Search, web_fetch: Globe };
+const LABELS: Record<string, string> = { web_search: "Busca na web", web_fetch: "Ler página" };
+
+function summary(toolName: string, input: unknown) {
+  const i = (input ?? {}) as Record<string, unknown>;
+  if (toolName === "web_search" && typeof i.query === "string") return `“${i.query}”`;
+  if (toolName === "web_fetch" && typeof i.url === "string") return i.url;
+  return "";
+}
+
+export function ToolCard({ part }: { part: ToolPartView }) {
+  const [open, setOpen] = useState(false);
+  const running = part.state === "input-streaming" || part.state === "input-available";
+  const failed = part.state === "output-error";
+  const Icon = ICONS[part.toolName] ?? Wrench;
+  const out = (part.output ?? {}) as { durationMs?: number };
+  const duration = typeof out.durationMs === "number" ? `${(out.durationMs / 1000).toFixed(1)}s` : null;
+
+  return (
+    <div className="rounded-lg border bg-muted/30 text-xs">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="flex w-full items-center gap-2 px-3 py-2 text-left"
+        aria-expanded={open}
+      >
+        <Icon className="size-3.5 shrink-0 text-muted-foreground" />
+        <span className="font-medium">{LABELS[part.toolName] ?? part.toolName}</span>
+        <span className="min-w-0 flex-1 truncate text-muted-foreground">
+          {summary(part.toolName, part.input)}
+        </span>
+        {running && <Loader2 className="size-3.5 animate-spin text-muted-foreground" />}
+        {failed && (
+          <span className="flex items-center gap-1 text-destructive">
+            <AlertCircle className="size-3.5" /> erro
+          </span>
+        )}
+        {!running && !failed && (
+          <span className="text-muted-foreground">ok{duration && ` · ${duration}`}</span>
+        )}
+        <ChevronRight className={cn("size-3.5 transition-transform", open && "rotate-90")} />
+      </button>
+      {open && (
+        <div className="space-y-2 border-t px-3 py-2">
+          <Section label="Entrada" value={part.input} />
+          {failed ? (
+            <Section label="Erro" value={part.errorText} />
+          ) : (
+            part.output !== undefined && <Section label="Saída" value={part.output} />
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Section({ label, value }: { label: string; value: unknown }) {
+  const text = typeof value === "string" ? value : JSON.stringify(value, null, 2);
+  return (
+    <div>
+      <p className="mb-1 font-medium text-muted-foreground">{label}</p>
+      <pre className="max-h-64 overflow-auto rounded bg-background p-2 font-mono text-[11px] whitespace-pre-wrap break-all">
+        {text && text.length > 4000 ? `${text.slice(0, 4000)}\n…` : text}
+      </pre>
+    </div>
+  );
+}

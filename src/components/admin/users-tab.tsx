@@ -1,0 +1,182 @@
+"use client";
+
+import { Coins, KeyRound, Layers, MoreHorizontal, Power, PowerOff, Wallet } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
+import useSWR from "swr";
+import { Avatar } from "@/components/account/avatar";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
+import { api, fetcher } from "@/lib/fetcher";
+import { cn } from "@/lib/utils";
+
+type AdminUser = {
+  id: string; name: string; email: string; image: string | null; role: string;
+  status: "pending" | "active" | "disabled"; emailVerified: boolean; creditBalance: number;
+  lastSeenAt: string | null; createdAt: string; spentUsd: number;
+};
+type ModelAccess = { id: string; label: string; availability: string; grantedByDefault: boolean; defaultDailyLimit: number | null; enabled: boolean | null; dailyMessageLimit: number | null; usedToday: number };
+
+const STATUS: Record<AdminUser["status"], { label: string; cls: string }> = {
+  pending: { label: "pendente", cls: "bg-amber-500/15 text-amber-500" },
+  active: { label: "ativo", cls: "bg-emerald-500/15 text-emerald-500" },
+  disabled: { label: "desativado", cls: "bg-muted text-muted-foreground" },
+};
+
+export function UsersTab() {
+  const { data, mutate } = useSWR<{ users: AdminUser[] }>("/api/admin/users", fetcher);
+  const [adjusting, setAdjusting] = useState<AdminUser | null>(null);
+  const [access, setAccess] = useState<AdminUser | null>(null);
+
+  async function run(fn: () => Promise<unknown>, ok: string) {
+    try {
+      await fn();
+      await mutate();
+      toast.success(ok);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Falha");
+    }
+  }
+
+  return (
+    <>
+      <div className="overflow-x-auto rounded-lg border">
+        <table className="w-full text-left text-xs tabular-nums">
+          <thead className="text-muted-foreground"><tr className="border-b">
+            {["Usuário", "Status", "Saldo", "Gasto (plataforma)", "Último acesso", ""].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}
+          </tr></thead>
+          <tbody>
+            {data?.users.map((u) => (
+              <tr key={u.id} className="border-b last:border-0">
+                <td className="px-3 py-2">
+                  <div className="flex items-center gap-2">
+                    <Avatar name={u.name} image={u.image} className="size-7" />
+                    <div className="min-w-0">
+                      <p className="truncate font-medium">{u.name}{u.role === "admin" && <span className="ml-1.5 rounded bg-primary/15 px-1 text-[10px] text-primary">admin</span>}</p>
+                      <p className="truncate text-muted-foreground">{u.email}{u.emailVerified && " ✓"}</p>
+                    </div>
+                  </div>
+                </td>
+                <td className="px-3"><span className={cn("rounded px-1.5 py-0.5", STATUS[u.status].cls)}>{STATUS[u.status].label}</span></td>
+                <td className="px-3">{u.creditBalance.toLocaleString("pt-BR")}</td>
+                <td className="px-3">US$ {u.spentUsd.toFixed(4)}</td>
+                <td className="px-3 text-muted-foreground">{u.lastSeenAt ? new Date(u.lastSeenAt).toLocaleString("pt-BR") : "—"}</td>
+                <td className="px-3 text-right">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger className="rounded p-1 hover:bg-muted" aria-label="Ações"><MoreHorizontal className="size-4" /></DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      {u.status !== "active" ? (
+                        <DropdownMenuItem onClick={() => run(() => api(`/api/admin/users/${u.id}`, "PATCH", { status: "active" }), "Conta ativada.")}><Power className="size-4" /> Ativar</DropdownMenuItem>
+                      ) : (
+                        <DropdownMenuItem onClick={() => run(() => api(`/api/admin/users/${u.id}`, "PATCH", { status: "disabled" }), "Conta desativada.")}><PowerOff className="size-4" /> Desativar</DropdownMenuItem>
+                      )}
+                      <DropdownMenuItem onClick={() => setAdjusting(u)}><Coins className="size-4" /> Ajustar saldo</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => run(() => api(`/api/admin/users/${u.id}/pot`, "POST"), "Saldo = restante do pote.")}><Wallet className="size-4" /> Liberar pote inteiro</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => setAccess(u)}><Layers className="size-4" /> Modelos e limites</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => run(() => api(`/api/admin/users/${u.id}/reset-password`, "POST"), "E-mail de redefinição enviado.")}><KeyRound className="size-4" /> Redefinir senha (e-mail)</DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <AdjustDialog user={adjusting} onClose={() => setAdjusting(null)} onDone={() => void mutate()} />
+      <AccessDialog user={access} onClose={() => setAccess(null)} />
+    </>
+  );
+}
+
+function AdjustDialog({ user, onClose, onDone }: { user: AdminUser | null; onClose: () => void; onDone: () => void }) {
+  const [delta, setDelta] = useState("");
+  const [reason, setReason] = useState("");
+  async function submit() {
+    const n = Number(delta);
+    if (!user || !Number.isInteger(n) || n === 0) return;
+    try {
+      const r = await api<{ balanceAfter: number }>(`/api/admin/users/${user.id}/credits`, "POST", { delta: n, reason: reason || undefined });
+      toast.success(`Novo saldo: ${r.balanceAfter.toLocaleString("pt-BR")}`);
+      setDelta(""); setReason(""); onClose(); onDone();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Falha");
+    }
+  }
+  return (
+    <Dialog open={!!user} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Ajustar saldo</DialogTitle>
+          <DialogDescription>{user?.email} · saldo atual {user?.creditBalance.toLocaleString("pt-BR")} · entra no ledger como admin_adjust.</DialogDescription>
+        </DialogHeader>
+        <div className="flex gap-2">
+          <Input type="number" placeholder="+500 ou -200" value={delta} onChange={(e) => setDelta(e.target.value)} className="w-36" />
+          <Input placeholder="Motivo" value={reason} onChange={(e) => setReason(e.target.value)} />
+        </div>
+        <DialogFooter><Button variant="outline" onClick={onClose}>Cancelar</Button><Button onClick={submit}>Aplicar</Button></DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function AccessDialog({ user, onClose }: { user: AdminUser | null; onClose: () => void }) {
+  const key = user ? `/api/admin/users/${user.id}/models` : null;
+  const { data, mutate } = useSWR<{ models: ModelAccess[] }>(key, fetcher);
+  async function save(m: ModelAccess, patch: Partial<Pick<ModelAccess, "enabled" | "dailyMessageLimit">>) {
+    try {
+      await api(key!, "PUT", { modelId: m.id, enabled: patch.enabled !== undefined ? patch.enabled : m.enabled, dailyMessageLimit: patch.dailyMessageLimit !== undefined ? patch.dailyMessageLimit : m.dailyMessageLimit });
+      await mutate();
+      toast.success("Acesso atualizado.");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Falha");
+    }
+  }
+  return (
+    <Dialog open={!!user} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>Modelos de {user?.name}</DialogTitle>
+          <DialogDescription>Acesso “padrão” segue o catálogo. Limite vazio = usa o padrão do modelo.</DialogDescription>
+        </DialogHeader>
+        <table className="w-full text-left text-xs">
+          <thead className="text-muted-foreground"><tr><th className="py-1">Modelo</th><th>Acesso</th><th>Limite/dia</th><th>Hoje</th></tr></thead>
+          <tbody>
+            {data?.models.map((m) => (
+              <tr key={m.id} className="border-t">
+                <td className="py-2">{m.label}</td>
+                <td>
+                  <select
+                    className="h-7 rounded border bg-background px-1"
+                    value={m.enabled == null ? "default" : m.enabled ? "on" : "off"}
+                    onChange={(e) => save(m, { enabled: e.target.value === "default" ? null : e.target.value === "on" })}
+                  >
+                    <option value="default">padrão ({m.grantedByDefault ? "liberado" : "bloqueado"})</option>
+                    <option value="on">liberado</option>
+                    <option value="off">bloqueado</option>
+                  </select>
+                </td>
+                <td>
+                  <Input
+                    key={`${m.id}-${m.dailyMessageLimit}`}
+                    type="number"
+                    min={0}
+                    className="h-7 w-24"
+                    placeholder={m.defaultDailyLimit == null ? "sem limite" : String(m.defaultDailyLimit)}
+                    defaultValue={m.dailyMessageLimit ?? ""}
+                    onBlur={(e) => {
+                      const v = e.target.value === "" ? null : Number(e.target.value);
+                      if (v !== m.dailyMessageLimit) void save(m, { dailyMessageLimit: v });
+                    }}
+                  />
+                </td>
+                <td className="tabular-nums">{m.usedToday}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </DialogContent>
+    </Dialog>
+  );
+}

@@ -9,6 +9,7 @@ import { audit, contextFromHeaders, systemContext } from "@/server/audit";
 import { applyLedgerEntry } from "@/server/credits/ledger";
 import { db } from "@/server/db";
 import * as schema from "@/server/db/schema";
+import { sendPasswordResetEmail, sendVerificationEmail, smtpConfigured } from "@/server/email";
 import { env } from "@/server/env";
 
 const isProd = process.env.NODE_ENV === "production";
@@ -22,6 +23,31 @@ export const auth = betterAuth({
     enabled: true,
     autoSignIn: true,
     minPasswordLength: 8,
+    // Verificação de e-mail NÃO bloqueia o login (etapa 9).
+    requireEmailVerification: false,
+    resetPasswordTokenExpiresIn: 3600,
+    sendResetPassword: async ({ user, url }) => {
+      await sendPasswordResetEmail(user.email, user.name, url);
+    },
+    onPasswordReset: async ({ user }) => {
+      await audit({ ...systemContext(), actorUserId: user.id }, "auth.password_reset", {
+        entityType: "user",
+        entityId: user.id,
+      });
+    },
+  },
+  emailVerification: {
+    sendOnSignUp: smtpConfigured(),
+    autoSignInAfterVerification: true,
+    sendVerificationEmail: async ({ user, url }) => {
+      await sendVerificationEmail(user.email, user.name, url);
+    },
+    afterEmailVerification: async (user) => {
+      await audit({ ...systemContext(), actorUserId: user.id }, "auth.email_verified", {
+        entityType: "user",
+        entityId: user.id,
+      });
+    },
   },
   user: {
     additionalFields: {

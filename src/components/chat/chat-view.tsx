@@ -104,10 +104,11 @@ export function ChatView({ conversationId, title, initialMessages, initialModelI
   async function submit(text: string) {
     const trimmed = text.trim();
     if (!trimmed || busy) return;
-    if (currentModel && !currentModel.available) {
-      toast.error(`Sem chave para ${currentModel.label}. Escolha outro modelo.`);
+    if (currentModel && !currentModel.usable) {
+      toast.error(`${currentModel.label} não está disponível. Escolha outro modelo.`);
       return;
     }
+    if (blocked) return;
     try {
       await ensureConversation();
     } catch {
@@ -132,7 +133,7 @@ export function ChatView({ conversationId, title, initialMessages, initialModelI
 
   const empty = messages.length === 0;
   // Sem créditos e sem chave própria para o modelo atual: bloqueia o input (§8.3).
-  const blocked = !!me && me.creditBalance <= 0 && currentModel?.source !== "byok";
+  const blocked = !!me && me.creditBalance <= 0 && currentModel?.availability === "included";
 
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col">
@@ -168,17 +169,17 @@ export function ChatView({ conversationId, title, initialMessages, initialModelI
         )}
       </div>
 
-      {blocked ? (
-        <div className="mx-auto w-full max-w-3xl shrink-0 px-4 pb-4">
-          <div className="rounded-2xl border border-destructive/40 bg-destructive/10 p-4 text-sm">
+      {blocked && (
+        <div className="mx-auto w-full max-w-3xl shrink-0 px-4 pb-2">
+          <div className="rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm">
             <p className="font-medium">Seus créditos acabaram.</p>
-            <p className="mt-1 text-muted-foreground">
-              O histórico continua disponível. Para seguir conversando, cadastre sua própria chave
-              de API em Configurações → Chaves.
+            <p className="mt-0.5 text-muted-foreground">
+              O histórico continua disponível. Troque para um modelo gratuito no seletor ou use sua
+              própria chave de API.
             </p>
           </div>
         </div>
-      ) : (
+      )}
       <form
         className="mx-auto w-full max-w-3xl shrink-0 px-4 pb-4"
         onSubmit={(e) => {
@@ -196,7 +197,8 @@ export function ChatView({ conversationId, title, initialMessages, initialModelI
                 void submit(input);
               }
             }}
-            placeholder="Mensagem…"
+            placeholder={blocked ? "Sem créditos para este modelo" : "Mensagem…"}
+            disabled={blocked}
             rows={1}
             className="max-h-48 min-h-10 resize-none border-0 bg-transparent shadow-none focus-visible:ring-0 dark:bg-transparent"
           />
@@ -207,14 +209,13 @@ export function ChatView({ conversationId, title, initialMessages, initialModelI
                 <Square className="size-4" />
               </Button>
             ) : (
-              <Button type="submit" size="icon" disabled={!input.trim()} aria-label="Enviar">
+              <Button type="submit" size="icon" disabled={!input.trim() || blocked} aria-label="Enviar">
                 <ArrowUp className="size-4" />
               </Button>
             )}
           </div>
         </div>
       </form>
-      )}
     </div>
   );
 }

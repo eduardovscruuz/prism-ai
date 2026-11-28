@@ -3,6 +3,7 @@ import { ChatView } from "@/components/chat/chat-view";
 import { getSession } from "@/server/auth";
 import { getOwnedConversation, loadUIMessages } from "@/server/chat/store";
 import { HttpError } from "@/server/http";
+import { getModel, usability, userDefaultModel } from "@/server/llm/models";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +17,9 @@ export default async function ConversationPage({ params }: PageProps<"/c/[id]">)
     throw error;
   });
   const messages = await loadUIMessages(conversation.id);
+  const current = await getModel(conversation.modelId);
+  const usable = current && current.availability !== "disabled" && (await usability(session.user.id))(current).usable;
+  const modelId = usable ? conversation.modelId : (await userDefaultModel(session.user.id)).id;
 
   return (
     <ChatView
@@ -23,7 +27,7 @@ export default async function ConversationPage({ params }: PageProps<"/c/[id]">)
       conversationId={conversation.id}
       title={conversation.title}
       initialMessages={messages}
-      initialModelId={conversation.modelId}
+      initialModelId={modelId}
     />
   );
 }

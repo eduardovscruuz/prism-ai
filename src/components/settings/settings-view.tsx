@@ -1,6 +1,6 @@
 "use client";
 
-import { Globe, Search, Wrench } from "lucide-react";
+import { Globe, KeyRound, Search, Wrench } from "lucide-react";
 import { toast } from "sonner";
 import useSWR from "swr";
 import { Switch } from "@/components/ui/switch";
@@ -15,7 +15,7 @@ export type SettingsData = {
 
 export const SETTINGS_KEY = "/api/settings";
 
-export function SettingsView() {
+export function SettingsView({ initialTab }: { initialTab: string }) {
   const { data, mutate } = useSWR<SettingsData>(SETTINGS_KEY, fetcher);
 
   async function save(patch: Partial<Pick<SettingsData, "defaultModelId" | "demoContextLimit">> & {
@@ -37,9 +37,10 @@ export function SettingsView() {
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto max-w-3xl px-4 py-6">
-          <Tabs defaultValue="tools">
+          <Tabs defaultValue={initialTab}>
             <TabsList>
               <TabsTrigger value="tools">Tools</TabsTrigger>
+              <TabsTrigger value="keys">Chaves</TabsTrigger>
             </TabsList>
             <TabsContent value="tools" className="mt-4">
               <p className="mb-4 text-sm text-muted-foreground">
@@ -67,6 +68,19 @@ export function SettingsView() {
                   );
                 })}
               </ul>
+            </TabsContent>
+            <TabsContent value="keys" className="mt-4">
+              <div className="flex gap-3 rounded-lg border p-4">
+                <KeyRound className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                <div className="text-sm">
+                  <p className="font-medium">Use sua própria chave de API</p>
+                  <p className="mt-1 text-muted-foreground">
+                    Modelos com cadeado (Claude Sonnet e Opus, GPT-6) ficam disponíveis quando você
+                    cadastra a chave do provedor. O consumo com a sua chave é registrado, mas não
+                    desconta dos seus créditos. Em breve nesta aba.
+                  </p>
+                </div>
+              </div>
             </TabsContent>
           </Tabs>
         </div>

@@ -9,9 +9,12 @@ import {
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { TinyUIMessage } from "@/shared/chat";
-import { findModel } from "@/shared/models";
 import { audit } from "@/server/audit";
 import { appendMessage, getOwnedConversation, loadUIMessages } from "@/server/chat/store";
+import { db } from "@/server/db";
+import { conversations } from "@/server/db/schema";
+import { eq } from "drizzle-orm";
+import { APICallError } from "ai";
 import { generateTitle } from "@/server/chat/title";
 import {
   assertCanSpend,
@@ -21,6 +24,7 @@ import {
 } from "@/server/credits";
 import { handler, HttpError, readJson, requireUser } from "@/server/http";
 import { resolveCredential } from "@/server/llm/credentials";
+import { getModel, usability, userDefaultModel } from "@/server/llm/models";
 import { languageModel } from "@/server/llm/provider";
 import { systemPrompt } from "@/server/llm/system-prompt";
 import { rateLimit } from "@/server/rate-limit";
@@ -51,8 +55,22 @@ export const POST = handler(async (req: Request) => {
   const { conversationId, message } = parsed.data;
 
   const conversation = await getOwnedConversation(user.id, conversationId);
-  const model = findModel(conversation.modelId);
-  if (!model) throw new HttpError(400, "Modelo desconhecido");
+  let model = await getModel(conversation.modelId);
+  // Modelo removido do catálogo: a conversa segue com o padrão do usuário.
+  if (!model || model.availability === "disabled") {
+    const fallback = await userDefaultModel(user.id);
+    await db.update(conversations).set({ modelId: fallback.id }).where(eq(conversations.id, conversation.id));
+    await audit(ctx, "model.switched", {
+      entityType: "conversation",
+      entityId: conversation.id,
+      conversationId: conversation.id,
+      metadata: { from: conversation.modelId, to: fallback.id, reason: "model_disabled" },
+    });
+    model = fallback;
+  }
+  if (!(await usability(user.id))(model).usable) {
+    throw new HttpError(400, `${model.label} requer sua própria chave de API.`, "model_locked");
+  }
 
   const credential = await resolveCredential(user.id, model.provider);
   if (!credential) {
@@ -63,7 +81,10 @@ export const POST = handler(async (req: Request) => {
     );
   }
 
-  if (!credential.byok) await assertCanSpend(ctx, user.id, conversation.id);
+  // Modelo gratuito (nível free do provedor) não consome créditos nem conta no teto.
+  if (!credential.byok && model.availability !== "free") {
+    await assertCanSpend(ctx, user.id, conversation.id);
+  }
 
   const history = await loadUIMessages(conversation.id);
   const isFirstMessage = history.length === 0;
@@ -137,6 +158,7 @@ export const POST = handler(async (req: Request) => {
         metadata: {
           modelId: model.id,
           byok: credential.byok,
+          reason: isFreeTierLimit(error) ? "free_tier_rate_limit" : undefined,
           error: error instanceof Error ? error.message.slice(0, 300) : "erro desconhecido",
         },
       });
@@ -155,6 +177,7 @@ export const POST = handler(async (req: Request) => {
       onError: (error) => {
         const toolMessage = toolErrorMessage(error);
         if (toolMessage) return toolMessage;
+        if (isFreeTierLimit(error)) return FREE_TIER_LIMIT_MESSAGE;
         console.error("[chat] erro no stream", error);
         return "Não foi possível gerar a resposta. Tente de novo.";
       },
@@ -177,3 +200,19 @@ export const POST = handler(async (req: Request) => {
     }),
   });
 });
+
+const FREE_TIER_LIMIT_MESSAGE =
+  "Limite gratuito do Gemini atingido. Use o Claude Haiku ou sua própria chave.";
+
+function isFreeTierLimit(error: unknown): boolean {
+  let current: unknown = error;
+  for (let i = 0; i < 5 && current; i++) {
+    if (APICallError.isInstance(current) && current.statusCode === 429) {
+      return /generativelanguage|google/i.test(current.url ?? "");
+    }
+    const errors = (current as { errors?: unknown[] }).errors;
+    if (Array.isArray(errors) && errors.some(isFreeTierLimit)) return true;
+    current = (current as { cause?: unknown }).cause ?? (current as { lastError?: unknown }).lastError;
+  }
+  return false;
+}

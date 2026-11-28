@@ -8,10 +8,10 @@ import type { ModelInfo } from "@/shared/models";
 export function languageModel(model: ModelInfo, apiKey: string) {
   switch (model.provider) {
     case "google":
-      return createGoogleGenerativeAI({ apiKey })(model.id);
+      return createGoogleGenerativeAI({ apiKey })(model.apiModelId);
     case "anthropic":
-      return createAnthropic({ apiKey })(model.id);
+      return createAnthropic({ apiKey })(model.apiModelId);
     case "openai":
-      return createOpenAI({ apiKey })(model.id);
+      return createOpenAI({ apiKey })(model.apiModelId);
   }
 }

@@ -92,6 +92,34 @@ export const verification = pgTable("verification", {
 
 /* ───────────────────────── App ───────────────────────── */
 
+// Catálogo de modelos (preços em USD por 1M de tokens). Fonte única para chat, custo,
+// compactação e seletor.
+export const models = pgTable("models", {
+  id: text().primaryKey(),
+  provider: text({ enum: ["google", "anthropic", "openai"] }).notNull(),
+  apiModelId: text().notNull(),
+  label: text().notNull(),
+  contextWindow: integer().notNull(),
+  maxOutputTokens: integer().notNull(),
+  supportsVision: boolean().notNull().default(false),
+  supportsPdf: boolean().notNull().default(false),
+  supportsTools: boolean().notNull().default(false),
+  supportsAudioInput: boolean().notNull().default(false),
+  priceInput: numeric({ precision: 10, scale: 4, mode: "number" }).notNull(),
+  priceCachedInput: numeric({ precision: 10, scale: 4, mode: "number" }).notNull(),
+  priceOutput: numeric({ precision: 10, scale: 4, mode: "number" }).notNull(),
+  longContextThreshold: integer(),
+  priceInputLong: numeric({ precision: 10, scale: 4, mode: "number" }),
+  priceCachedInputLong: numeric({ precision: 10, scale: 4, mode: "number" }),
+  priceOutputLong: numeric({ precision: 10, scale: 4, mode: "number" }),
+  availability: text({ enum: ["included", "free", "byok", "disabled"] }).notNull(),
+  isDefault: boolean().notNull().default(false),
+  badge: text(),
+  sortOrder: integer().notNull().default(100),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
 const userId = () =>
   text()
     .notNull()

@@ -1,12 +1,12 @@
 import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { findModel } from "@/shared/models";
 import { audit } from "@/server/audit";
 import { getOwnedConversation } from "@/server/chat/store";
 import { db } from "@/server/db";
 import { conversations } from "@/server/db/schema";
 import { handler, HttpError, readJson, requireUser } from "@/server/http";
+import { getModel, usability } from "@/server/llm/models";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -24,7 +24,13 @@ export const PATCH = handler(async (req: Request, { params }: Params) => {
   if (!body.success) throw new HttpError(400, "Dados inválidos");
   const { title, modelId } = body.data;
 
-  if (modelId !== undefined && !findModel(modelId)) throw new HttpError(400, "Modelo desconhecido");
+  if (modelId !== undefined) {
+    const next = await getModel(modelId);
+    if (!next || next.availability === "disabled") throw new HttpError(400, "Modelo desconhecido");
+    if (!(await usability(user.id))(next).usable) {
+      throw new HttpError(400, `${next.label} requer sua própria chave de API.`, "model_locked");
+    }
+  }
 
   const [row] = await db
     .update(conversations)

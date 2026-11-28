@@ -6,8 +6,9 @@ import { recordLlmCall, usageFrom } from "@/server/credits";
 import { db } from "@/server/db";
 import { conversations } from "@/server/db/schema";
 import { resolveCredential } from "@/server/llm/credentials";
+import { cheapModelFor } from "@/server/llm/models";
 import { languageModel } from "@/server/llm/provider";
-import { CHEAP_MODEL_BY_PROVIDER, findModel, type ModelInfo } from "@/shared/models";
+import type { ModelInfo } from "@/shared/models";
 
 /** Gera o título da conversa a partir da 1ª mensagem. Roda em segundo plano; nunca lança. */
 export async function generateTitle(input: {
@@ -18,7 +19,7 @@ export async function generateTitle(input: {
   firstMessage: string;
 }) {
   try {
-    const model = findModel(CHEAP_MODEL_BY_PROVIDER[input.chatModel.provider]) ?? input.chatModel;
+    const model = (await cheapModelFor(input.userId, input.chatModel.provider)) ?? input.chatModel;
     const credential = await resolveCredential(input.userId, model.provider);
     if (!credential) return;
     const result = await generateText({

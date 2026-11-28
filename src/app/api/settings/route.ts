@@ -1,12 +1,11 @@
 import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { findModel } from "@/shared/models";
 import { audit } from "@/server/audit";
 import { db } from "@/server/db";
 import { tools as toolsTable, userSettings, userToolSettings } from "@/server/db/schema";
 import { handler, HttpError, readJson, requireUser } from "@/server/http";
-import { defaultModel } from "@/server/llm/models";
+import { getModel, userDefaultModel } from "@/server/llm/models";
 import { toolSettingsFor } from "@/server/tools";
 
 export const runtime = "nodejs";
@@ -15,7 +14,7 @@ export const dynamic = "force-dynamic";
 async function load(userId: string) {
   const row = await db.query.userSettings.findFirst({ where: eq(userSettings.userId, userId) });
   return {
-    defaultModelId: row?.defaultModelId ?? defaultModel().id,
+    defaultModelId: (await userDefaultModel(userId)).id,
     demoContextLimit: row?.demoContextLimit ?? null,
     tools: await toolSettingsFor(userId),
   };
@@ -39,7 +38,7 @@ export const PUT = handler(async (req: Request) => {
   const { defaultModelId, demoContextLimit, tools } = body.data;
 
   if (defaultModelId !== undefined || demoContextLimit !== undefined) {
-    if (defaultModelId && !findModel(defaultModelId)) throw new HttpError(400, "Modelo desconhecido");
+    if (defaultModelId && !(await getModel(defaultModelId))) throw new HttpError(400, "Modelo desconhecido");
     const values = {
       ...(defaultModelId !== undefined && { defaultModelId }),
       ...(demoContextLimit !== undefined && { demoContextLimit }),

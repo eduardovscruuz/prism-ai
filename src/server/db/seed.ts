@@ -5,7 +5,8 @@ import { audit, systemContext } from "@/server/audit";
 import { auth } from "@/server/auth";
 import { applyLedgerEntry } from "@/server/credits/ledger";
 import { db } from "@/server/db";
-import { account, tools, user } from "@/server/db/schema";
+import { account, models, tools, user } from "@/server/db/schema";
+import { MODEL_CATALOG_SEED } from "@/server/llm/catalog-seed";
 import { env } from "@/server/env";
 
 const TOOL_CATALOG = [
@@ -62,6 +63,7 @@ function demoAccounts(): DemoAccount[] {
 /** Seed idempotente: catálogo de tools + contas demo (só cria o que não existe). */
 export async function runSeed() {
   await db.insert(tools).values(TOOL_CATALOG).onConflictDoNothing();
+  await db.insert(models).values(MODEL_CATALOG_SEED).onConflictDoNothing();
 
   for (const account of demoAccounts()) {
     if (!account.password) {

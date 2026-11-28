@@ -79,8 +79,12 @@ export type LlmCallInput = {
  * tudo na mesma transação. Audita llm.called e credit.debited.
  */
 export async function recordLlmCall(input: LlmCallInput) {
-  const { costUsd, credits } = computeCost(input.model, input.usage);
-  const charge = input.byok ? 0 : credits;
+  // Modelo "free" (nível gratuito do provedor) não custa nada à plataforma nem ao usuário;
+  // os tokens continuam contabilizados em llm_calls.
+  const free = input.model.availability === "free" && !input.byok;
+  const computed = computeCost(input.model, input.usage);
+  const costUsd = free ? 0 : computed.costUsd;
+  const charge = input.byok || free ? 0 : computed.credits;
 
   const { callId, balanceAfter } = await db.transaction(async (tx) => {
     const [call] = await tx
@@ -122,6 +126,7 @@ export async function recordLlmCall(input: LlmCallInput) {
       modelId: input.model.id,
       step: input.step ?? 0,
       byok: input.byok,
+      free,
       inputTokens: input.usage.inputTokens,
       cachedInputTokens: input.usage.cachedInputTokens,
       outputTokens: input.usage.outputTokens,

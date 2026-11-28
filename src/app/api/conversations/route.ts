@@ -1,12 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { findModel } from "@/shared/models";
 import { audit } from "@/server/audit";
 import { listConversations } from "@/server/chat/store";
 import { db } from "@/server/db";
 import { conversations } from "@/server/db/schema";
 import { handler, HttpError, readJson, requireUser } from "@/server/http";
-import { userDefaultModel } from "@/server/llm/models";
+import { getModel, usability, userDefaultModel } from "@/server/llm/models";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -22,8 +21,11 @@ export const POST = handler(async (req: Request) => {
   const { user, ctx } = await requireUser(req);
   const body = createSchema.safeParse(await readJson(req));
   if (!body.success) throw new HttpError(400, "Dados inválidos");
-  const model = body.data.modelId ? findModel(body.data.modelId) : await userDefaultModel(user.id);
+  const model = body.data.modelId ? await getModel(body.data.modelId) : await userDefaultModel(user.id);
   if (!model) throw new HttpError(400, "Modelo desconhecido");
+  if (!(await usability(user.id))(model).usable) {
+    throw new HttpError(400, `${model.label} requer sua própria chave de API.`, "model_locked");
+  }
 
   const [row] = await db
     .insert(conversations)

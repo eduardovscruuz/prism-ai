@@ -1,5 +1,8 @@
 "use client";
 
+import { Lock } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import {
   Select,
   SelectContent,
@@ -9,7 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { PROVIDER_LABEL, type Provider, type PublicModel } from "@/shared/models";
+import { FREE_TIER_TOOLTIP, PROVIDER_LABEL, type Provider, type PublicModel } from "@/shared/models";
 
 type Props = {
   models: PublicModel[];
@@ -19,33 +22,58 @@ type Props = {
 };
 
 export function ModelSelect({ models, value, onChange, disabled }: Props) {
+  const router = useRouter();
   const providers = [...new Set(models.map((m) => m.provider))] as Provider[];
   const items = models.map((m) => ({ value: m.id, label: m.label }));
+
+  function select(id: string) {
+    const model = models.find((m) => m.id === id);
+    if (!model) return;
+    if (model.lock === "byok_required") {
+      router.push("/settings?tab=keys");
+      return;
+    }
+    if (!model.usable) {
+      toast.error(`${model.label} está indisponível no momento.`);
+      return;
+    }
+    onChange(id);
+  }
 
   return (
     <Select
       items={items}
       value={value}
-      onValueChange={(next) => typeof next === "string" && onChange(next)}
+      onValueChange={(next) => typeof next === "string" && select(next)}
       disabled={disabled || models.length === 0}
     >
       <SelectTrigger size="sm" className="w-auto min-w-40 border-0 bg-transparent text-xs shadow-none">
         <SelectValue placeholder="Modelo" />
       </SelectTrigger>
-      <SelectContent align="end">
+      <SelectContent align="end" className="min-w-64">
         {providers.map((provider) => (
           <SelectGroup key={provider}>
             <SelectLabel>{PROVIDER_LABEL[provider]}</SelectLabel>
             {models
               .filter((m) => m.provider === provider)
               .map((m) => (
-                <SelectItem key={m.id} value={m.id} disabled={!m.available}>
+                <SelectItem key={m.id} value={m.id} className={m.usable ? undefined : "opacity-60"}>
                   <span>{m.label}</span>
-                  {!m.available && (
-                    <span className="ml-2 text-xs text-muted-foreground">sem chave</span>
+                  {m.badge && (
+                    <span
+                      title={m.availability === "free" ? FREE_TIER_TOOLTIP : undefined}
+                      className="ml-2 rounded-full border px-1.5 py-px text-[10px] text-muted-foreground"
+                    >
+                      {m.badge}
+                    </span>
                   )}
-                  {m.source === "byok" && (
-                    <span className="ml-2 text-xs text-muted-foreground">sua chave</span>
+                  {m.lock === "byok_required" && (
+                    <span className="ml-2 flex items-center gap-1 text-[10px] text-muted-foreground">
+                      <Lock className="size-3" /> requer sua chave
+                    </span>
+                  )}
+                  {m.lock === "unavailable" && (
+                    <span className="ml-2 text-[10px] text-muted-foreground">indisponível</span>
                   )}
                 </SelectItem>
               ))}

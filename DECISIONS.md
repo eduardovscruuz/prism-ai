@@ -19,3 +19,7 @@ Uma linha por decisão tomada durante a implementação (o que o ARQUITETURA.md 
 - F1 · Nova conversa: criada via POST antes do 1º envio; a URL vira `/c/<id>` com `history.replaceState`, sem remontar a tela durante o stream.
 - F1 · Parar a geração aborta a chamada ao provedor (`abortSignal`) e grava a resposta parcial com `status = 'aborted'`.
 - F1 · Título automático usa o modelo barato do mesmo provedor (`gemini-3.5-flash-lite`), em segundo plano.
+- F2 · Uma linha no ledger por `llm_call` (não uma por resposta): cada etapa do agent loop, o título, a compactação e o OCR têm débito rastreável via `credit_ledger.llm_call_id`.
+- F2 · `llm.called` e `credit.debited` auditados por chamada; o bloqueio (`credit.blocked` / `platform.cap_reached`) devolve HTTP 402 antes de gravar a mensagem do usuário.
+- F2 · Teto global: soma de `llm_calls.cost_usd` não-BYOK desde o 1º dia do mês (UTC).
+- F2 · Arredondamento: `ceil` por chamada (custo > 0 sempre debita ao menos 1 crédito).

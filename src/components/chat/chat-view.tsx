@@ -68,6 +68,7 @@ export function ChatView({ conversationId, title, initialMessages, initialModelI
     transport,
     onFinish: () => {
       void mutate(KEYS.me);
+      if (conversationRef.current) void mutate(KEYS.usage(conversationRef.current));
       void mutate(KEYS.conversations);
       // O título é gerado em paralelo; atualiza a sidebar de novo logo depois.
       setTimeout(() => void mutate(KEYS.conversations), 2500);
@@ -75,8 +76,12 @@ export function ChatView({ conversationId, title, initialMessages, initialModelI
   });
 
   useEffect(() => {
-    if (error) toast.error(chatErrorMessage(error));
+    if (!error) return;
+    toast.error(chatErrorMessage(error));
+    void mutate(KEYS.me);
   }, [error]);
+
+  const { data: me } = useSWR<{ creditBalance: number }>(KEYS.me, fetcher);
 
   const busy = status === "submitted" || status === "streaming";
   const currentModel = models.find((m) => m.id === modelId);
@@ -126,12 +131,14 @@ export function ChatView({ conversationId, title, initialMessages, initialModelI
   }
 
   const empty = messages.length === 0;
+  // Sem créditos e sem chave própria para o modelo atual: bloqueia o input (§8.3).
+  const blocked = !!me && me.creditBalance <= 0 && currentModel?.source !== "byok";
 
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col">
       <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b px-4 pl-14 md:pl-4">
         <h1 className="truncate text-sm font-medium">{liveTitle ?? "Nova conversa"}</h1>
-        <BalanceBadge />
+        <BalanceBadge conversationId={activeId} />
       </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
@@ -161,6 +168,17 @@ export function ChatView({ conversationId, title, initialMessages, initialModelI
         )}
       </div>
 
+      {blocked ? (
+        <div className="mx-auto w-full max-w-3xl shrink-0 px-4 pb-4">
+          <div className="rounded-2xl border border-destructive/40 bg-destructive/10 p-4 text-sm">
+            <p className="font-medium">Seus créditos acabaram.</p>
+            <p className="mt-1 text-muted-foreground">
+              O histórico continua disponível. Para seguir conversando, cadastre sua própria chave
+              de API em Configurações → Chaves.
+            </p>
+          </div>
+        </div>
+      ) : (
       <form
         className="mx-auto w-full max-w-3xl shrink-0 px-4 pb-4"
         onSubmit={(e) => {
@@ -196,6 +214,7 @@ export function ChatView({ conversationId, title, initialMessages, initialModelI
           </div>
         </div>
       </form>
+      )}
     </div>
   );
 }

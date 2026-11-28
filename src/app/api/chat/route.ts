@@ -13,6 +13,12 @@ import { findModel } from "@/shared/models";
 import { audit } from "@/server/audit";
 import { appendMessage, getOwnedConversation, loadUIMessages } from "@/server/chat/store";
 import { generateTitle } from "@/server/chat/title";
+import {
+  assertCanSpend,
+  linkCallsToMessage,
+  recordLlmCall,
+  usageFrom,
+} from "@/server/credits";
 import { handler, HttpError, readJson, requireUser } from "@/server/http";
 import { resolveCredential } from "@/server/llm/credentials";
 import { languageModel } from "@/server/llm/provider";
@@ -56,6 +62,8 @@ export const POST = handler(async (req: Request) => {
     );
   }
 
+  if (!credential.byok) await assertCanSpend(ctx, user.id, conversation.id);
+
   const history = await loadUIMessages(conversation.id);
   const isFirstMessage = history.length === 0;
   const text = message.parts.map((p) => p.text).join("\n");
@@ -74,6 +82,7 @@ export const POST = handler(async (req: Request) => {
 
   if (isFirstMessage) {
     void generateTitle({
+      ctx,
       userId: user.id,
       conversationId: conversation.id,
       chatModel: model,
@@ -86,12 +95,46 @@ export const POST = handler(async (req: Request) => {
     { id: userRow.id, role: "user", parts: message.parts },
   ];
 
+  // Cada etapa do agent loop vira uma linha em llm_calls (+ débito, se não for BYOK).
+  const recordings: Promise<{ callId: string } | null>[] = [];
+  const record = (step: number, usage: Parameters<typeof usageFrom>[0], latencyMs?: number) =>
+    recordings.push(
+      recordLlmCall({
+        ctx,
+        userId: user.id,
+        conversationId: conversation.id,
+        purpose: "chat",
+        model,
+        byok: credential.byok,
+        step,
+        usage: usageFrom(usage),
+        latencyMs,
+      }).catch((error) => {
+        console.error("[chat] falha ao registrar uso", error);
+        return null;
+      }),
+    );
+
   const result = streamText({
     model: languageModel(model, credential.apiKey),
     instructions: systemPrompt(),
     messages: await convertToModelMessages(uiMessages),
     stopWhen: isStepCount(MAX_STEPS),
     abortSignal: req.signal,
+    onStepEnd: (step) => {
+      record(step.stepNumber, step.usage, step.performance?.responseTimeMs);
+    },
+    onError: async ({ error }) => {
+      await audit(ctx, "llm.failed", {
+        status: "failure",
+        conversationId: conversation.id,
+        metadata: {
+          modelId: model.id,
+          byok: credential.byok,
+          error: error instanceof Error ? error.message.slice(0, 300) : "erro desconhecido",
+        },
+      });
+    },
   });
 
   return createUIMessageStreamResponse({
@@ -107,8 +150,9 @@ export const POST = handler(async (req: Request) => {
         return "Não foi possível gerar a resposta. Tente de novo.";
       },
       onEnd: async ({ responseMessage, isAborted, isCancelled }) => {
+        const calls = (await Promise.all(recordings)).filter((c) => c !== null);
         if (responseMessage.parts.length === 0) return;
-        await appendMessage({
+        const saved = await appendMessage({
           id: responseMessage.id,
           conversationId: conversation.id,
           role: "assistant",
@@ -116,6 +160,10 @@ export const POST = handler(async (req: Request) => {
           modelId: model.id,
           status: isAborted || isCancelled ? "aborted" : "complete",
         });
+        await linkCallsToMessage(
+          calls.map((c) => c.callId),
+          saved.id,
+        );
       },
     }),
   });

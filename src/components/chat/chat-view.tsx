@@ -1,0 +1,201 @@
+"use client";
+
+import { useChat } from "@ai-sdk/react";
+import { DefaultChatTransport } from "ai";
+import { ArrowUp, Square } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
+import useSWR, { mutate } from "swr";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { api, chatErrorMessage, fetcher } from "@/lib/fetcher";
+import { KEYS } from "@/lib/keys";
+import type { ConversationSummary, TinyUIMessage } from "@/shared/chat";
+import type { PublicModel } from "@/shared/models";
+import { BalanceBadge } from "./balance-badge";
+import { MessageList } from "./message-list";
+import { ModelSelect } from "./model-select";
+
+type Props = {
+  conversationId: string | null;
+  title: string | null;
+  initialMessages: TinyUIMessage[];
+  initialModelId: string;
+};
+
+const SUGGESTIONS = [
+  "Qual a cotação do dólar hoje?",
+  "Resuma esta URL: https://tess.im",
+  "Me explique o que é um agent loop em 3 parágrafos",
+];
+
+export function ChatView({ conversationId, title, initialMessages, initialModelId }: Props) {
+  const conversationRef = useRef<string | null>(conversationId);
+  const [activeId, setActiveId] = useState(conversationId);
+  const [modelId, setModelId] = useState(initialModelId);
+  const [input, setInput] = useState("");
+  const { data: modelsData } = useSWR<{ models: PublicModel[] }>(KEYS.models, fetcher);
+  const models = modelsData?.models ?? [];
+  const { data: convData } = useSWR<{ conversations: ConversationSummary[] }>(
+    KEYS.conversations,
+    fetcher,
+  );
+  const liveTitle = convData?.conversations.find((c) => c.id === activeId)?.title ?? title;
+
+  const transport = useMemo(
+    () =>
+      new DefaultChatTransport<TinyUIMessage>({
+        api: "/api/chat",
+        prepareSendMessagesRequest: ({ messages }) => {
+          const last = messages[messages.length - 1];
+          return {
+            body: {
+              conversationId: conversationRef.current,
+              message: {
+                role: "user",
+                parts: last.parts.filter((p) => p.type === "text"),
+              },
+            },
+          };
+        },
+      }),
+    [],
+  );
+
+  const { messages, sendMessage, status, stop, error } = useChat<TinyUIMessage>({
+    id: conversationId ?? undefined,
+    messages: initialMessages,
+    transport,
+    onFinish: () => {
+      void mutate(KEYS.me);
+      void mutate(KEYS.conversations);
+      // O título é gerado em paralelo; atualiza a sidebar de novo logo depois.
+      setTimeout(() => void mutate(KEYS.conversations), 2500);
+    },
+  });
+
+  useEffect(() => {
+    if (error) toast.error(chatErrorMessage(error));
+  }, [error]);
+
+  const busy = status === "submitted" || status === "streaming";
+  const currentModel = models.find((m) => m.id === modelId);
+
+  async function ensureConversation(): Promise<string> {
+    if (conversationRef.current) return conversationRef.current;
+    const { conversation } = await api<{ conversation: { id: string } }>(
+      "/api/conversations",
+      "POST",
+      { modelId },
+    );
+    conversationRef.current = conversation.id;
+    setActiveId(conversation.id);
+    // Atualiza a URL sem remontar a tela (o stream continua no mesmo componente).
+    window.history.replaceState(null, "", `/c/${conversation.id}`);
+    void mutate(KEYS.conversations);
+    return conversation.id;
+  }
+
+  async function submit(text: string) {
+    const trimmed = text.trim();
+    if (!trimmed || busy) return;
+    if (currentModel && !currentModel.available) {
+      toast.error(`Sem chave para ${currentModel.label}. Escolha outro modelo.`);
+      return;
+    }
+    try {
+      await ensureConversation();
+    } catch {
+      toast.error("Não foi possível criar a conversa.");
+      return;
+    }
+    setInput("");
+    await sendMessage({ text: trimmed });
+  }
+
+  async function changeModel(next: string) {
+    const previous = modelId;
+    setModelId(next);
+    if (!conversationRef.current) return;
+    try {
+      await api(`/api/conversations/${conversationRef.current}`, "PATCH", { modelId: next });
+    } catch {
+      setModelId(previous);
+      toast.error("Não foi possível trocar o modelo.");
+    }
+  }
+
+  const empty = messages.length === 0;
+
+  return (
+    <div className="flex h-full min-h-0 flex-1 flex-col">
+      <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b px-4 pl-14 md:pl-4">
+        <h1 className="truncate text-sm font-medium">{liveTitle ?? "Nova conversa"}</h1>
+        <BalanceBadge />
+      </header>
+
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        {empty ? (
+          <div className="mx-auto flex h-full max-w-2xl flex-col items-center justify-center gap-6 px-4 text-center">
+            <div>
+              <h2 className="text-2xl font-semibold">Como posso ajudar?</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Busque na web, envie imagens e PDFs, troque de modelo no meio da conversa.
+              </p>
+            </div>
+            <div className="flex flex-wrap justify-center gap-2">
+              {SUGGESTIONS.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => submit(s)}
+                  className="rounded-full border px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <MessageList messages={messages} models={models} status={status} />
+        )}
+      </div>
+
+      <form
+        className="mx-auto w-full max-w-3xl shrink-0 px-4 pb-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void submit(input);
+        }}
+      >
+        <div className="rounded-2xl border bg-card p-2 shadow-sm focus-within:ring-1 focus-within:ring-ring">
+          <Textarea
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                void submit(input);
+              }
+            }}
+            placeholder="Mensagem…"
+            rows={1}
+            className="max-h-48 min-h-10 resize-none border-0 bg-transparent shadow-none focus-visible:ring-0 dark:bg-transparent"
+          />
+          <div className="flex items-center justify-end gap-2 pt-1">
+            <ModelSelect models={models} value={modelId} onChange={changeModel} disabled={busy} />
+            {busy ? (
+              <Button type="button" size="icon" variant="secondary" onClick={() => stop()} aria-label="Parar">
+                <Square className="size-4" />
+              </Button>
+            ) : (
+              <Button type="submit" size="icon" disabled={!input.trim()} aria-label="Enviar">
+                <ArrowUp className="size-4" />
+              </Button>
+            )}
+          </div>
+        </div>
+      </form>
+    </div>
+  );
+}

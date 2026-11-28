@@ -12,3 +12,10 @@ Uma linha por decisão tomada durante a implementação (o que o ARQUITETURA.md 
 - F0 · Triggers append-only também bloqueiam `TRUNCATE`.
 - F0 · Rate limit do Better Auth em memória: 5/min em `/sign-in/email` e `/sign-up/email` (uma instância só no Railway).
 - F0 · `auth.login_failed` registra o e-mail tentado (sem senha), para rastrear tentativas.
+- F1 · `gemini-2.5-flash` e `gemini-2.5-flash-lite` devolvem 404 "no longer available to new users" para a chave do projeto (e o 2.5-flash é redirecionado ao 3.5-flash-lite a partir de 01/12/2026). Padrão passou a ser `gemini-3.5-flash-lite` (GA, nível gratuito, US$ 0,30/0,03/2,50 por MTok); segunda opção Google: `gemini-3.8-flash` (US$ 0,75/0,075/3,75 até 31/12/2026). Fonte: aistudio.google.com/docs/pricing, conferido em 28/11.
+- F1 · Haiku = `claude-haiku-5-5` (1M de contexto; US$ 0,10/0,01/0,50, e 0,50/0,05/2,50 acima de 100K tokens de prompt). GPT mini = `gpt-6-luna` (o "mini" da linha GPT-6; US$ 0,10/0,01/0,50, e 0,20/0,02/0,75 acima de 272K). Fontes: platform.claude.com/docs pricing+models, developers.openai.com/api/docs pricing+models.
+- F1 · Preço por faixa de contexto (`longContextPrice`) no registro: a faixa vale para a chamada inteira quando o prompt passa do limite, como nas páginas oficiais.
+- F1 · O cliente envia só a mensagem nova; o servidor monta o histórico do banco (nunca confia no histórico do cliente).
+- F1 · Nova conversa: criada via POST antes do 1º envio; a URL vira `/c/<id>` com `history.replaceState`, sem remontar a tela durante o stream.
+- F1 · Parar a geração aborta a chamada ao provedor (`abortSignal`) e grava a resposta parcial com `status = 'aborted'`.
+- F1 · Título automático usa o modelo barato do mesmo provedor (`gemini-3.5-flash-lite`), em segundo plano.

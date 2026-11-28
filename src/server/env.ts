@@ -28,7 +28,7 @@ export const env = {
     return process.env.SEED_ADMIN_PASSWORD;
   },
   get INITIAL_CREDITS() {
-    return number("INITIAL_CREDITS", 10_000);
+    return number("INITIAL_CREDITS", 2_000);
   },
   get PLATFORM_MONTHLY_CAP_USD() {
     return number("PLATFORM_MONTHLY_CAP_USD", 10);

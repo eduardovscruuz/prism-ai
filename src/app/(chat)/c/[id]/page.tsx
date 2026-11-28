@@ -1,0 +1,29 @@
+import { notFound, redirect } from "next/navigation";
+import { ChatView } from "@/components/chat/chat-view";
+import { getSession } from "@/server/auth";
+import { getOwnedConversation, loadUIMessages } from "@/server/chat/store";
+import { HttpError } from "@/server/http";
+
+export const dynamic = "force-dynamic";
+
+export default async function ConversationPage({ params }: PageProps<"/c/[id]">) {
+  const session = await getSession();
+  if (!session) redirect("/login");
+  const { id } = await params;
+
+  const conversation = await getOwnedConversation(session.user.id, id).catch((error) => {
+    if (error instanceof HttpError && error.status === 404) notFound();
+    throw error;
+  });
+  const messages = await loadUIMessages(conversation.id);
+
+  return (
+    <ChatView
+      key={conversation.id}
+      conversationId={conversation.id}
+      title={conversation.title}
+      initialMessages={messages}
+      initialModelId={conversation.modelId}
+    />
+  );
+}

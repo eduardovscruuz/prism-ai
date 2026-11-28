@@ -1,0 +1,108 @@
+"use client";
+
+import type { ChatStatus } from "ai";
+import { useEffect, useRef } from "react";
+import { Badge } from "@/components/ui/badge";
+import type { TinyUIMessage } from "@/shared/chat";
+import type { PublicModel } from "@/shared/models";
+import { Markdown } from "./markdown";
+
+type Props = { messages: TinyUIMessage[]; models: PublicModel[]; status: ChatStatus };
+
+export function MessageList({ messages, models, status }: Props) {
+  const bottomRef = useRef<HTMLDivElement>(null);
+  const label = (id?: string) => models.find((m) => m.id === id)?.label ?? id ?? "";
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ block: "end" });
+  }, [messages, status]);
+
+  let lastModel: string | undefined;
+
+  return (
+    <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-6">
+      {messages.map((message) => {
+        const items: React.ReactNode[] = [];
+        const modelId = message.metadata?.modelId;
+        if (message.role === "assistant" && modelId) {
+          if (lastModel && lastModel !== modelId) {
+            items.push(
+              <Divider key={`${message.id}-switch`}>
+                Modelo alterado: {label(lastModel)} → {label(modelId)}
+              </Divider>,
+            );
+          }
+          lastModel = modelId;
+        }
+        items.push(
+          message.role === "user" ? (
+            <UserMessage key={message.id} message={message} />
+          ) : (
+            <AssistantMessage key={message.id} message={message} modelLabel={label(modelId)} />
+          ),
+        );
+        return items;
+      })}
+      {status === "submitted" && <TypingIndicator />}
+      <div ref={bottomRef} />
+    </div>
+  );
+}
+
+function textOf(message: TinyUIMessage) {
+  return message.parts
+    .filter((p) => p.type === "text")
+    .map((p) => (p as { text: string }).text)
+    .join("\n\n");
+}
+
+function UserMessage({ message }: { message: TinyUIMessage }) {
+  return (
+    <div className="flex justify-end">
+      <div className="max-w-[85%] rounded-2xl bg-secondary px-4 py-2.5 text-sm whitespace-pre-wrap">
+        {textOf(message)}
+      </div>
+    </div>
+  );
+}
+
+function AssistantMessage({ message, modelLabel }: { message: TinyUIMessage; modelLabel: string }) {
+  const aborted = message.metadata?.status === "aborted";
+  return (
+    <div className="flex flex-col gap-2">
+      <Markdown>{textOf(message)}</Markdown>
+      <div className="flex items-center gap-2">
+        {modelLabel && (
+          <Badge variant="outline" className="text-[10px] font-normal text-muted-foreground">
+            {modelLabel}
+          </Badge>
+        )}
+        {aborted && <span className="text-xs text-muted-foreground">resposta interrompida</span>}
+      </div>
+    </div>
+  );
+}
+
+function Divider({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex items-center gap-3 text-xs text-muted-foreground">
+      <div className="h-px flex-1 bg-border" />
+      <span>{children}</span>
+      <div className="h-px flex-1 bg-border" />
+    </div>
+  );
+}
+
+function TypingIndicator() {
+  return (
+    <div className="flex gap-1 py-2" aria-label="Gerando resposta">
+      {[0, 150, 300].map((delay) => (
+        <span
+          key={delay}
+          className="size-2 animate-bounce rounded-full bg-muted-foreground/60"
+          style={{ animationDelay: `${delay}ms` }}
+        />
+      ))}
+    </div>
+  );
+}

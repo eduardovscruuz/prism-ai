@@ -189,7 +189,7 @@ export const llmCalls = pgTable(
       onDelete: "set null",
     }),
     messageId: uuid().references(() => messages.id, { onDelete: "set null" }),
-    purpose: text({ enum: ["chat", "compaction", "title", "pdf_ocr"] }).notNull(),
+    purpose: text({ enum: ["chat", "compaction", "title", "pdf_ocr", "transcription"] }).notNull(),
     provider: text().notNull(),
     modelId: text().notNull(),
     byok: boolean().notNull().default(false),

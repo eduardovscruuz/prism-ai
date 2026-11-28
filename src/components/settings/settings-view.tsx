@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import useSWR from "swr";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { authClient } from "@/lib/auth-client";
 import { api, fetcher } from "@/lib/fetcher";
 
 export type SettingsData = {
@@ -51,6 +52,7 @@ export function SettingsView({ initialTab }: { initialTab: string }) {
               <TabsTrigger value="keys">Minhas chaves</TabsTrigger>
             </TabsList>
             <TabsContent value="general" className="mt-4 space-y-4">
+              <EmailStatus />
               <section className="flex items-center gap-3 rounded-lg border p-4">
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium">Modelo padrão</p>
@@ -140,5 +142,38 @@ export function SettingsView({ initialTab }: { initialTab: string }) {
         </div>
       </div>
     </div>
+  );
+}
+
+function EmailStatus() {
+  const { data } = useSWR<{ email: string; emailVerified: boolean }>("/api/me", fetcher);
+  const [sent, setSent] = useState(false);
+  if (!data) return null;
+  return (
+    <section className="flex items-center gap-3 rounded-lg border p-4">
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-medium">E-mail</p>
+        <p className="truncate text-xs text-muted-foreground">
+          {data.email} · {data.emailVerified ? "verificado ✓" : "não verificado (não bloqueia o uso)"}
+        </p>
+      </div>
+      {!data.emailVerified && (
+        <button
+          type="button"
+          disabled={sent}
+          className="text-xs underline underline-offset-2 disabled:no-underline disabled:opacity-60"
+          onClick={async () => {
+            const { error } = await authClient.sendVerificationEmail({ email: data.email, callbackURL: "/settings" });
+            if (error) toast.error("Não foi possível enviar agora.");
+            else {
+              setSent(true);
+              toast.success("Enviamos o link de confirmação.");
+            }
+          }}
+        >
+          {sent ? "Enviado" : "Reenviar confirmação"}
+        </button>
+      )}
+    </section>
   );
 }

@@ -52,7 +52,7 @@ export type LlmCallInput = {
   userId: string;
   conversationId?: string | null;
   messageId?: string | null;
-  purpose: "chat" | "compaction" | "title" | "pdf_ocr";
+  purpose: "chat" | "compaction" | "title" | "pdf_ocr" | "transcription";
   model: ModelInfo;
   byok: boolean;
   step?: number;

@@ -18,6 +18,7 @@ import { ContextPanel } from "./context-panel";
 import { MessageList } from "./message-list";
 import { ModelSelect } from "./model-select";
 import { ShareDialog } from "./share-dialog";
+import { VoiceButton } from "./voice-button";
 
 type Props = {
   conversationId: string | null;
@@ -307,7 +308,6 @@ export function ChatView({ conversationId, title, initialMessages, initialModelI
               type="button"
               size="icon"
               variant="ghost"
-              className="mr-auto"
               aria-label="Anexar imagem ou PDF"
               title="Anexar imagem ou PDF"
               disabled={blocked || busy}
@@ -315,6 +315,11 @@ export function ChatView({ conversationId, title, initialMessages, initialModelI
             >
               <Paperclip className="size-4" />
             </Button>
+            <VoiceButton
+              disabled={blocked || busy}
+              onText={(text) => setInput((current) => (current.trim() ? `${current.trimEnd()} ${text}` : text))}
+            />
+            <div className="flex-1" />
             <ContextPanel data={contextData} />
             <ModelSelect models={models} value={modelId} onChange={changeModel} disabled={busy} />
             {busy ? (

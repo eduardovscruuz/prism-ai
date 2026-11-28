@@ -49,6 +49,28 @@ export const auth = betterAuth({
       });
     },
   },
+  // Login social: só ativa o provedor se as variáveis existirem (Microsoft fica atrás dessa "flag").
+  socialProviders: {
+    ...(socialEnabled().google && {
+      google: {
+        clientId: process.env.GOOGLE_CLIENT_ID!,
+        clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
+        prompt: "select_account" as const,
+      },
+    }),
+    ...(socialEnabled().microsoft && {
+      microsoft: {
+        clientId: process.env.MICROSOFT_CLIENT_ID!,
+        clientSecret: process.env.MICROSOFT_CLIENT_SECRET!,
+        tenantId: "common",
+        prompt: "select_account" as const,
+      },
+    }),
+  },
+  account: {
+    // Mesmo e-mail em senha + Google/Microsoft = mesma conta (os provedores verificam o e-mail).
+    accountLinking: { enabled: true, trustedProviders: ["google", "microsoft"] },
+  },
   user: {
     additionalFields: {
       role: { type: "string", input: false, defaultValue: "user" },
@@ -146,6 +168,14 @@ export const auth = betterAuth({
 });
 
 export type Session = typeof auth.$Infer.Session;
+
+/** Quais logins sociais estão configurados (a UI só mostra os botões existentes). */
+export function socialEnabled() {
+  return {
+    google: !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),
+    microsoft: !!(process.env.MICROSOFT_CLIENT_ID && process.env.MICROSOFT_CLIENT_SECRET),
+  };
+}
 
 export function isAdminEmail(email: string | null | undefined) {
   return !!email && env.ADMIN_EMAILS.includes(email.trim().toLowerCase());

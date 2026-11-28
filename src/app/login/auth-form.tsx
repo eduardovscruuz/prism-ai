@@ -18,7 +18,7 @@ import { authClient } from "@/lib/auth-client";
 
 type Mode = "signin" | "signup";
 
-export function AuthForm() {
+export function AuthForm({ social }: { social: { google: boolean; microsoft: boolean } }) {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>("signin");
   const [pending, setPending] = useState(false);
@@ -59,6 +59,15 @@ export function AuthForm() {
 
   const isSignup = mode === "signup";
 
+  async function socialSignIn(provider: "google" | "microsoft") {
+    setPending(true);
+    const { error } = await authClient.signIn.social({ provider, callbackURL: "/" });
+    if (error) {
+      setPending(false);
+      toast.error("Não foi possível entrar com essa conta.");
+    }
+  }
+
   return (
     <Card className="w-full max-w-sm">
       <CardHeader>
@@ -67,6 +76,23 @@ export function AuthForm() {
           {isSignup ? "Crie sua conta para começar." : "Entre para continuar suas conversas."}
         </CardDescription>
       </CardHeader>
+      {(social.google || social.microsoft) && (
+        <CardContent className="flex flex-col gap-2 pb-4">
+          {social.google && (
+            <Button type="button" variant="outline" disabled={pending} onClick={() => socialSignIn("google")}>
+              <GoogleIcon /> Continuar com Google
+            </Button>
+          )}
+          {social.microsoft && (
+            <Button type="button" variant="outline" disabled={pending} onClick={() => socialSignIn("microsoft")}>
+              <MicrosoftIcon /> Continuar com Microsoft
+            </Button>
+          )}
+          <div className="flex items-center gap-3 pt-2 text-xs text-muted-foreground">
+            <div className="h-px flex-1 bg-border" /> ou com e-mail <div className="h-px flex-1 bg-border" />
+          </div>
+        </CardContent>
+      )}
       <form onSubmit={onSubmit}>
         <CardContent className="flex flex-col gap-4">
           {isSignup && (
@@ -129,4 +155,26 @@ function translateError(status: number, message?: string) {
   if (message?.toLowerCase().includes("already")) return "Já existe uma conta com esse e-mail.";
   if (message?.toLowerCase().includes("password")) return "A senha precisa ter pelo menos 8 caracteres.";
   return "Não foi possível concluir. Tente de novo.";
+}
+
+function GoogleIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-4" aria-hidden>
+      <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.2-2.1 3.5-5.1 3.5-8.8z" />
+      <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z" />
+      <path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8l4-3.1z" />
+      <path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z" />
+    </svg>
+  );
+}
+
+function MicrosoftIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-4" aria-hidden>
+      <path fill="#F25022" d="M1 1h10v10H1z" />
+      <path fill="#7FBA00" d="M13 1h10v10H13z" />
+      <path fill="#00A4EF" d="M1 13h10v10H1z" />
+      <path fill="#FFB900" d="M13 13h10v10H13z" />
+    </svg>
+  );
 }

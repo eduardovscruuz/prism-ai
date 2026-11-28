@@ -1,0 +1,1 @@
+ALTER TABLE "mcp_servers" ADD COLUMN "allow_write" boolean DEFAULT false NOT NULL;

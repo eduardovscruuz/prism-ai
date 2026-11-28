@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, ChevronRight, Globe, Loader2, Search, Wrench } from "lucide-react";
+import { AlertCircle, ChevronRight, Globe, Loader2, Plug, Search, Wrench } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 
@@ -26,7 +26,9 @@ export function ToolCard({ part }: { part: ToolPartView }) {
   const [open, setOpen] = useState(false);
   const running = part.state === "input-streaming" || part.state === "input-available";
   const failed = part.state === "output-error";
-  const Icon = ICONS[part.toolName] ?? Wrench;
+  const isMcp = part.toolName.startsWith("mcp__");
+  const [, mcpServer, mcpTool] = isMcp ? part.toolName.split("__") : [];
+  const Icon = isMcp ? Plug : (ICONS[part.toolName] ?? Wrench);
   const out = (part.output ?? {}) as { durationMs?: number };
   const duration = typeof out.durationMs === "number" ? `${(out.durationMs / 1000).toFixed(1)}s` : null;
 
@@ -39,9 +41,9 @@ export function ToolCard({ part }: { part: ToolPartView }) {
         aria-expanded={open}
       >
         <Icon className="size-3.5 shrink-0 text-muted-foreground" />
-        <span className="font-medium">{LABELS[part.toolName] ?? part.toolName}</span>
+        <span className="font-medium">{isMcp ? `MCP · ${mcpServer}` : (LABELS[part.toolName] ?? part.toolName)}</span>
         <span className="min-w-0 flex-1 truncate text-muted-foreground">
-          {summary(part.toolName, part.input)}
+          {isMcp ? mcpTool : summary(part.toolName, part.input)}
         </span>
         {running && <Loader2 className="size-3.5 animate-spin text-muted-foreground" />}
         {failed && (

@@ -19,7 +19,7 @@
 - Renomeado para **Prism AI**; domínio `prismai-chat.up.railway.app` (`prismai` e `prism-ai` estavam ocupados no Railway).
 - **Catálogo de modelos no banco** (tabela `models`), substituindo o registro fixo da §4 — ver §4.
 - Modelo `free` (nível gratuito do Gemini) não debita créditos; Haiku 5.5 é o padrão `included`.
-- Etapas seguintes (em implementação): contas com ativação por código de convite, pote total da plataforma, limites diários por modelo, painel admin, BYOK, MCP, login social e e-mail, ditado por voz. Detalhes nas seções novas (§18+) e no `DECISIONS.md`.
+- Contas com ativação por código de convite, pote total, limites diários, acesso por modelo, cache de prompt da Anthropic, painel admin, BYOK e MCP — ver §18 e `DECISIONS.md`.
 
 ## 0. Prazo e regra de corte
 

@@ -1,8 +1,9 @@
 "use client";
 
-import { FlaskConical, Globe, KeyRound, Search, Wrench } from "lucide-react";
+import { FlaskConical, Globe, Search, Wrench } from "lucide-react";
 import { useState } from "react";
 import { ModelSelect } from "@/components/chat/model-select";
+import { KeysTab } from "./keys-tab";
 import { Input } from "@/components/ui/input";
 import type { PublicModel } from "@/shared/models";
 import { toast } from "sonner";
@@ -47,7 +48,7 @@ export function SettingsView({ initialTab }: { initialTab: string }) {
             <TabsList>
               <TabsTrigger value="general">Geral</TabsTrigger>
               <TabsTrigger value="tools">Tools</TabsTrigger>
-              <TabsTrigger value="keys">Chaves</TabsTrigger>
+              <TabsTrigger value="keys">Minhas chaves</TabsTrigger>
             </TabsList>
             <TabsContent value="general" className="mt-4 space-y-4">
               <section className="flex items-center gap-3 rounded-lg border p-4">
@@ -133,17 +134,7 @@ export function SettingsView({ initialTab }: { initialTab: string }) {
               </ul>
             </TabsContent>
             <TabsContent value="keys" className="mt-4">
-              <div className="flex gap-3 rounded-lg border p-4">
-                <KeyRound className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-                <div className="text-sm">
-                  <p className="font-medium">Use sua própria chave de API</p>
-                  <p className="mt-1 text-muted-foreground">
-                    Modelos com cadeado (Claude Sonnet e Opus, GPT-6) ficam disponíveis quando você
-                    cadastra a chave do provedor. O consumo com a sua chave é registrado, mas não
-                    desconta dos seus créditos. Em breve nesta aba.
-                  </p>
-                </div>
-              </div>
+              <KeysTab />
             </TabsContent>
           </Tabs>
         </div>

@@ -44,6 +44,7 @@ import { languageModel } from "@/server/llm/provider";
 import { systemPrompt } from "@/server/llm/system-prompt";
 import { rateLimit } from "@/server/rate-limit";
 import { enabledToolsFor, toolErrorMessage } from "@/server/tools";
+import { mcpToolsFor } from "@/server/mcp";
 import { fileIdsIn, resolveAttachmentsForModel } from "@/server/chat/attachments";
 import { FILE_URL_PATTERN, getOwnedFilesMeta } from "@/server/files/storage";
 import { files as filesTable } from "@/server/db/schema";
@@ -113,7 +114,7 @@ export const POST = handler(async (req: Request) => {
   if (!credential) {
     throw new HttpError(
       400,
-      `Nenhuma chave disponível para ${model.label}. Cadastre sua chave em Configurações → Chaves.`,
+      `Nenhuma chave disponível para ${model.label}. Cadastre sua chave em Configurações → Minhas chaves.`,
       "no_credential",
     );
   }
@@ -184,8 +185,11 @@ export const POST = handler(async (req: Request) => {
     { id: userRow.id, role: "user", parts: message.parts, metadata: { seq: userRow.seq } },
   ];
 
-  const tools = model.supports.tools
-    ? await enabledToolsFor(user.id, { ctx, conversationId: conversation.id })
+  const mcp = model.supports.tools
+    ? await mcpToolsFor(user.id, { ctx, conversationId: conversation.id })
+    : { tools: {}, close: async () => {} };
+  const tools: ToolSet = model.supports.tools
+    ? { ...(await enabledToolsFor(user.id, { ctx, conversationId: conversation.id })), ...mcp.tools }
     : {};
   const settings = await db.query.userSettings.findFirst({
     where: eq(userSettingsTable.userId, user.id),
@@ -352,6 +356,7 @@ export const POST = handler(async (req: Request) => {
       );
     },
     onEnd: async ({ responseMessage, isAborted, isCancelled }) => {
+      await mcp.close();
       const calls = (await Promise.all(recordings)).filter((c) => c !== null);
       const parts = responseMessage.parts.filter((p) => !p.type.startsWith("data-"));
       if (parts.length === 0) return;

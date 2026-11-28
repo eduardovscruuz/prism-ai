@@ -28,7 +28,7 @@ export async function assertCanSpend(ctx: AuditContext, userId: string, conversa
     });
     throw new HttpError(
       402,
-      "Seus créditos acabaram. Cadastre sua própria chave em Configurações → Chaves para continuar.",
+      "Seus créditos acabaram. Cadastre sua própria chave em Configurações → Minhas chaves para continuar.",
       "no_credits",
     );
   }

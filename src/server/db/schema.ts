@@ -319,6 +319,8 @@ export const mcpServers = pgTable(
     authIv: bytea(),
     authAuthTag: bytea(),
     enabled: boolean().notNull().default(true),
+    // Tools sem readOnlyHint só são expostas ao modelo se o usuário permitir (opt-in por servidor).
+    allowWrite: boolean().notNull().default(false),
     toolsCache: jsonb(),
     lastConnectedAt: timestamp({ withTimezone: true }),
     lastError: text(),

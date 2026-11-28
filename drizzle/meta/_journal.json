@@ -36,6 +36,13 @@
       "when": 1795905564990,
       "tag": "0004_activate_existing_and_catalog",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795906305242,
+      "tag": "0005_mcp_allow_write",
+      "breakpoints": true
     }
   ]
 }

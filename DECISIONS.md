@@ -37,3 +37,6 @@ Uma linha por decisão tomada durante a implementação (o que o ARQUITETURA.md 
 - F4 · O modelo recebe uma cópia transformada do histórico: imagem → data URL (só se `supports_vision`), senão aviso em texto; PDF → sempre o texto extraído. A UI e o banco guardam a parte `file` original.
 - F4 · PDF escaneado = média < 100 caracteres/página no `unpdf`. A transcrição única usa o modelo da conversa se aceitar PDF+vision, senão o primeiro utilizável do catálogo; respeita créditos (modelo `included`) e é registrada como `pdf_ocr`.
 - F4 · Colar imagem (Ctrl+V) no campo de mensagem também anexa.
+- F5 · Link de compartilhamento = snapshot (`snapshot_until_seq`); o token (32 bytes base64url) só aparece na resposta de criação — o banco guarda o sha256, então a lista de links ativos mostra data e visualizações, não o endereço.
+- F5 · Anexos no link público passam por `/api/public/shares/<token>/files/<id>`, que só serve arquivos de mensagens dentro do snapshot; revogar invalida página e arquivos.
+- F5 · A página pública não é indexada (`robots: noindex`) e cada visualização audita `share.viewed` com ator `anonymous` e IP.

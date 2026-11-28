@@ -4,20 +4,24 @@ import type { ChatStatus } from "ai";
 import { useEffect, useRef } from "react";
 import { Badge } from "@/components/ui/badge";
 import type { TinyUIMessage } from "@/shared/chat";
-import type { PublicModel } from "@/shared/models";
 import { MessageAttachment } from "./attachments";
 import { Markdown } from "./markdown";
 import { ToolCard, type ToolPartView } from "./tool-card";
 
-type Props = { messages: TinyUIMessage[]; models: PublicModel[]; status: ChatStatus };
+type Props = {
+  messages: TinyUIMessage[];
+  labels: Record<string, string>;
+  status: ChatStatus;
+  autoScroll?: boolean;
+};
 
-export function MessageList({ messages, models, status }: Props) {
+export function MessageList({ messages, labels, status, autoScroll = true }: Props) {
   const bottomRef = useRef<HTMLDivElement>(null);
-  const label = (id?: string) => models.find((m) => m.id === id)?.label ?? id ?? "";
+  const label = (id?: string) => (id ? (labels[id] ?? id) : "");
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ block: "end" });
-  }, [messages, status]);
+    if (autoScroll) bottomRef.current?.scrollIntoView({ block: "end" });
+  }, [messages, status, autoScroll]);
 
   let lastModel: string | undefined;
 

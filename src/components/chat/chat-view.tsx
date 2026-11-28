@@ -16,6 +16,7 @@ import { ComposerAttachments, type PendingUpload, type UploadedFile } from "./at
 import { BalanceBadge } from "./balance-badge";
 import { MessageList } from "./message-list";
 import { ModelSelect } from "./model-select";
+import { ShareDialog } from "./share-dialog";
 
 type Props = {
   conversationId: string | null;
@@ -95,6 +96,7 @@ export function ChatView({ conversationId, title, initialMessages, initialModelI
 
   const busy = status === "submitted" || status === "streaming";
   const currentModel = models.find((m) => m.id === modelId);
+  const labels = useMemo(() => Object.fromEntries(models.map((m) => [m.id, m.label])), [models]);
 
   async function ensureConversation(): Promise<string> {
     if (conversationRef.current) return conversationRef.current;
@@ -190,7 +192,10 @@ export function ChatView({ conversationId, title, initialMessages, initialModelI
     <div className="flex h-full min-h-0 flex-1 flex-col">
       <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b px-4 pl-14 md:pl-4">
         <h1 className="truncate text-sm font-medium">{liveTitle ?? "Nova conversa"}</h1>
-        <BalanceBadge conversationId={activeId} />
+        <div className="flex items-center gap-2">
+          {activeId && !empty && <ShareDialog conversationId={activeId} />}
+          <BalanceBadge conversationId={activeId} />
+        </div>
       </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
@@ -216,7 +221,7 @@ export function ChatView({ conversationId, title, initialMessages, initialModelI
             </div>
           </div>
         ) : (
-          <MessageList messages={messages} models={models} status={status} />
+          <MessageList messages={messages} labels={labels} status={status} />
         )}
       </div>
 

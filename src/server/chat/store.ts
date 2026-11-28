@@ -44,6 +44,7 @@ export async function loadUIMessages(conversationId: string): Promise<TinyUIMess
     role: r.role,
     parts: r.parts as TinyUIMessage["parts"],
     metadata: {
+      seq: r.seq,
       modelId: r.modelId ?? undefined,
       createdAt: r.createdAt.getTime(),
       status: r.status,

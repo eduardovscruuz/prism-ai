@@ -10,10 +10,11 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { api, chatErrorMessage, fetcher } from "@/lib/fetcher";
 import { KEYS } from "@/lib/keys";
-import type { ConversationSummary, TinyUIMessage } from "@/shared/chat";
+import type { ContextPanelData, ConversationSummary, TinyUIMessage } from "@/shared/chat";
 import type { PublicModel } from "@/shared/models";
 import { ComposerAttachments, type PendingUpload, type UploadedFile } from "./attachments";
 import { BalanceBadge } from "./balance-badge";
+import { ContextPanel } from "./context-panel";
 import { MessageList } from "./message-list";
 import { ModelSelect } from "./model-select";
 import { ShareDialog } from "./share-dialog";
@@ -39,6 +40,7 @@ export function ChatView({ conversationId, title, initialMessages, initialModelI
   const [attachments, setAttachments] = useState<UploadedFile[]>([]);
   const [pending, setPending] = useState<PendingUpload[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [compacting, setCompacting] = useState(false);
   const { data: modelsData } = useSWR<{ models: PublicModel[] }>(KEYS.models, fetcher);
   const models = modelsData?.models ?? [];
   const { data: convData } = useSWR<{ conversations: ConversationSummary[] }>(
@@ -46,6 +48,10 @@ export function ChatView({ conversationId, title, initialMessages, initialModelI
     fetcher,
   );
   const liveTitle = convData?.conversations.find((c) => c.id === activeId)?.title ?? title;
+  const { data: contextData } = useSWR<ContextPanelData>(
+    activeId ? KEYS.context(activeId) : null,
+    fetcher,
+  );
 
   const transport = useMemo(
     () =>
@@ -77,7 +83,15 @@ export function ChatView({ conversationId, title, initialMessages, initialModelI
     id: conversationId ?? undefined,
     messages: initialMessages,
     transport,
+    onData: (part) => {
+      if (part.type === "data-status") setCompacting(part.data.state === "compacting");
+      if (part.type === "data-compaction" && conversationRef.current) {
+        void mutate(KEYS.context(conversationRef.current));
+      }
+    },
     onFinish: () => {
+      setCompacting(false);
+      if (conversationRef.current) void mutate(KEYS.context(conversationRef.current));
       void mutate(KEYS.me);
       if (conversationRef.current) void mutate(KEYS.usage(conversationRef.current));
       void mutate(KEYS.conversations);
@@ -178,6 +192,7 @@ export function ChatView({ conversationId, title, initialMessages, initialModelI
     if (!conversationRef.current) return;
     try {
       await api(`/api/conversations/${conversationRef.current}`, "PATCH", { modelId: next });
+      void mutate(KEYS.context(conversationRef.current));
     } catch {
       setModelId(previous);
       toast.error("Não foi possível trocar o modelo.");
@@ -221,7 +236,13 @@ export function ChatView({ conversationId, title, initialMessages, initialModelI
             </div>
           </div>
         ) : (
-          <MessageList messages={messages} labels={labels} status={status} />
+          <MessageList
+            messages={messages}
+            labels={labels}
+            status={status}
+            notice={compacting ? "Compactando histórico…" : null}
+            summary={contextData?.summary ?? null}
+          />
         )}
       </div>
 
@@ -294,6 +315,7 @@ export function ChatView({ conversationId, title, initialMessages, initialModelI
             >
               <Paperclip className="size-4" />
             </Button>
+            <ContextPanel data={contextData} />
             <ModelSelect models={models} value={modelId} onChange={changeModel} disabled={busy} />
             {busy ? (
               <Button type="button" size="icon" variant="secondary" onClick={() => stop()} aria-label="Parar">

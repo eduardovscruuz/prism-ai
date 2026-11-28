@@ -1,7 +1,14 @@
 "use client";
 
 import type { ChatStatus } from "ai";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import type { TinyUIMessage } from "@/shared/chat";
 import { MessageAttachment } from "./attachments";
@@ -13,9 +20,14 @@ type Props = {
   labels: Record<string, string>;
   status: ChatStatus;
   autoScroll?: boolean;
+  /** Aviso em andamento (ex.: "Compactando histórico…"). */
+  notice?: string | null;
+  /** Resumo da compactação: divisor aparece depois da mensagem `coversUntilMessageId`. */
+  summary?: { coversUntilMessageId: string | null; content: string } | null;
 };
 
-export function MessageList({ messages, labels, status, autoScroll = true }: Props) {
+export function MessageList({ messages, labels, status, autoScroll = true, notice, summary }: Props) {
+  const [showSummary, setShowSummary] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const label = (id?: string) => (id ? (labels[id] ?? id) : "");
 
@@ -47,9 +59,36 @@ export function MessageList({ messages, labels, status, autoScroll = true }: Pro
             <AssistantMessage key={message.id} message={message} modelLabel={label(modelId)} />
           ),
         );
+        if (summary?.coversUntilMessageId === message.id) {
+          items.push(
+            <Divider key={`${message.id}-summary`}>
+              Histórico anterior resumido ·{" "}
+              <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={() => setShowSummary(true)}>
+                ver resumo
+              </button>
+            </Divider>,
+          );
+        }
         return items;
       })}
-      {status === "submitted" && <TypingIndicator />}
+      {notice && (
+        <div className="flex items-center gap-2 text-xs text-amber-500">
+          <span className="size-2 animate-pulse rounded-full bg-amber-500" /> {notice}
+        </div>
+      )}
+      {status === "submitted" && !notice && <TypingIndicator />}
+      <Dialog open={showSummary} onOpenChange={setShowSummary}>
+        <DialogContent className="max-h-[80vh] overflow-y-auto sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Resumo do histórico</DialogTitle>
+            <DialogDescription>
+              Gerado automaticamente quando a conversa chegou perto do limite de contexto. As
+              mensagens originais continuam salvas e visíveis.
+            </DialogDescription>
+          </DialogHeader>
+          <Markdown>{summary?.content ?? ""}</Markdown>
+        </DialogContent>
+      </Dialog>
       <div ref={bottomRef} />
     </div>
   );

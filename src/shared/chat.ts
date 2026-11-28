@@ -1,6 +1,8 @@
 import type { UIMessage } from "ai";
 
 export type TinyMetadata = {
+  /** Ordem no banco (só em mensagens persistidas). */
+  seq?: number;
   modelId?: string;
   createdAt?: number;
   status?: "complete" | "aborted" | "error";
@@ -8,7 +10,30 @@ export type TinyMetadata = {
   balance?: number;
 };
 
-export type TinyUIMessage = UIMessage<TinyMetadata>;
+/** Data parts transitórios enviados no stream (não ficam na mensagem). */
+export type TinyDataParts = {
+  status: { state: "compacting" | "compacted" | "ocr" };
+  compaction: { coversUntilMessageId: string; content: string };
+};
+
+export type TinyUIMessage = UIMessage<TinyMetadata, TinyDataParts>;
+
+export type ContextPanelData = {
+  modelId: string;
+  window: number;
+  trigger: number;
+  demo: boolean;
+  total: number | null;
+  breakdown: {
+    system: number;
+    tools: number;
+    summary: number;
+    messages: number;
+    attachments: number;
+    toolResults: number;
+  } | null;
+  summary: { coversUntilMessageId: string | null; content: string } | null;
+};
 
 export type ConversationSummary = {
   id: string;

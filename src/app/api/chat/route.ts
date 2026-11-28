@@ -1,5 +1,6 @@
 import {
   convertToModelMessages,
+  createUIMessageStream,
   createUIMessageStreamResponse,
   isStepCount,
   streamText,
@@ -12,10 +13,22 @@ import type { TinyUIMessage } from "@/shared/chat";
 import { audit } from "@/server/audit";
 import { appendMessage, getOwnedConversation, loadUIMessages } from "@/server/chat/store";
 import { db } from "@/server/db";
-import { conversations } from "@/server/db/schema";
+import { conversations, userSettings as userSettingsTable } from "@/server/db/schema";
 import { eq } from "drizzle-orm";
 import { APICallError } from "ai";
 import { generateTitle } from "@/server/chat/title";
+import {
+  auditCompaction,
+  type Breakdown,
+  compact,
+  compactionTrigger,
+  effectiveWindow,
+  estimateBreakdown,
+  latestSummary,
+  scaleBreakdown,
+  splitForCompaction,
+  totalOf,
+} from "@/server/chat/compaction";
 import {
   assertCanSpend,
   linkCallsToMessage,
@@ -142,97 +155,197 @@ export const POST = handler(async (req: Request) => {
     });
   }
 
-  const uiMessages: TinyUIMessage[] = [
+  const allMessages: TinyUIMessage[] = [
     ...history,
-    { id: userRow.id, role: "user", parts: message.parts },
+    { id: userRow.id, role: "user", parts: message.parts, metadata: { seq: userRow.seq } },
   ];
-
-  // Cada etapa do agent loop vira uma linha em llm_calls (+ débito, se não for BYOK).
-  const recordings: Promise<{ callId: string } | null>[] = [];
-  const record = (step: number, usage: Parameters<typeof usageFrom>[0], latencyMs?: number) =>
-    recordings.push(
-      recordLlmCall({
-        ctx,
-        userId: user.id,
-        conversationId: conversation.id,
-        purpose: "chat",
-        model,
-        byok: credential.byok,
-        step,
-        usage: usageFrom(usage),
-        latencyMs,
-      }).catch((error) => {
-        console.error("[chat] falha ao registrar uso", error);
-        return null;
-      }),
-    );
 
   const tools = model.supports.tools
     ? await enabledToolsFor(user.id, { ctx, conversationId: conversation.id })
     : {};
+  const settings = await db.query.userSettings.findFirst({
+    where: eq(userSettingsTable.userId, user.id),
+  });
+  const demoLimit = settings?.demoContextLimit ?? null;
+  const window = effectiveWindow(model, demoLimit);
+  const trigger = compactionTrigger(window);
 
-  const result = streamText({
-    model: languageModel(model, credential.apiKey),
-    instructions: systemPrompt(),
-    messages: await convertToModelMessages(
-      (await resolveAttachmentsForModel(uiMessages, model, user.id)).messages,
-      { tools },
-    ),
-    tools,
-    stopWhen: isStepCount(MAX_STEPS),
-    abortSignal: req.signal,
-    onStepEnd: (step) => {
-      record(step.stepNumber, step.usage, step.performance?.responseTimeMs);
+  // Cada etapa do agent loop vira uma linha em llm_calls (+ débito, se não for BYOK).
+  const recordings: Promise<{ callId: string } | null>[] = [];
+  let baseBreakdown: Breakdown | null = null;
+  let firstStepInput = 0;
+
+  const stream = createUIMessageStream<TinyUIMessage>({
+    originalMessages: allMessages,
+    generateId: randomUUID,
+    onError: (error) => {
+      const toolMessage = toolErrorMessage(error);
+      if (toolMessage) return toolMessage;
+      if (isFreeTierLimit(error)) return FREE_TIER_LIMIT_MESSAGE;
+      if (error instanceof HttpError) return error.message;
+      console.error("[chat] erro no stream", error);
+      return "Não foi possível gerar a resposta. Tente de novo.";
     },
-    onError: async ({ error }) => {
-      await audit(ctx, "llm.failed", {
-        status: "failure",
-        conversationId: conversation.id,
-        metadata: {
+    execute: async ({ writer }) => {
+      writer.write({
+        type: "start",
+        messageId: randomUUID(),
+        messageMetadata: { modelId: model.id, createdAt: Date.now() },
+      });
+
+      // ── 1. Monta o contexto: resumo mais recente + mensagens depois dele.
+      let summary = await latestSummary(conversation.id);
+      const build = async (keepAllRecent = true, truncatePdfs = false) => {
+        const active = allMessages.filter((m) => (m.metadata?.seq ?? 0) > (summary?.coversUntilSeq ?? 0));
+        const resolved = await resolveAttachmentsForModel(active, model, user.id, { truncatePdfs });
+        const instructions = systemPrompt() + (summary ? `\n\nResumo da conversa até aqui:\n${summary.content}` : "");
+        const breakdown = estimateBreakdown({
+          instructions: systemPrompt(),
+          tools,
+          summary: summary?.content ?? null,
+          messages: resolved.messages,
+          attachmentTokens: resolved.attachmentTokens,
+        });
+        return { active, resolved, instructions, breakdown, total: totalOf(breakdown), keepAllRecent };
+      };
+      let context = await build();
+
+      // ── 2. Auto-compactação síncrona (§8.2), sem interromper o chat.
+      if (context.total > trigger && context.active.length > 1) {
+        writer.write({ type: "data-status", data: { state: "compacting" }, transient: true });
+        const tokensBefore = context.total;
+        let summarized = 0;
+        for (const keep of [KEEP_RECENT_DEFAULT, KEEP_RECENT_FALLBACK]) {
+          if (context.total <= trigger) break;
+          const withSeq = context.active.map((m) => ({ message: m, seq: m.metadata?.seq ?? 0 }));
+          const { old } = splitForCompaction(withSeq, keep);
+          if (old.length === 0) continue;
+          const result = await compact({
+            ctx,
+            userId: user.id,
+            conversationId: conversation.id,
+            model,
+            apiKey: credential.apiKey,
+            byok: credential.byok,
+            previousSummary: summary?.content ?? null,
+            old,
+            tokensBefore,
+          });
+          summary = result.summary;
+          summarized += result.messagesSummarized;
+          context = await build();
+        }
+        if (context.total > trigger) context = await build(true, true);
+        await auditCompaction(ctx, {
+          conversationId: conversation.id,
           modelId: model.id,
-          byok: credential.byok,
-          reason: isFreeTierLimit(error) ? "free_tier_rate_limit" : undefined,
-          error: error instanceof Error ? error.message.slice(0, 300) : "erro desconhecido",
+          tokensBefore,
+          tokensAfter: context.total,
+          messagesSummarized: summarized,
+          window,
+          demo: demoLimit != null,
+        });
+        const boundary = allMessages.find((m) => m.metadata?.seq === summary?.coversUntilSeq);
+        if (summary && boundary) {
+          writer.write({
+            type: "data-compaction",
+            data: { coversUntilMessageId: boundary.id, content: summary.content },
+            transient: true,
+          });
+        }
+        writer.write({ type: "data-status", data: { state: "compacted" }, transient: true });
+      }
+      baseBreakdown = context.breakdown;
+
+      // ── 3. Agent loop.
+      const result = streamText({
+        model: languageModel(model, credential.apiKey),
+        instructions: context.instructions,
+        messages: await convertToModelMessages(context.resolved.messages, { tools }),
+        tools,
+        stopWhen: isStepCount(MAX_STEPS),
+        abortSignal: req.signal,
+        onStepEnd: (step) => {
+          const usage = usageFrom(step.usage);
+          if (step.stepNumber === 0) firstStepInput = usage.inputTokens;
+          // Etapas seguintes: o que cresceu além da 1ª etapa são resultados de tools.
+          const breakdown = baseBreakdown
+            ? {
+                ...scaleBreakdown(baseBreakdown, firstStepInput || usage.inputTokens),
+                toolResults: Math.max(0, usage.inputTokens - (firstStepInput || usage.inputTokens)),
+              }
+            : null;
+          recordings.push(
+            recordLlmCall({
+              ctx,
+              userId: user.id,
+              conversationId: conversation.id,
+              purpose: "chat",
+              model,
+              byok: credential.byok,
+              step: step.stepNumber,
+              usage,
+              latencyMs: step.performance?.responseTimeMs,
+              contextBreakdown: breakdown ? { ...breakdown, window, trigger, demo: demoLimit != null } : null,
+            }).catch((error) => {
+              console.error("[chat] falha ao registrar uso", error);
+              return null;
+            }),
+          );
+        },
+        onError: async ({ error }) => {
+          await audit(ctx, "llm.failed", {
+            status: "failure",
+            conversationId: conversation.id,
+            metadata: {
+              modelId: model.id,
+              byok: credential.byok,
+              reason: isFreeTierLimit(error) ? "free_tier_rate_limit" : undefined,
+              error: error instanceof Error ? error.message.slice(0, 300) : "erro desconhecido",
+            },
+          });
         },
       });
+
+      writer.merge(
+        toUIMessageStream<ToolSet, TinyUIMessage>({
+          stream: result.stream,
+          tools,
+          sendStart: false,
+          onError: (error) => {
+            const toolMessage = toolErrorMessage(error);
+            if (toolMessage) return toolMessage;
+            if (isFreeTierLimit(error)) return FREE_TIER_LIMIT_MESSAGE;
+            console.error("[chat] erro no stream", error);
+            return "Não foi possível gerar a resposta. Tente de novo.";
+          },
+        }),
+      );
+    },
+    onEnd: async ({ responseMessage, isAborted, isCancelled }) => {
+      const calls = (await Promise.all(recordings)).filter((c) => c !== null);
+      const parts = responseMessage.parts.filter((p) => !p.type.startsWith("data-"));
+      if (parts.length === 0) return;
+      const saved = await appendMessage({
+        id: responseMessage.id,
+        conversationId: conversation.id,
+        role: "assistant",
+        parts,
+        modelId: model.id,
+        status: isAborted || isCancelled ? "aborted" : "complete",
+      });
+      await linkCallsToMessage(
+        calls.map((c) => c.callId),
+        saved.id,
+      );
     },
   });
 
-  return createUIMessageStreamResponse({
-    stream: toUIMessageStream<ToolSet, TinyUIMessage>({
-      stream: result.stream,
-      tools,
-      originalMessages: uiMessages,
-      generateMessageId: randomUUID,
-      messageMetadata: ({ part }) => {
-        if (part.type === "start") return { modelId: model.id, createdAt: Date.now() };
-      },
-      onError: (error) => {
-        const toolMessage = toolErrorMessage(error);
-        if (toolMessage) return toolMessage;
-        if (isFreeTierLimit(error)) return FREE_TIER_LIMIT_MESSAGE;
-        console.error("[chat] erro no stream", error);
-        return "Não foi possível gerar a resposta. Tente de novo.";
-      },
-      onEnd: async ({ responseMessage, isAborted, isCancelled }) => {
-        const calls = (await Promise.all(recordings)).filter((c) => c !== null);
-        if (responseMessage.parts.length === 0) return;
-        const saved = await appendMessage({
-          id: responseMessage.id,
-          conversationId: conversation.id,
-          role: "assistant",
-          parts: responseMessage.parts,
-          modelId: model.id,
-          status: isAborted || isCancelled ? "aborted" : "complete",
-        });
-        await linkCallsToMessage(
-          calls.map((c) => c.callId),
-          saved.id,
-        );
-      },
-    }),
-  });
+  return createUIMessageStreamResponse({ stream });
 });
+
+const KEEP_RECENT_DEFAULT = 6;
+const KEEP_RECENT_FALLBACK = 2;
 
 const FREE_TIER_LIMIT_MESSAGE =
   "Limite gratuito do Gemini atingido. Use o Claude Haiku ou sua própria chave.";

@@ -40,3 +40,8 @@ Uma linha por decisão tomada durante a implementação (o que o ARQUITETURA.md 
 - F5 · Link de compartilhamento = snapshot (`snapshot_until_seq`); o token (32 bytes base64url) só aparece na resposta de criação — o banco guarda o sha256, então a lista de links ativos mostra data e visualizações, não o endereço.
 - F5 · Anexos no link público passam por `/api/public/shares/<token>/files/<id>`, que só serve arquivos de mensagens dentro do snapshot; revogar invalida página e arquivos.
 - F5 · A página pública não é indexada (`robots: noindex`) e cada visualização audita `share.viewed` com ator `anonymous` e IP.
+- F6 · Compactação também é controle de custo: a janela efetiva é `min(context_window − reserva de saída (máx. 16k), long_context_threshold, demo_context_limit)`. No Haiku, isso impede que uma conversa longa cruze a faixa de preço acima de 100K tokens.
+- F6 · O gatilho usa a estimativa (gpt-tokenizer) do contexto que vai ser enviado — instruções, tools, resumo, mensagens e anexos —, calculada antes da chamada; o painel mostra o total exato do provedor da última resposta, com a divisão estimada escalada para bater com esse total.
+- F6 · A compactação roda dentro do mesmo stream da resposta (`createUIMessageStream`): o cliente recebe data parts transitórios `status: compacting/compacted` e `compaction` (limite do resumo), sem interromper o chat.
+- F6 · Antigas/recentes são separadas por mensagem (KEEP_RECENT = 6, depois 2); tool call e resultado ficam na mesma mensagem do assistente, então nunca são separados. Último recurso: truncar texto de PDFs antigos.
+- F6 · Modo demo em Configurações → Geral (`demo_context_limit`, mínimo 2.000; padrão 6.000).

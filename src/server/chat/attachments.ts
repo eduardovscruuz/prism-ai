@@ -29,6 +29,7 @@ export async function resolveAttachmentsForModel(
   messages: TinyUIMessage[],
   model: ModelInfo,
   userId: string,
+  options: { truncatePdfs?: boolean } = {},
 ): Promise<{ messages: TinyUIMessage[]; attachmentTokens: number }> {
   const metas = new Map((await getOwnedFilesMeta(userId, fileIdsIn(messages))).map((f) => [f.id, f]));
   let attachmentTokens = 0;
@@ -48,8 +49,15 @@ export async function resolveAttachmentsForModel(
         continue;
       }
       if (meta.kind === "pdf") {
-        const text = `[PDF: ${meta.name}, ${meta.pageCount ?? "?"} páginas]\n${meta.extractedText ?? ""}`;
-        attachmentTokens += meta.extractedTokens ?? 0;
+        // Último recurso da compactação: PDFs antigos (fora da mensagem mais recente) truncados.
+        const isLatest = message === messages[messages.length - 1];
+        const full = meta.extractedText ?? "";
+        const body =
+          options.truncatePdfs && !isLatest && full.length > 4_000
+            ? `${full.slice(0, 4_000)}\n[texto truncado]`
+            : full;
+        const text = `[PDF: ${meta.name}, ${meta.pageCount ?? "?"} páginas]\n${body}`;
+        attachmentTokens += body === full ? (meta.extractedTokens ?? 0) : Math.ceil(body.length / 4);
         parts.push({ type: "text", text });
         continue;
       }

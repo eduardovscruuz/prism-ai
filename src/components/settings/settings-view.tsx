@@ -1,6 +1,10 @@
 "use client";
 
-import { Globe, KeyRound, Search, Wrench } from "lucide-react";
+import { FlaskConical, Globe, KeyRound, Search, Wrench } from "lucide-react";
+import { useState } from "react";
+import { ModelSelect } from "@/components/chat/model-select";
+import { Input } from "@/components/ui/input";
+import type { PublicModel } from "@/shared/models";
 import { toast } from "sonner";
 import useSWR from "swr";
 import { Switch } from "@/components/ui/switch";
@@ -17,6 +21,8 @@ export const SETTINGS_KEY = "/api/settings";
 
 export function SettingsView({ initialTab }: { initialTab: string }) {
   const { data, mutate } = useSWR<SettingsData>(SETTINGS_KEY, fetcher);
+  const { data: modelsData } = useSWR<{ models: PublicModel[] }>("/api/models", fetcher);
+  const [demoValue, setDemoValue] = useState<string>("");
 
   async function save(patch: Partial<Pick<SettingsData, "defaultModelId" | "demoContextLimit">> & {
     tools?: { id: string; enabled: boolean }[];
@@ -39,9 +45,66 @@ export function SettingsView({ initialTab }: { initialTab: string }) {
         <div className="mx-auto max-w-3xl px-4 py-6">
           <Tabs defaultValue={initialTab}>
             <TabsList>
+              <TabsTrigger value="general">Geral</TabsTrigger>
               <TabsTrigger value="tools">Tools</TabsTrigger>
               <TabsTrigger value="keys">Chaves</TabsTrigger>
             </TabsList>
+            <TabsContent value="general" className="mt-4 space-y-4">
+              <section className="flex items-center gap-3 rounded-lg border p-4">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium">Modelo padrão</p>
+                  <p className="text-xs text-muted-foreground">Usado em conversas novas.</p>
+                </div>
+                {data && (
+                  <ModelSelect
+                    models={modelsData?.models ?? []}
+                    value={data.defaultModelId}
+                    onChange={(defaultModelId) => save({ defaultModelId })}
+                  />
+                )}
+              </section>
+
+              <section className="space-y-3 rounded-lg border p-4">
+                <div className="flex items-center gap-3">
+                  <FlaskConical className="size-4 shrink-0 text-muted-foreground" />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium">Modo demo de compactação</p>
+                    <p className="text-xs text-muted-foreground">
+                      Reduz a janela de contexto para ver a compactação automática acontecer em poucas
+                      mensagens. A compactação dispara ao passar de 75% da janela.
+                    </p>
+                  </div>
+                  <Switch
+                    checked={data?.demoContextLimit != null}
+                    onCheckedChange={(on) => save({ demoContextLimit: on ? Number(demoValue) || 6000 : null })}
+                    aria-label="Ativar modo demo de compactação"
+                  />
+                </div>
+                {data?.demoContextLimit != null && (
+                  <form
+                    className="flex items-center gap-2 pl-7 text-xs"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const n = Number(demoValue);
+                      if (n >= 2000) void save({ demoContextLimit: n });
+                    }}
+                  >
+                    <span className="text-muted-foreground">Janela de</span>
+                    <Input
+                      type="number"
+                      min={2000}
+                      step={500}
+                      className="h-7 w-24"
+                      placeholder={String(data.demoContextLimit)}
+                      value={demoValue}
+                      onChange={(e) => setDemoValue(e.target.value)}
+                    />
+                    <span className="text-muted-foreground">tokens (atual: {data.demoContextLimit.toLocaleString("pt-BR")})</span>
+                  </form>
+                )}
+              </section>
+            </TabsContent>
+
             <TabsContent value="tools" className="mt-4">
               <p className="mb-4 text-sm text-muted-foreground">
                 Ferramentas que o modelo pode usar nas suas conversas. Cada uso fica registrado na

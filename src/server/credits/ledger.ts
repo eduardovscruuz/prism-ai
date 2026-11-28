@@ -6,7 +6,7 @@ import { creditLedger, user } from "@/server/db/schema";
 type LedgerEntry = {
   userId: string;
   delta: number;
-  reason: "initial_grant" | "llm_usage" | "admin_adjust";
+  reason: "initial_grant" | "llm_usage" | "admin_adjust" | "invite_grant";
   llmCallId?: string;
   actorUserId?: string;
 };

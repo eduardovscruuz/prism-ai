@@ -6,9 +6,15 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Sidebar } from "./sidebar";
 
-type Props = { userName: string; userEmail: string; children: React.ReactNode };
+type Props = {
+  userName: string;
+  userEmail: string;
+  userImage: string | null;
+  isAdmin: boolean;
+  children: React.ReactNode;
+};
 
-export function AppShell({ userName, userEmail, children }: Props) {
+export function AppShell({ userName, userEmail, userImage, isAdmin, children }: Props) {
   const [open, setOpen] = useState(false);
   return (
     <div className="flex h-dvh overflow-hidden">
@@ -18,7 +24,13 @@ export function AppShell({ userName, userEmail, children }: Props) {
           open ? "translate-x-0" : "-translate-x-full",
         )}
       >
-        <Sidebar userName={userName} userEmail={userEmail} onNavigate={() => setOpen(false)} />
+        <Sidebar
+          userName={userName}
+          userEmail={userEmail}
+          userImage={userImage}
+          isAdmin={isAdmin}
+          onNavigate={() => setOpen(false)}
+        />
       </div>
       {open && (
         <button

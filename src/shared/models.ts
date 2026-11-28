@@ -15,7 +15,11 @@ export type ModelInfo = {
   supports: { vision: boolean; tools: boolean; pdf: boolean; audio: boolean };
   priceUsdPerMTok: Price;
   /** Preço maior quando o prompt passa de `aboveInputTokens` (vale para a chamada inteira). */
-  longContextPrice?: Price & { aboveInputTokens: number };
+  longContextPrice?: Price & { aboveInputTokens: number; cacheWrite?: number | null };
+  /** Preço de escrita de cache (Anthropic). Null = cobra como entrada normal. */
+  cacheWritePrice?: number | null;
+  grantedByDefault: boolean;
+  dailyMessageLimit: number | null;
   availability: Availability;
   isDefault: boolean;
   badge: string | null;
@@ -40,4 +44,9 @@ export type PublicModel = Pick<
   usable: boolean;
   /** Motivo de não poder usar, para a UI. */
   lock: "byok_required" | "unavailable" | null;
+  /** Uso via chave própria do usuário. */
+  viaByok: boolean;
+  /** Limite diário efetivo (null = sem limite) e mensagens usadas hoje. */
+  dailyLimit: number | null;
+  usedToday: number;
 };

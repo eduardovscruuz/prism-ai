@@ -2,8 +2,7 @@ import { and, desc, eq, gte, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { db } from "@/server/db";
 import { conversations, creditLedger, llmCalls, models, user as userTable } from "@/server/db/schema";
-import { platformMonthSpendUsd } from "@/server/credits";
-import { env } from "@/server/env";
+import { potStatus } from "@/server/platform";
 import { handler, requireUser } from "@/server/http";
 
 export const runtime = "nodejs";
@@ -59,7 +58,7 @@ export const GET = handler(async (req: Request) => {
       .where(eq(creditLedger.userId, user.id))
       .orderBy(desc(creditLedger.createdAt))
       .limit(30),
-    user.role === "admin" ? platformMonthSpendUsd() : Promise.resolve(null),
+    user.role === "admin" ? potStatus() : Promise.resolve(null),
   ]);
 
   return NextResponse.json({
@@ -68,7 +67,6 @@ export const GET = handler(async (req: Request) => {
     byConversation,
     byModel,
     ledger,
-    platform:
-      platformSpend == null ? null : { monthSpendUsd: platformSpend, capUsd: env.PLATFORM_MONTHLY_CAP_USD },
+    platform: platformSpend,
   });
 });

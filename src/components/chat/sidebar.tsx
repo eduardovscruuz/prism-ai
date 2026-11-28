@@ -1,6 +1,7 @@
 "use client";
 
-import { BarChart3, LogOut, MessageSquare, MoreHorizontal, Pencil, Plus, ScrollText, Settings, Trash2 } from "lucide-react";
+import { BarChart3, LogOut, MessageSquare, MoreHorizontal, Pencil, Plus, ScrollText, Settings, Shield, Trash2 } from "lucide-react";
+import { Avatar } from "@/components/account/avatar";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -29,9 +30,15 @@ import { KEYS } from "@/lib/keys";
 import { cn } from "@/lib/utils";
 import type { ConversationSummary } from "@/shared/chat";
 
-type Props = { userName: string; userEmail: string; onNavigate?: () => void };
+type Props = {
+  userName: string;
+  userEmail: string;
+  userImage?: string | null;
+  isAdmin?: boolean;
+  onNavigate?: () => void;
+};
 
-export function Sidebar({ userName, userEmail, onNavigate }: Props) {
+export function Sidebar({ userName, userEmail, userImage, isAdmin, onNavigate }: Props) {
   const pathname = usePathname();
   const router = useRouter();
   const { data, isLoading } = useSWR<{ conversations: ConversationSummary[] }>(
@@ -139,6 +146,7 @@ export function Sidebar({ userName, userEmail, onNavigate }: Props) {
           { href: "/settings", label: "Configurações", Icon: Settings },
           { href: "/usage", label: "Uso", Icon: BarChart3 },
           { href: "/audit", label: "Auditoria", Icon: ScrollText },
+          ...(isAdmin ? [{ href: "/admin", label: "Admin", Icon: Shield }] : []),
         ].map(({ href, label, Icon }) => (
           <Link
             key={href}
@@ -146,7 +154,8 @@ export function Sidebar({ userName, userEmail, onNavigate }: Props) {
             onClick={onNavigate}
             className={cn(
               "flex items-center gap-2 rounded-md px-2 py-2 text-sm hover:bg-sidebar-accent",
-              pathname === href && "bg-sidebar-accent font-medium",
+              (pathname === href || (href === "/admin" && pathname.startsWith("/admin"))) &&
+                "bg-sidebar-accent font-medium",
             )}
           >
             <Icon className="size-4 opacity-70" /> {label}
@@ -155,6 +164,7 @@ export function Sidebar({ userName, userEmail, onNavigate }: Props) {
       </div>
 
       <div className="flex items-center gap-2 border-t p-3">
+        <Avatar name={userName} image={userImage} />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium">{userName}</p>
           <p className="truncate text-xs text-muted-foreground">{userEmail}</p>

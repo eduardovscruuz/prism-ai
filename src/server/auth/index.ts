@@ -3,6 +3,7 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
+import { and, eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { audit, contextFromHeaders, systemContext } from "@/server/audit";
 import { applyLedgerEntry } from "@/server/credits/ledger";
@@ -25,6 +26,7 @@ export const auth = betterAuth({
   user: {
     additionalFields: {
       role: { type: "string", input: false, defaultValue: "user" },
+      status: { type: "string", input: false, defaultValue: "pending" },
       creditBalance: { type: "number", input: false, defaultValue: 0 },
     },
   },
@@ -43,21 +45,44 @@ export const auth = betterAuth({
   databaseHooks: {
     user: {
       create: {
-        // Todo usuário novo ganha o saldo inicial (ledger + cache na mesma transação).
+        // ADMIN_EMAILS nascem admin e ativos; o resto nasce 'pending' (ativação por convite/admin).
+        before: async (data) => {
+          if (isAdminEmail(data.email)) return { data: { ...data, role: "admin", status: "active" } };
+          return { data: { ...data, role: "user", status: "pending" } };
+        },
         after: async (created, ctx) => {
           const auditCtx = ctx?.request
             ? contextFromHeaders(ctx.request.headers, { type: "user", userId: created.id })
             : { ...systemContext(), actorUserId: created.id };
-          await applyLedgerEntry({
-            userId: created.id,
-            delta: env.INITIAL_CREDITS,
-            reason: "initial_grant",
-          });
+          const status = (created as { status?: string }).status ?? "pending";
+          // Créditos só para conta ativa; contas pendentes recebem no resgate do convite ou
+          // na ativação pelo admin.
+          if (status === "active") {
+            await grantInitialCredits(created.id);
+          }
           await audit(auditCtx, "auth.signup", {
             entityType: "user",
             entityId: created.id,
-            metadata: { initialCredits: env.INITIAL_CREDITS },
+            metadata: { status, provider: ctx?.path?.includes("callback") ? "social" : "email" },
           });
+        },
+      },
+    },
+    session: {
+      create: {
+        // Qualquer login (senha ou social): promove ADMIN_EMAILS e registra o último acesso.
+        after: async (session) => {
+          const [row] = await db
+            .select({ email: schema.user.email, role: schema.user.role, status: schema.user.status })
+            .from(schema.user)
+            .where(eq(schema.user.id, session.userId));
+          if (!row) return;
+          const promote = isAdminEmail(row.email) && (row.role !== "admin" || row.status !== "active");
+          await db
+            .update(schema.user)
+            .set({ lastSeenAt: new Date(), ...(promote && { role: "admin", status: "active" }) })
+            .where(eq(schema.user.id, session.userId));
+          if (promote && row.status === "pending") await grantInitialCredits(session.userId);
         },
       },
     },
@@ -95,6 +120,21 @@ export const auth = betterAuth({
 });
 
 export type Session = typeof auth.$Infer.Session;
+
+export function isAdminEmail(email: string | null | undefined) {
+  return !!email && env.ADMIN_EMAILS.includes(email.trim().toLowerCase());
+}
+
+/** Crédito inicial (INITIAL_CREDITS) — só uma vez por usuário. */
+export async function grantInitialCredits(userId: string) {
+  const [already] = await db
+    .select({ id: schema.creditLedger.id })
+    .from(schema.creditLedger)
+    .where(and(eq(schema.creditLedger.userId, userId), eq(schema.creditLedger.reason, "initial_grant")))
+    .limit(1);
+  if (already) return;
+  await applyLedgerEntry({ userId, delta: env.INITIAL_CREDITS, reason: "initial_grant" });
+}
 
 /** Sessão atual em Server Components / route handlers (ou null). */
 export async function getSession() {

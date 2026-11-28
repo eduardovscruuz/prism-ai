@@ -11,6 +11,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -36,6 +37,9 @@ export const user = pgTable("user", {
   emailVerified: boolean().notNull().default(false),
   image: text(),
   role: text({ enum: ["user", "admin"] }).notNull().default("user"),
+  // Ativação: toda conta nova nasce 'pending' (exceto ADMIN_EMAILS). Só 'active' usa o app.
+  status: text({ enum: ["pending", "active", "disabled"] }).notNull().default("pending"),
+  lastSeenAt: timestamp({ withTimezone: true }),
   // Cache do saldo. Atualizado na MESMA transação que insere no credit_ledger.
   creditBalance: integer().notNull().default(0),
   createdAt: createdAt(),
@@ -112,7 +116,14 @@ export const models = pgTable("models", {
   priceInputLong: numeric({ precision: 10, scale: 4, mode: "number" }),
   priceCachedInputLong: numeric({ precision: 10, scale: 4, mode: "number" }),
   priceOutputLong: numeric({ precision: 10, scale: 4, mode: "number" }),
+  // Escrita de cache (Anthropic, TTL 5 min). Null = sem cobrança específica de escrita.
+  priceCacheWrite: numeric({ precision: 10, scale: 4, mode: "number" }),
+  priceCacheWriteLong: numeric({ precision: 10, scale: 4, mode: "number" }),
   availability: text({ enum: ["included", "free", "byok", "disabled"] }).notNull(),
+  // Acesso: included/free exigem acesso concedido (padrão do modelo ou override por usuário).
+  grantedByDefault: boolean().notNull().default(true),
+  // Mensagens por dia (fuso America/Sao_Paulo). Null = sem limite.
+  dailyMessageLimit: integer(),
   isDefault: boolean().notNull().default(false),
   badge: text(),
   sortOrder: integer().notNull().default(100),
@@ -185,6 +196,7 @@ export const llmCalls = pgTable(
     step: integer().notNull().default(0),
     inputTokens: integer().notNull().default(0),
     cachedInputTokens: integer().notNull().default(0),
+    cacheWriteTokens: integer().notNull().default(0),
     outputTokens: integer().notNull().default(0),
     latencyMs: integer(),
     costUsd: numeric({ precision: 12, scale: 6 }).notNull().default("0"),
@@ -250,7 +262,7 @@ export const creditLedger = pgTable(
       .references(() => user.id),
     delta: integer().notNull(),
     balanceAfter: integer().notNull(),
-    reason: text({ enum: ["initial_grant", "llm_usage", "admin_adjust"] }).notNull(),
+    reason: text({ enum: ["initial_grant", "llm_usage", "admin_adjust", "invite_grant"] }).notNull(),
     llmCallId: uuid().references(() => llmCalls.id),
     actorUserId: text().references(() => user.id),
     createdAt: createdAt(),
@@ -374,4 +386,72 @@ export const memories = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index().on(t.userId)],
+);
+
+// Configurações globais da plataforma (ex.: teto total do pote). Editáveis pelo admin.
+export const platformSettings = pgTable("platform_settings", {
+  key: text().primaryKey(),
+  value: jsonb().notNull(),
+  updatedBy: text(),
+  updatedAt: updatedAt(),
+});
+
+export const inviteCodes = pgTable(
+  "invite_codes",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    // Guardado em MAIÚSCULAS; a comparação ignora maiúsculas/minúsculas.
+    code: text().notNull(),
+    creditsGrant: integer().notNull().default(0),
+    maxUses: integer(),
+    uses: integer().notNull().default(0),
+    active: boolean().notNull().default(true),
+    expiresAt: timestamp({ withTimezone: true }),
+    createdBy: text(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("invite_codes_code_upper").on(sql`upper(${t.code})`)],
+);
+
+export const inviteRedemptions = pgTable(
+  "invite_redemptions",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    codeId: uuid()
+      .notNull()
+      .references(() => inviteCodes.id),
+    userId: text()
+      .notNull()
+      .references(() => user.id),
+    creditsGranted: integer().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [unique().on(t.codeId, t.userId), index().on(t.codeId)],
+);
+
+// Override de acesso por usuário: libera/bloqueia um modelo e ajusta o limite diário.
+export const userModelAccess = pgTable(
+  "user_model_access",
+  {
+    userId: userId(),
+    modelId: text()
+      .notNull()
+      .references(() => models.id, { onDelete: "cascade" }),
+    enabled: boolean(),
+    dailyMessageLimit: integer(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.modelId] })],
+);
+
+// Contador de mensagens por usuário/modelo/dia (America/Sao_Paulo).
+export const dailyUsage = pgTable(
+  "daily_usage",
+  {
+    userId: userId(),
+    modelId: text().notNull(),
+    day: text().notNull(), // YYYY-MM-DD no fuso de Brasília
+    messages: integer().notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.modelId, t.day] })],
 );

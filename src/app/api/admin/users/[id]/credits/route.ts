@@ -16,8 +16,7 @@ const schema = z.object({
 });
 
 export const POST = handler(async (req: Request, { params }: { params: Promise<{ id: string }> }) => {
-  const { user, ctx } = await requireUser(req);
-  if (user.role !== "admin") throw new HttpError(403, "Apenas administradores.");
+  const { user, ctx } = await requireUser(req, { admin: true });
   const { id } = await params;
   const body = schema.safeParse(await readJson(req));
   if (!body.success) throw new HttpError(400, "Informe um ajuste inteiro diferente de zero.");
@@ -31,7 +30,7 @@ export const POST = handler(async (req: Request, { params }: { params: Promise<{
     reason: "admin_adjust",
     actorUserId: user.id,
   });
-  await audit(ctx, "credit.adjusted", {
+  await audit(ctx, "admin.credits_adjusted", {
     entityType: "user",
     entityId: id,
     metadata: { delta: body.data.delta, balanceAfter, reason: body.data.reason ?? null, target: target.email },

@@ -1,26 +1,13 @@
 import "server-only";
-import { and, eq, gte, sql, sum } from "drizzle-orm";
+import { eq, sql, sum } from "drizzle-orm";
 import { computeCost, type TokenUsage } from "@/shared/credits";
 import type { ModelInfo } from "@/shared/models";
 import { audit, type AuditContext } from "@/server/audit";
 import { db } from "@/server/db";
 import { llmCalls, user } from "@/server/db/schema";
-import { env } from "@/server/env";
+import { potStatus } from "@/server/platform";
 import { HttpError } from "@/server/http";
 import { applyLedgerEntry } from "./ledger";
-
-function startOfMonthUtc(now = new Date()) {
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
-}
-
-/** Gasto da plataforma no mês (só chamadas com chave da plataforma). */
-export async function platformMonthSpendUsd() {
-  const [row] = await db
-    .select({ total: sum(llmCalls.costUsd) })
-    .from(llmCalls)
-    .where(and(eq(llmCalls.byok, false), gte(llmCalls.createdAt, startOfMonthUtc())));
-  return Number(row?.total ?? 0);
-}
 
 /**
  * Checagem ANTES da chamada (§5). BYOK não passa por aqui.
@@ -45,16 +32,16 @@ export async function assertCanSpend(ctx: AuditContext, userId: string, conversa
       "no_credits",
     );
   }
-  const spent = await platformMonthSpendUsd();
-  if (spent >= env.PLATFORM_MONTHLY_CAP_USD) {
+  const pot = await potStatus();
+  if (pot.spentUsd >= pot.capUsd) {
     await audit(ctx, "platform.cap_reached", {
       status: "failure",
       conversationId,
-      metadata: { spentUsd: spent, capUsd: env.PLATFORM_MONTHLY_CAP_USD },
+      metadata: { spentUsd: pot.spentUsd, capUsd: pot.capUsd },
     });
     throw new HttpError(
       402,
-      "O limite mensal de uso da plataforma foi atingido. Use sua própria chave em Configurações → Chaves.",
+      "O pote de uso da plataforma acabou. Use sua própria chave em Configurações → Minhas chaves.",
       "platform_cap",
     );
   }
@@ -100,6 +87,7 @@ export async function recordLlmCall(input: LlmCallInput) {
         step: input.step ?? 0,
         inputTokens: input.usage.inputTokens,
         cachedInputTokens: input.usage.cachedInputTokens,
+        cacheWriteTokens: input.usage.cacheWriteTokens ?? 0,
         outputTokens: input.usage.outputTokens,
         latencyMs: input.latencyMs == null ? null : Math.round(input.latencyMs),
         costUsd: costUsd.toFixed(6),
@@ -129,6 +117,7 @@ export async function recordLlmCall(input: LlmCallInput) {
       free,
       inputTokens: input.usage.inputTokens,
       cachedInputTokens: input.usage.cachedInputTokens,
+      cacheWriteTokens: input.usage.cacheWriteTokens ?? 0,
       outputTokens: input.usage.outputTokens,
       latencyMs: input.latencyMs ?? null,
       costUsd: Number(costUsd.toFixed(6)),
@@ -148,11 +137,12 @@ export async function recordLlmCall(input: LlmCallInput) {
 export function usageFrom(u: {
   inputTokens?: number | undefined;
   outputTokens?: number | undefined;
-  inputTokenDetails?: { cacheReadTokens?: number | undefined };
+  inputTokenDetails?: { cacheReadTokens?: number | undefined; cacheWriteTokens?: number | undefined };
 }): TokenUsage {
   return {
     inputTokens: u.inputTokens ?? 0,
     cachedInputTokens: u.inputTokenDetails?.cacheReadTokens ?? 0,
+    cacheWriteTokens: u.inputTokenDetails?.cacheWriteTokens ?? 0,
     outputTokens: u.outputTokens ?? 0,
   };
 }

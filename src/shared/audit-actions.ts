@@ -41,6 +41,29 @@ export const AUDIT_ACTIONS = [
   "mcp.server_removed",
   "mcp.connected",
   "mcp.connection_failed",
+  "mcp.tool_approval",
+  // Convites e limites
+  "invite.redeemed",
+  "invite.invalid",
+  "model.daily_limit_reached",
+  // Conta
+  "auth.password_reset_requested",
+  "auth.password_reset",
+  "auth.email_verified",
+  "voice.transcribed",
+  // Admin (toda ação do painel)
+  "admin.user_activated",
+  "admin.user_disabled",
+  "admin.credits_adjusted",
+  "admin.pot_granted",
+  "admin.model_access_updated",
+  "admin.password_reset_sent",
+  "admin.invite_created",
+  "admin.invite_updated",
+  "admin.model_created",
+  "admin.model_updated",
+  "admin.model_deleted",
+  "admin.cap_updated",
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

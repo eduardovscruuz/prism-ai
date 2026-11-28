@@ -52,3 +52,40 @@ describe("computeCost", () => {
     expect(credits).toBe(1);
   });
 });
+
+describe("computeCost com cache da Anthropic", () => {
+  const haikuCache = { ...haiku, cacheWritePrice: 0.125, longContextPrice: { ...haiku.longContextPrice, cacheWrite: 0.625 } };
+
+  it("cobra escrita de cache pelo preço de escrita", () => {
+    // Medido em produção: 13.752 entrada (13.748 escritos), 74 saída → US$ 0,001756
+    const { costUsd, credits } = computeCost(haikuCache, {
+      inputTokens: 13_752,
+      cachedInputTokens: 0,
+      cacheWriteTokens: 13_748,
+      outputTokens: 74,
+    });
+    expect(costUsd).toBeCloseTo(0.0017559, 6);
+    expect(credits).toBe(18);
+  });
+
+  it("leitura de cache sai ~10x mais barata", () => {
+    const { costUsd } = computeCost(haikuCache, {
+      inputTokens: 13_847,
+      cachedInputTokens: 13_748,
+      cacheWriteTokens: 95,
+      outputTokens: 60,
+    });
+    // 4×0,10 + 13.748×0,01 + 95×0,125 + 60×0,50 (por M)
+    expect(costUsd).toBeCloseTo((4 * 0.1 + 13_748 * 0.01 + 95 * 0.125 + 60 * 0.5) / 1e6, 10);
+  });
+
+  it("acima de 100K usa o preço longo de escrita", () => {
+    const { costUsd } = computeCost(haikuCache, {
+      inputTokens: 200_000,
+      cachedInputTokens: 0,
+      cacheWriteTokens: 200_000,
+      outputTokens: 0,
+    });
+    expect(costUsd).toBeCloseTo((200_000 * 0.625) / 1e6, 10);
+  });
+});

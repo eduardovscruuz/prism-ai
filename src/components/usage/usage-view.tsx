@@ -11,7 +11,7 @@ type Usage = {
   byConversation: (Totals & { conversationId: string | null; title: string | null })[];
   byModel: (Totals & { modelId: string; label: string | null; byok: boolean; availability: string | null })[];
   ledger: { id: string; createdAt: string; delta: number; balanceAfter: number; reason: string }[];
-  platform: { monthSpendUsd: number; capUsd: number } | null;
+  platform: { spentUsd: number; capUsd: number; remainingUsd: number } | null;
 };
 
 const n = (v: number) => v.toLocaleString("pt-BR");
@@ -40,12 +40,12 @@ export function UsageView() {
 
           {data?.platform && (
             <div className="rounded-lg border p-4 text-sm">
-              <p className="font-medium">Teto global da plataforma (admin)</p>
+              <p className="font-medium">Pote total da plataforma (admin)</p>
               <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
-                <div className="h-full bg-amber-500" style={{ width: `${Math.min(100, (data.platform.monthSpendUsd / data.platform.capUsd) * 100)}%` }} />
+                <div className="h-full bg-amber-500" style={{ width: `${Math.min(100, (data.platform.spentUsd / data.platform.capUsd) * 100)}%` }} />
               </div>
               <p className="mt-1 text-xs text-muted-foreground">
-                {usd(data.platform.monthSpendUsd)} de US$ {data.platform.capUsd} neste mês (chamadas com chave da plataforma)
+                {usd(data.platform.spentUsd)} de US$ {data.platform.capUsd} desde o início · sem reset (chamadas com chave da plataforma)
               </p>
             </div>
           )}

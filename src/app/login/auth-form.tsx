@@ -29,6 +29,7 @@ export function AuthForm() {
     const email = String(form.get("email") ?? "").trim();
     const password = String(form.get("password") ?? "");
     const name = String(form.get("name") ?? "").trim() || email.split("@")[0];
+    const invite = String(form.get("invite") ?? "").trim();
 
     setPending(true);
     const { error } =
@@ -40,6 +41,17 @@ export function AuthForm() {
     if (error) {
       toast.error(translateError(error.status, error.message));
       return;
+    }
+    // Código de convite opcional no cadastro: ativa a conta logo após criar.
+    if (mode === "signup" && invite) {
+      const res = await fetch("/api/invites/redeem", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ code: invite }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) toast.success(`Conta ativada com ${Number(data.creditsGranted).toLocaleString("pt-BR")} créditos!`);
+      else toast.error(data.error ?? "Código de convite inválido. Você pode tentar de novo na próxima tela.");
     }
     router.replace("/");
     router.refresh();
@@ -68,7 +80,14 @@ export function AuthForm() {
             <Input id="email" name="email" type="email" autoComplete="email" required />
           </div>
           <div className="flex flex-col gap-2">
-            <Label htmlFor="password">Senha</Label>
+            <div className="flex items-center justify-between">
+              <Label htmlFor="password">Senha</Label>
+              {!isSignup && (
+                <a href="/forgot-password" className="text-xs text-muted-foreground hover:text-foreground">
+                  Esqueci minha senha
+                </a>
+              )}
+            </div>
             <Input
               id="password"
               name="password"
@@ -78,6 +97,14 @@ export function AuthForm() {
               required
             />
           </div>
+          {isSignup && (
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="invite">
+                Código de convite <span className="font-normal text-muted-foreground">(opcional)</span>
+              </Label>
+              <Input id="invite" name="invite" autoComplete="off" placeholder="ex.: TESS-PRISM" className="uppercase placeholder:normal-case" />
+            </div>
+          )}
         </CardContent>
         <CardFooter className="mt-6 flex flex-col gap-3">
           <Button type="submit" className="w-full" disabled={pending}>

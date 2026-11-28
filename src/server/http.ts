@@ -1,12 +1,25 @@
 import "server-only";
 import { NextResponse } from "next/server";
 import { type AuditContext, contextFromHeaders } from "@/server/audit";
+import { eq } from "drizzle-orm";
 import { auth } from "@/server/auth";
+import { db } from "@/server/db";
+import { user as userTable } from "@/server/db/schema";
 
 export type AuthedRequest = {
-  user: { id: string; name: string; email: string; role: string; creditBalance: number };
+  user: {
+    id: string;
+    name: string;
+    email: string;
+    image?: string | null;
+    role: string;
+    status: string;
+    creditBalance: number;
+  };
   ctx: AuditContext;
 };
+
+const lastSeenWrites = new Map<string, number>();
 
 export class HttpError extends Error {
   constructor(
@@ -18,10 +31,33 @@ export class HttpError extends Error {
   }
 }
 
-/** Resolve a sessão a partir da request; lança HttpError(401) se não houver. */
-export async function requireUser(req: Request): Promise<AuthedRequest> {
+/**
+ * Resolve a sessão a partir da request; 401 sem sessão. Contas `pending`/`disabled` recebem
+ * 403 em toda rota, exceto as marcadas com `allowInactive` (tela de ativação).
+ */
+export async function requireUser(
+  req: Request,
+  options: { allowInactive?: boolean; admin?: boolean } = {},
+): Promise<AuthedRequest> {
   const session = await auth.api.getSession({ headers: req.headers });
   if (!session) throw new HttpError(401, "Não autenticado");
+  const status = (session.user as { status?: string }).status ?? "pending";
+  if (status !== "active" && !options.allowInactive) {
+    throw new HttpError(
+      403,
+      status === "disabled" ? "Conta desativada." : "Conta aguardando ativação.",
+      `account_${status}`,
+    );
+  }
+  if (options.admin && (session.user as { role?: string }).role !== "admin") {
+    throw new HttpError(403, "Apenas administradores.", "admin_only");
+  }
+  // Último acesso (no máximo 1 escrita a cada 5 min por usuário).
+  const last = lastSeenWrites.get(session.user.id) ?? 0;
+  if (Date.now() - last > 5 * 60_000) {
+    lastSeenWrites.set(session.user.id, Date.now());
+    void db.update(userTable).set({ lastSeenAt: new Date() }).where(eq(userTable.id, session.user.id)).catch(() => {});
+  }
   return {
     user: session.user as AuthedRequest["user"],
     ctx: contextFromHeaders(req.headers, { type: "user", userId: session.user.id }),

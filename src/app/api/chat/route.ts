@@ -5,6 +5,8 @@ import {
   isStepCount,
   streamText,
   toUIMessageStream,
+  type Instructions,
+  type ModelMessage,
   type ToolSet,
 } from "ai";
 import { randomUUID } from "node:crypto";
@@ -37,7 +39,7 @@ import {
 } from "@/server/credits";
 import { handler, HttpError, readJson, requireUser } from "@/server/http";
 import { resolveCredential } from "@/server/llm/credentials";
-import { getModel, usability, userDefaultModel } from "@/server/llm/models";
+import { accessFor, countDailyMessage, getModel, userDefaultModel } from "@/server/llm/models";
 import { languageModel } from "@/server/llm/provider";
 import { systemPrompt } from "@/server/llm/system-prompt";
 import { rateLimit } from "@/server/rate-limit";
@@ -96,11 +98,18 @@ export const POST = handler(async (req: Request) => {
     });
     model = fallback;
   }
-  if (!(await usability(user.id))(model).usable) {
-    throw new HttpError(400, `${model.label} requer sua própria chave de API.`, "model_locked");
+  const access = (await accessFor(user.id))(model);
+  if (!access.usable) {
+    throw new HttpError(
+      400,
+      access.lock === "byok_required"
+        ? `${model.label} requer liberação do administrador ou sua própria chave de API.`
+        : `${model.label} está indisponível no momento.`,
+      "model_locked",
+    );
   }
 
-  const credential = await resolveCredential(user.id, model.provider);
+  const credential = await resolveCredential(user.id, model.provider, access.platformAllowed);
   if (!credential) {
     throw new HttpError(
       400,
@@ -109,9 +118,22 @@ export const POST = handler(async (req: Request) => {
     );
   }
 
-  // Modelo gratuito (nível free do provedor) não consome créditos nem conta no teto.
+  // Modelo gratuito (nível free do provedor) não consome créditos nem conta no pote.
   if (!credential.byok && model.availability !== "free") {
     await assertCanSpend(ctx, user.id, conversation.id);
+  }
+  // Limite diário por modelo (não se aplica à chave do próprio usuário).
+  if (!credential.byok && access.dailyLimit != null && access.usedToday >= access.dailyLimit) {
+    await audit(ctx, "model.daily_limit_reached", {
+      status: "failure",
+      conversationId: conversation.id,
+      metadata: { modelId: model.id, limit: access.dailyLimit, used: access.usedToday },
+    });
+    throw new HttpError(
+      429,
+      `Você usou ${access.usedToday} de ${access.dailyLimit} mensagens hoje neste modelo.`,
+      "daily_limit",
+    );
   }
 
   const history = await loadUIMessages(conversation.id);
@@ -126,6 +148,8 @@ export const POST = handler(async (req: Request) => {
   const owned = await getOwnedFilesMeta(user.id, attachmentIds);
   if (owned.length !== attachmentIds.length) throw new HttpError(400, "Anexo inválido.");
   if (!text.trim() && attachmentIds.length === 0) throw new HttpError(400, "Mensagem vazia.");
+
+  if (!credential.byok) await countDailyMessage(user.id, model.id);
 
   const userRow = await appendMessage({
     conversationId: conversation.id,
@@ -258,10 +282,15 @@ export const POST = handler(async (req: Request) => {
       baseBreakdown = context.breakdown;
 
       // ── 3. Agent loop.
+      const cached = withPromptCache(
+        model.provider,
+        context.instructions,
+        await convertToModelMessages(context.resolved.messages, { tools }),
+      );
       const result = streamText({
         model: languageModel(model, credential.apiKey),
-        instructions: context.instructions,
-        messages: await convertToModelMessages(context.resolved.messages, { tools }),
+        instructions: cached.instructions,
+        messages: cached.messages,
         tools,
         stopWhen: isStepCount(MAX_STEPS),
         abortSignal: req.signal,
@@ -361,4 +390,23 @@ function isFreeTierLimit(error: unknown): boolean {
     current = (current as { cause?: unknown }).cause ?? (current as { lastError?: unknown }).lastError;
   }
   return false;
+}
+
+const CACHE = { anthropic: { cacheControl: { type: "ephemeral" as const } } };
+
+/**
+ * Cache de prompt da Anthropic: breakpoint no system prompt (estável entre mensagens) e na
+ * última mensagem do histórico, para a próxima chamada reaproveitar o prefixo.
+ * Outros provedores fazem cache automático e recebem as mensagens sem alteração.
+ */
+function withPromptCache(
+  provider: string,
+  instructions: string,
+  messages: ModelMessage[],
+): { instructions: Instructions; messages: ModelMessage[] } {
+  if (provider !== "anthropic") return { instructions, messages };
+  const out = [...messages];
+  const last = out[out.length - 1];
+  out[out.length - 1] = { ...last, providerOptions: { ...last.providerOptions, ...CACHE } } as ModelMessage;
+  return { instructions: { role: "system", content: instructions, providerOptions: CACHE }, messages: out };
 }

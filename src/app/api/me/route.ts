@@ -8,10 +8,10 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export const GET = handler(async (req: Request) => {
-  const { user } = await requireUser(req);
+  const { user } = await requireUser(req, { allowInactive: true });
   // Saldo lido direto do banco (a sessão pode estar em cache).
   const [row] = await db
-    .select({ creditBalance: userTable.creditBalance, role: userTable.role })
+    .select({ creditBalance: userTable.creditBalance, role: userTable.role, status: userTable.status, image: userTable.image })
     .from(userTable)
     .where(eq(userTable.id, user.id));
   return NextResponse.json({
@@ -19,6 +19,8 @@ export const GET = handler(async (req: Request) => {
     name: user.name,
     email: user.email,
     role: row.role,
+    status: row.status,
+    image: row.image,
     creditBalance: row.creditBalance,
   });
 });

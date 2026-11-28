@@ -1,0 +1,349 @@
+import { sql } from "drizzle-orm";
+import {
+  boolean,
+  customType,
+  index,
+  integer,
+  jsonb,
+  numeric,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  unique,
+  uuid,
+} from "drizzle-orm/pg-core";
+
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({
+  dataType: () => "bytea",
+});
+
+const createdAt = () => timestamp({ withTimezone: true }).notNull().defaultNow();
+const updatedAt = () =>
+  timestamp({ withTimezone: true })
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date());
+
+/* ───────────────────────── Auth (Better Auth) ─────────────────────────
+ * Ids das tabelas de auth são `text` gerados pelo Better Auth (ver DECISIONS.md).
+ */
+
+export const user = pgTable("user", {
+  id: text().primaryKey(),
+  name: text().notNull(),
+  email: text().notNull().unique(),
+  emailVerified: boolean().notNull().default(false),
+  image: text(),
+  role: text({ enum: ["user", "admin"] }).notNull().default("user"),
+  // Cache do saldo. Atualizado na MESMA transação que insere no credit_ledger.
+  creditBalance: integer().notNull().default(0),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const session = pgTable(
+  "session",
+  {
+    id: text().primaryKey(),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    token: text().notNull().unique(),
+    ipAddress: text(),
+    userAgent: text(),
+    userId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index().on(t.userId)],
+);
+
+export const account = pgTable(
+  "account",
+  {
+    id: text().primaryKey(),
+    accountId: text().notNull(),
+    providerId: text().notNull(),
+    userId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    accessToken: text(),
+    refreshToken: text(),
+    idToken: text(),
+    accessTokenExpiresAt: timestamp({ withTimezone: true }),
+    refreshTokenExpiresAt: timestamp({ withTimezone: true }),
+    scope: text(),
+    password: text(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index().on(t.userId)],
+);
+
+export const verification = pgTable("verification", {
+  id: text().primaryKey(),
+  identifier: text().notNull(),
+  value: text().notNull(),
+  expiresAt: timestamp({ withTimezone: true }).notNull(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+/* ───────────────────────── App ───────────────────────── */
+
+const userId = () =>
+  text()
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" });
+
+export const userSettings = pgTable("user_settings", {
+  userId: text()
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  defaultModelId: text(),
+  // Se definido, encolhe a janela de contexto (demo de compactação).
+  demoContextLimit: integer(),
+  updatedAt: updatedAt(),
+});
+
+export const conversations = pgTable(
+  "conversations",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: userId(),
+    title: text().notNull().default("Nova conversa"),
+    modelId: text().notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    deletedAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [index().on(t.userId, t.updatedAt)],
+);
+
+export const messages = pgTable(
+  "messages",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    conversationId: uuid()
+      .notNull()
+      .references(() => conversations.id, { onDelete: "cascade" }),
+    seq: integer().notNull(),
+    role: text({ enum: ["user", "assistant"] }).notNull(),
+    // Formato UIMessage do AI SDK (text, file -> id em files, tool calls/results).
+    parts: jsonb().notNull(),
+    modelId: text(),
+    status: text({ enum: ["complete", "aborted", "error"] })
+      .notNull()
+      .default("complete"),
+    createdAt: createdAt(),
+  },
+  (t) => [unique().on(t.conversationId, t.seq)],
+);
+
+export const llmCalls = pgTable(
+  "llm_calls",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: userId(),
+    conversationId: uuid().references(() => conversations.id, {
+      onDelete: "set null",
+    }),
+    messageId: uuid().references(() => messages.id, { onDelete: "set null" }),
+    purpose: text({ enum: ["chat", "compaction", "title", "pdf_ocr"] }).notNull(),
+    provider: text().notNull(),
+    modelId: text().notNull(),
+    byok: boolean().notNull().default(false),
+    step: integer().notNull().default(0),
+    inputTokens: integer().notNull().default(0),
+    cachedInputTokens: integer().notNull().default(0),
+    outputTokens: integer().notNull().default(0),
+    latencyMs: integer(),
+    costUsd: numeric({ precision: 12, scale: 6 }).notNull().default("0"),
+    creditsCharged: integer().notNull().default(0),
+    contextBreakdown: jsonb(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index().on(t.userId, t.createdAt),
+    index().on(t.conversationId, t.createdAt),
+    index().on(t.byok, t.createdAt),
+  ],
+);
+
+export const conversationSummaries = pgTable(
+  "conversation_summaries",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    conversationId: uuid()
+      .notNull()
+      .references(() => conversations.id, { onDelete: "cascade" }),
+    coversUntilSeq: integer().notNull(),
+    content: text().notNull(),
+    tokenCount: integer().notNull(),
+    llmCallId: uuid().references(() => llmCalls.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [index().on(t.conversationId, t.createdAt)],
+);
+
+export const files = pgTable(
+  "files",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: userId(),
+    conversationId: uuid().references(() => conversations.id, {
+      onDelete: "set null",
+    }),
+    messageId: uuid().references(() => messages.id, { onDelete: "set null" }),
+    kind: text({ enum: ["image", "pdf"] }).notNull(),
+    mime: text().notNull(),
+    name: text().notNull(),
+    sizeBytes: integer().notNull(),
+    sha256: text().notNull(),
+    data: bytea().notNull(),
+    extractedText: text(),
+    extractedTokens: integer(),
+    pageCount: integer(),
+    extraction: text({ enum: ["parser", "ocr"] }),
+    createdAt: createdAt(),
+  },
+  (t) => [index().on(t.userId), index().on(t.conversationId)],
+);
+
+// Fonte da verdade do saldo. Append-only (trigger na migration 0001).
+export const creditLedger = pgTable(
+  "credit_ledger",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    // Sem cascade: o ledger é append-only (DELETE bloqueado por trigger).
+    userId: text()
+      .notNull()
+      .references(() => user.id),
+    delta: integer().notNull(),
+    balanceAfter: integer().notNull(),
+    reason: text({ enum: ["initial_grant", "llm_usage", "admin_adjust"] }).notNull(),
+    llmCallId: uuid().references(() => llmCalls.id),
+    actorUserId: text().references(() => user.id),
+    createdAt: createdAt(),
+  },
+  (t) => [index().on(t.userId, t.createdAt)],
+);
+
+export const tools = pgTable("tools", {
+  id: text().primaryKey(), // 'web_search' | 'web_fetch'
+  name: text().notNull(),
+  description: text().notNull(),
+  enabledByDefault: boolean().notNull().default(true),
+});
+
+export const userToolSettings = pgTable(
+  "user_tool_settings",
+  {
+    userId: userId(),
+    toolId: text()
+      .notNull()
+      .references(() => tools.id, { onDelete: "cascade" }),
+    enabled: boolean().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.toolId] })],
+);
+
+export const providerCredentials = pgTable(
+  "provider_credentials",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: userId(),
+    provider: text({ enum: ["google", "anthropic", "openai"] }).notNull(),
+    label: text(),
+    ciphertext: bytea().notNull(),
+    iv: bytea().notNull(),
+    authTag: bytea().notNull(),
+    keyVersion: integer().notNull().default(1),
+    last4: text().notNull(),
+    createdAt: createdAt(),
+    lastUsedAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [unique().on(t.userId, t.provider)],
+);
+
+export const mcpServers = pgTable(
+  "mcp_servers",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: userId(),
+    name: text().notNull(),
+    url: text().notNull(),
+    authHeaderName: text(),
+    authCiphertext: bytea(),
+    authIv: bytea(),
+    authAuthTag: bytea(),
+    enabled: boolean().notNull().default(true),
+    toolsCache: jsonb(),
+    lastConnectedAt: timestamp({ withTimezone: true }),
+    lastError: text(),
+    createdAt: createdAt(),
+  },
+  (t) => [index().on(t.userId)],
+);
+
+export const shares = pgTable(
+  "shares",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    conversationId: uuid()
+      .notNull()
+      .references(() => conversations.id, { onDelete: "cascade" }),
+    userId: userId(),
+    // sha256 do token; o token em claro só existe na URL.
+    tokenHash: text().notNull().unique(),
+    snapshotUntilSeq: integer().notNull(),
+    requireLogin: boolean().notNull().default(false),
+    passwordHash: text(),
+    viewCount: integer().notNull().default(0),
+    createdAt: createdAt(),
+    revokedAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [index().on(t.conversationId), index().on(t.userId)],
+);
+
+// Append-only (trigger na migration 0001).
+export const auditEvents = pgTable(
+  "audit_events",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    createdAt: createdAt(),
+    actorType: text({ enum: ["user", "system", "anonymous"] }).notNull(),
+    // Sem FK: o log de auditoria sobrevive a qualquer alteração em usuários.
+    actorUserId: text(),
+    action: text().notNull(),
+    status: text({ enum: ["success", "failure"] }).notNull().default("success"),
+    entityType: text(),
+    entityId: text(),
+    conversationId: uuid(),
+    requestId: text(),
+    ip: text(),
+    userAgent: text(),
+    metadata: jsonb().notNull().default(sql`'{}'::jsonb`),
+  },
+  (t) => [
+    index().on(t.actorUserId, t.createdAt.desc()),
+    index().on(t.requestId),
+    index().on(t.action, t.createdAt.desc()),
+  ],
+);
+
+// RESERVADA para memória entre conversas. Não implementada.
+export const memories = pgTable(
+  "memories",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: userId(),
+    content: text().notNull(),
+    sourceConversationId: uuid().references(() => conversations.id, {
+      onDelete: "set null",
+    }),
+    createdAt: createdAt(),
+  },
+  (t) => [index().on(t.userId)],
+);

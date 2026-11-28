@@ -35,13 +35,21 @@ export function MessageList({ messages, labels, status, autoScroll = true, notic
     if (autoScroll) bottomRef.current?.scrollIntoView({ block: "end" });
   }, [messages, status, autoScroll]);
 
-  let lastModel: string | undefined;
+  // Modelo da resposta anterior do assistente (para o divisor "Modelo alterado").
+  const previousModel = messages.map((_, i) => {
+    for (let j = i - 1; j >= 0; j--) {
+      const id = messages[j].role === "assistant" ? messages[j].metadata?.modelId : undefined;
+      if (id) return id;
+    }
+    return undefined;
+  });
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-6">
-      {messages.map((message) => {
+      {messages.map((message, index) => {
         const items: React.ReactNode[] = [];
         const modelId = message.metadata?.modelId;
+        const lastModel = previousModel[index];
         if (message.role === "assistant" && modelId) {
           if (lastModel && lastModel !== modelId) {
             items.push(
@@ -50,7 +58,6 @@ export function MessageList({ messages, labels, status, autoScroll = true, notic
               </Divider>,
             );
           }
-          lastModel = modelId;
         }
         items.push(
           message.role === "user" ? (

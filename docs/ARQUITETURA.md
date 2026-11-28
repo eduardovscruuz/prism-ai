@@ -555,3 +555,42 @@ Estimativas em horas de trabalho com o agente. Toda fase termina com commit + de
 8. **(20 s)** Compartilhar: link em aba anônima e revogar.
 9. **(30 s)** BYOK (cifragem, AAD, limites honestos) e MCP plugado.
 10. **(20 s) Fechamento:** decisões, limitações e próximos passos (memória entre conversas, KMS).
+
+## 18. Extensões da v3 (implementadas)
+
+### 18.1 Contas e ativação
+- `user.status`: `pending` | `active` | `disabled`. Cadastro nasce `pending`, sem créditos. `ADMIN_EMAILS` nasce `admin`/`active` (e é promovido a cada login, por qualquer método).
+- Pending/disabled veem só a tela "Conta criada! … insira seu código de convite ou aguarde a ativação"; a API devolve 403 (exceto `/api/me` e `/api/invites/redeem`).
+- `invite_codes` (code único sem diferenciar maiúsculas, credits_grant, max_uses, uses, active, expires_at, created_by) + `invite_redemptions`. Resgate numa transação: ativa, concede créditos (`invite_grant` no ledger), incrementa usos; audita `invite.redeemed`/`invite.invalid`; 5/min. Seed: `TESS-PRISM` (40.000) e `DEMO-LIMITE` (100).
+
+### 18.2 Pote, limites e acesso
+- Pote total sem reset: soma de `cost_usd` não-BYOK desde o início × `platform_settings.platform_total_cap_usd` (inicial = `PLATFORM_TOTAL_CAP_USD`).
+- `models.daily_message_limit` (Gemini gratuito = 20) + override em `user_model_access`; contador `daily_usage` por dia em America/Sao_Paulo; bloqueio "Você usou X de Y mensagens hoje neste modelo." + `model.daily_limit_reached`.
+- `models.granted_by_default` (Sonnet 5.5 = `included` sob liberação). Sem acesso → cadeado; com BYOK do provedor → funciona.
+- Cache de prompt da Anthropic (`cacheControl` no system e na última mensagem); `llm_calls.cache_write_tokens`; preços oficiais de leitura e escrita de cache.
+
+### 18.3 Painel admin (`/admin`)
+Usuários (foto, nome, e-mail, status, saldo, gasto, último acesso; ativar/desativar, ajustar saldo, liberar pote inteiro, modelos e limite diário, redefinir senha por e-mail), Códigos (criar, editar, desativar, ver usos), Modelos (CRUD sem deploy), Pote (gasto × teto, editar). Toda ação audita `admin.*`.
+
+### 18.4 BYOK e MCP — Configurações → Minhas chaves
+- Chaves de IA: provedor, apelido, `…last4`, última utilização, remover. Validação no provedor, AES-256-GCM com AAD `userId:provider`.
+- Servidores MCP: nome, URL, status, nº de tools, Ativo/Escrita/Testar/Remover. Guarda SSRF; tools sem `readOnlyHint` só com "Escrita" ligada (aprovação por servidor).
+
+### 18.5 Login social, e-mail e voz
+- Google e Microsoft (tenant `common`) via Better Auth; cada botão só aparece se as variáveis existirem. Foto do provedor no menu (iniciais quando não há).
+- SMTP (nodemailer, 465): "esqueci minha senha" e verificação de e-mail não bloqueante.
+- Ditado: MediaRecorder (≤ 60 s) → `POST /api/transcribe` → Gemini 3.5 Flash-Lite → texto no campo, sem enviar. Conta 1 no limite diário do Gemini; `voice.transcribed`.
+
+### 18.6 Segurança (F11)
+- [x] IDOR: toda busca filtra por `user_id` da sessão (teste automatizado).
+- [x] SSRF bloqueado nas URLs de MCP (teste); `web_fetch` roda no Tavily.
+- [x] Markdown sanitizado (`rehype-sanitize`); nenhum `dangerouslySetInnerHTML`.
+- [x] Upload valida magic bytes e tamanho.
+- [x] Chaves BYOK e headers MCP cifrados, nunca devolvidos, nunca logados, nunca no contexto do modelo.
+- [x] Token de share só como hash.
+- [x] Rate limit: login/cadastro 5/min, chat 30/min, upload 20/min, convite 5/min, BYOK/MCP 10/min, voz 10/min.
+- [x] Cookies `httpOnly`, `Secure`, `SameSite=Lax`; cabeçalhos de segurança (X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy, HSTS).
+- [x] Segredos só em variáveis de ambiente; `.env*` no `.gitignore`.
+- [x] Prompt injection: conteúdo de tools é tratado como dado; tools MCP de escrita só com opt-in.
+- [x] Erros sem stack trace para o cliente; contas pending/disabled bloqueadas em toda a API; rotas admin exigem `role = admin`.
+- [x] Ledger e auditoria append-only por trigger (teste).

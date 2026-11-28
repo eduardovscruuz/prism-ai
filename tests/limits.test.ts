@@ -1,0 +1,75 @@
+import { randomUUID } from "node:crypto";
+import { beforeAll, describe, expect, it } from "vitest";
+import { getOwnedConversation } from "@/server/chat/store";
+import { assertCanSpend } from "@/server/credits";
+import { applyLedgerEntry } from "@/server/credits/ledger";
+import { db } from "@/server/db";
+import { conversations, llmCalls, userModelAccess } from "@/server/db/schema";
+import { accessFor, countDailyMessage, getModel, invalidateModelCache } from "@/server/llm/models";
+import { setPlatformCapUsd } from "@/server/platform";
+import { createUser, ctx, seedModels } from "./support/factory";
+
+beforeAll(async () => {
+  await seedModels();
+  invalidateModelCache();
+});
+
+describe("limites diários e acesso por modelo", () => {
+  it("Gemini gratuito: 20/dia; a 21ª fica acima do limite", async () => {
+    const u = await createUser({ status: "active" });
+    const gemini = (await getModel("gemini-3.5-flash-lite"))!;
+    for (let i = 0; i < 20; i++) await countDailyMessage(u.id, gemini.id);
+    const a = (await accessFor(u.id))(gemini);
+    expect(a.dailyLimit).toBe(20);
+    expect(a.usedToday).toBe(20);
+    expect(a.usedToday >= a.dailyLimit!).toBe(true);
+  });
+
+  it("override do admin muda o limite só daquele usuário", async () => {
+    const u = await createUser({ status: "active" });
+    await db.insert(userModelAccess).values({ userId: u.id, modelId: "gemini-3.5-flash-lite", dailyMessageLimit: 50 });
+    const a = (await accessFor(u.id))((await getModel("gemini-3.5-flash-lite"))!);
+    expect(a.dailyLimit).toBe(50);
+  });
+
+  it("Sonnet fica com cadeado até o admin liberar", async () => {
+    const u = await createUser({ status: "active" });
+    const sonnet = (await getModel("claude-sonnet-5-5"))!;
+    expect((await accessFor(u.id))(sonnet)).toMatchObject({ usable: false, lock: "byok_required" });
+    await db.insert(userModelAccess).values({ userId: u.id, modelId: sonnet.id, enabled: true });
+    expect((await accessFor(u.id))(sonnet)).toMatchObject({ usable: true, lock: null, viaByok: false });
+  });
+});
+
+describe("créditos e pote total", () => {
+  it("bloqueia com saldo zerado", async () => {
+    const u = await createUser({ status: "active" });
+    await expect(assertCanSpend(ctx(), u.id)).rejects.toMatchObject({ status: 402, code: "no_credits" });
+  });
+
+  it("pote total sem reset: bloqueia quando o gasto não-BYOK chega ao teto; BYOK não conta", async () => {
+    const u = await createUser({ status: "active" });
+    await applyLedgerEntry({ userId: u.id, delta: 1_000, reason: "admin_adjust" });
+    await setPlatformCapUsd(1, "test");
+    await assertCanSpend(ctx(), u.id); // ainda dentro
+    const base = { userId: u.id, purpose: "chat" as const, provider: "anthropic", modelId: "claude-haiku-5-5" };
+    await db.insert(llmCalls).values({ ...base, byok: true, costUsd: "5.000000" }); // BYOK não conta
+    await assertCanSpend(ctx(), u.id);
+    // Gasto antigo (de outro mês) também conta: não há reset mensal.
+    await db.insert(llmCalls).values({ ...base, byok: false, costUsd: "1.000000", createdAt: new Date("2026-01-15") });
+    await expect(assertCanSpend(ctx(), u.id)).rejects.toMatchObject({ status: 402, code: "platform_cap" });
+    await setPlatformCapUsd(100, "test");
+    await assertCanSpend(ctx(), u.id);
+  });
+});
+
+describe("isolamento entre usuários (IDOR)", () => {
+  it("usuário B não lê a conversa do usuário A", async () => {
+    const a = await createUser({ status: "active" });
+    const b = await createUser({ status: "active" });
+    const [conv] = await db.insert(conversations).values({ userId: a.id, modelId: "claude-haiku-5-5" }).returning();
+    await expect(getOwnedConversation(a.id, conv.id)).resolves.toMatchObject({ id: conv.id });
+    await expect(getOwnedConversation(b.id, conv.id)).rejects.toMatchObject({ status: 404 });
+    await expect(getOwnedConversation(b.id, randomUUID())).rejects.toMatchObject({ status: 404 });
+  });
+});

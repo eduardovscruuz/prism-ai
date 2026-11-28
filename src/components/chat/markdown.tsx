@@ -11,6 +11,7 @@ export function Markdown({ children }: { children: string }) {
         remarkPlugins={[remarkGfm]}
         rehypePlugins={[rehypeSanitize]}
         components={{
+          // eslint-disable-next-line @typescript-eslint/no-unused-vars
           a: ({ node: _node, ...props }) => (
             <a {...props} target="_blank" rel="noopener noreferrer nofollow" />
           ),

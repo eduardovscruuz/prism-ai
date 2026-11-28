@@ -1,4 +1,4 @@
-import { desc, eq, sql } from "drizzle-orm";
+import { desc, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { audit } from "@/server/audit";
 import { db } from "@/server/db";

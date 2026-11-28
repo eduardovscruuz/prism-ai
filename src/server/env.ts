@@ -28,7 +28,7 @@ export const env = {
     return process.env.SEED_ADMIN_PASSWORD;
   },
   get INITIAL_CREDITS() {
-    return number("INITIAL_CREDITS", 2_000);
+    return number("INITIAL_CREDITS", 10_000);
   },
   /** Valor inicial do pote total (o admin edita depois em platform_settings). */
   get PLATFORM_TOTAL_CAP_USD() {

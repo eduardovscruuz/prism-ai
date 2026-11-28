@@ -43,7 +43,7 @@ export function ChatView({ conversationId, title, initialMessages, initialModelI
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [compacting, setCompacting] = useState(false);
   const { data: modelsData } = useSWR<{ models: PublicModel[] }>(KEYS.models, fetcher);
-  const models = modelsData?.models ?? [];
+  const models = useMemo(() => modelsData?.models ?? [], [modelsData]);
   const { data: convData } = useSWR<{ conversations: ConversationSummary[] }>(
     KEYS.conversations,
     fetcher,
@@ -58,11 +58,12 @@ export function ChatView({ conversationId, title, initialMessages, initialModelI
     () =>
       new DefaultChatTransport<TinyUIMessage>({
         api: "/api/chat",
-        prepareSendMessagesRequest: ({ messages }) => {
+        // O id da conversa chega por `sendMessage(..., { body })` (sem ler ref durante o render).
+        prepareSendMessagesRequest: ({ messages, body }) => {
           const last = messages[messages.length - 1];
           return {
             body: {
-              conversationId: conversationRef.current,
+              conversationId: (body as { conversationId?: string } | undefined)?.conversationId,
               message: {
                 role: "user",
                 parts: last.parts
@@ -170,8 +171,9 @@ export function ChatView({ conversationId, title, initialMessages, initialModelI
       return;
     }
     if (blocked) return;
+    let conversationId: string;
     try {
-      await ensureConversation();
+      conversationId = await ensureConversation();
     } catch {
       toast.error("Não foi possível criar a conversa.");
       return;
@@ -184,7 +186,9 @@ export function ChatView({ conversationId, title, initialMessages, initialModelI
     }));
     setInput("");
     setAttachments([]);
-    await sendMessage(files.length > 0 ? { text: trimmed, files } : { text: trimmed });
+    await sendMessage(files.length > 0 ? { text: trimmed, files } : { text: trimmed }, {
+      body: { conversationId },
+    });
   }
 
   async function changeModel(next: string) {

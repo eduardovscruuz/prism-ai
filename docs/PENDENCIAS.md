@@ -171,3 +171,8 @@ Checklist no dia:
   (ex.: testes antes do go-live). Tabelas `provider_deposits` e `platform_spend_adjustments` são append-only (trigger, migration 0012);
   lançamentos auditados (`platform.deposit_added` / `platform.spend_adjusted`). Teste automatizado. O número oficial segue sendo o do console
   (a Anthropic não expõe o saldo por API).
+
+### Fundo do login (29/11, ~09h30)
+- ✅ Trocado por uma grade de pontos (referência: React Bits "Dot Grid"), feita em canvas 2D sem bibliotecas: perto do cursor os pontos acendem
+  nas cores do prisma (cor pelo ângulo em volta do cursor) com brilho; mouse rápido empurra os pontos (voltam com mola); clique solta uma onda;
+  sem mouse, a luz passeia sozinha. Pausa com aba oculta; estático com reduced-motion. Se não agradar: alternativa "Floating Lines" com uma linha por cor.

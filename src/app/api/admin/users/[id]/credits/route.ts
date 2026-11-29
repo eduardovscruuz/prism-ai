@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { usdToCredits } from "@/shared/money";
 import { audit } from "@/server/audit";
 import { applyLedgerEntry } from "@/server/credits/ledger";
 import { db } from "@/server/db";
@@ -10,30 +11,33 @@ import { handler, HttpError, readJson, requireUser } from "@/server/http";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+// Ajuste informado em US$ (a interface fala em dólar); o ledger guarda créditos inteiros.
 const schema = z.object({
-  delta: z.number().int().refine((n) => n !== 0 && Math.abs(n) <= 1_000_000),
-  reason: z.string().trim().max(200).optional(),
+  deltaUsd: z.number().refine((n) => n !== 0 && Math.abs(n) <= 100, "Informe um valor entre −US$ 100 e US$ 100"),
+  reason: z.string().trim().min(3, "Informe o motivo do ajuste").max(200),
 });
 
 export const POST = handler(async (req: Request, { params }: { params: Promise<{ id: string }> }) => {
   const { user, ctx } = await requireUser(req, { admin: true });
   const { id } = await params;
   const body = schema.safeParse(await readJson(req));
-  if (!body.success) throw new HttpError(400, "Informe um ajuste inteiro diferente de zero.");
+  if (!body.success) throw new HttpError(400, body.error.issues[0]?.message ?? "Dados inválidos");
+  const delta = usdToCredits(body.data.deltaUsd);
+  if (delta === 0) throw new HttpError(400, "Valor pequeno demais.");
 
   const target = await db.query.user.findFirst({ where: eq(userTable.id, id) });
   if (!target) throw new HttpError(404, "Usuário não encontrado");
 
   const balanceAfter = await applyLedgerEntry({
     userId: id,
-    delta: body.data.delta,
+    delta,
     reason: "admin_adjust",
     actorUserId: user.id,
   });
   await audit(ctx, "admin.credits_adjusted", {
     entityType: "user",
     entityId: id,
-    metadata: { delta: body.data.delta, balanceAfter, reason: body.data.reason ?? null, target: target.email },
+    metadata: { delta, deltaUsd: body.data.deltaUsd, balanceAfter, reason: body.data.reason, email: target.email },
   });
   return NextResponse.json({ userId: id, balanceAfter });
 });

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import useSWR from "swr";
 import { fetcher } from "@/lib/fetcher";
+import { formatCredits, formatCreditsAsUsd, formatUsd } from "@/shared/money";
 
 type Totals = { calls: number; inputTokens: number; outputTokens: number; credits: number; costUsd: number };
 type Usage = {
@@ -11,12 +12,12 @@ type Usage = {
   byConversation: (Totals & { conversationId: string | null; title: string | null })[];
   byModel: (Totals & { modelId: string; label: string | null; byok: boolean; availability: string | null })[];
   ledger: { id: string; createdAt: string; delta: number; balanceAfter: number; reason: string }[];
-  platform: { spentUsd: number; capUsd: number; remainingUsd: number } | null;
+  platform: { totalUsd: number; byProvider: { provider: string; usd: number; calls: number }[] } | null;
 };
 
 const n = (v: number) => v.toLocaleString("pt-BR");
-const usd = (v: number) => `US$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: 4, maximumFractionDigits: 4 })}`;
-const REASON: Record<string, string> = { initial_grant: "Crédito inicial", llm_usage: "Uso de IA", admin_adjust: "Ajuste do admin" };
+const usd = formatUsd;
+const REASON: Record<string, string> = { initial_grant: "Crédito inicial", llm_usage: "Uso de IA", admin_adjust: "Ajuste do admin", invite_grant: "Código de convite" };
 
 export function UsageView() {
   const { data } = useSWR<Usage>("/api/usage", fetcher);
@@ -27,26 +28,22 @@ export function UsageView() {
     <div className="flex h-full min-h-0 flex-1 flex-col">
       <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4 pl-14 md:pl-4">
         <h1 className="text-sm font-medium">Uso</h1>
-        <span className="text-xs text-muted-foreground">últimos 30 dias · 1 crédito = US$ 0,0001</span>
+        <span className="text-xs text-muted-foreground">últimos 30 dias · valores em dólar (preço oficial de cada provedor)</span>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto max-w-4xl space-y-6 px-4 py-6">
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <Stat label="Saldo" value={data ? n(data.creditBalance) : "—"} hint="créditos" />
-            <Stat label="Créditos usados" value={n(sum("credits"))} hint={usd(sum("costUsd"))} />
+            <Stat label="Saldo" value={data ? formatCreditsAsUsd(data.creditBalance) : "—"} hint={data ? formatCredits(data.creditBalance) : ""} />
+            <Stat label="Gasto" value={usd(sum("costUsd"))} hint={`${formatCredits(sum("credits"))} debitados`} />
             <Stat label="Chamadas ao modelo" value={n(sum("calls"))} hint="inclui título, OCR e compactação" />
             <Stat label="Tokens" value={n(sum("inputTokens") + sum("outputTokens"))} hint={`${n(sum("inputTokens"))} entrada · ${n(sum("outputTokens"))} saída`} />
           </div>
 
           {data?.platform && (
             <div className="rounded-lg border p-4 text-sm">
-              <p className="font-medium">Pote total da plataforma (admin)</p>
-              <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
-                <div className="h-full bg-amber-500" style={{ width: `${Math.min(100, (data.platform.spentUsd / data.platform.capUsd) * 100)}%` }} />
-              </div>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {usd(data.platform.spentUsd)} de US$ {data.platform.capUsd} desde o início · sem reset (chamadas com chave da plataforma)
-              </p>
+              <p className="font-medium">Gasto total da plataforma (admin)</p>
+              <p className="mt-1 text-xl font-semibold tabular-nums">{usd(data.platform.totalUsd)}</p>
+              <p className="mt-1 text-xs text-muted-foreground">Todas as contas, desde o início, com as chaves da plataforma (BYOK não entra).</p>
             </div>
           )}
 
@@ -54,7 +51,7 @@ export function UsageView() {
             {data?.byDay.length ? (
               <div className="flex h-32 items-end gap-1">
                 {data.byDay.map((d) => (
-                  <div key={d.day} className="group flex flex-1 flex-col items-center gap-1" title={`${d.day}: ${n(d.credits)} créditos · ${n(d.calls)} chamadas`}>
+                  <div key={d.day} className="group flex flex-1 flex-col items-center gap-1" title={`${d.day}: ${usd(d.costUsd)} · ${n(d.calls)} chamadas`}>
                     <div className="w-full rounded-t bg-primary/70 group-hover:bg-primary" style={{ height: `${Math.max(2, (d.credits / maxDay) * 100)}%` }} />
                     <span className="text-[10px] text-muted-foreground">{d.day.slice(8)}/{d.day.slice(5, 7)}</span>
                   </div>
@@ -66,7 +63,7 @@ export function UsageView() {
           </Section>
 
           <Section title="Por modelo">
-            <Table head={["Modelo", "Chamadas", "Tokens", "Créditos", "Custo"]}>
+            <Table head={["Modelo", "Chamadas", "Tokens", "Custo"]}>
               {data?.byModel.map((m) => (
                 <tr key={`${m.modelId}-${m.byok}`} className="border-t">
                   <td className="py-2">
@@ -76,7 +73,6 @@ export function UsageView() {
                   </td>
                   <td>{n(m.calls)}</td>
                   <td>{n(m.inputTokens + m.outputTokens)}</td>
-                  <td>{n(m.credits)}</td>
                   <td>{usd(m.costUsd)}</td>
                 </tr>
               ))}
@@ -84,7 +80,7 @@ export function UsageView() {
           </Section>
 
           <Section title="Por conversa">
-            <Table head={["Conversa", "Chamadas", "Tokens", "Créditos", "Custo"]}>
+            <Table head={["Conversa", "Chamadas", "Tokens", "Custo"]}>
               {data?.byConversation.map((c) => (
                 <tr key={c.conversationId ?? "none"} className="border-t">
                   <td className="max-w-64 truncate py-2">
@@ -92,21 +88,20 @@ export function UsageView() {
                   </td>
                   <td>{n(c.calls)}</td>
                   <td>{n(c.inputTokens + c.outputTokens)}</td>
-                  <td>{n(c.credits)}</td>
                   <td>{usd(c.costUsd)}</td>
                 </tr>
               ))}
             </Table>
           </Section>
 
-          <Section title="Extrato de créditos (ledger)">
+          <Section title="Extrato (ledger)">
             <Table head={["Quando", "Movimento", "Valor", "Saldo após"]}>
               {data?.ledger.map((l) => (
                 <tr key={l.id} className="border-t">
                   <td className="py-2 text-muted-foreground">{new Date(l.createdAt).toLocaleString("pt-BR")}</td>
                   <td>{REASON[l.reason] ?? l.reason}</td>
-                  <td className={l.delta < 0 ? "text-rose-400" : "text-emerald-400"}>{l.delta > 0 ? "+" : ""}{n(l.delta)}</td>
-                  <td>{n(l.balanceAfter)}</td>
+                  <td className={l.delta < 0 ? "text-rose-400" : "text-emerald-400"} title={formatCredits(l.delta)}>{l.delta > 0 ? "+" : ""}{formatCreditsAsUsd(l.delta)}</td>
+                  <td title={formatCredits(l.balanceAfter)}>{formatCreditsAsUsd(l.balanceAfter)}</td>
                 </tr>
               ))}
             </Table>

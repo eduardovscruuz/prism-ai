@@ -19,7 +19,7 @@
 - Renomeado para **Prism AI**; domínio `prismai-chat.up.railway.app` (`prismai` e `prism-ai` estavam ocupados no Railway).
 - **Catálogo de modelos no banco** (tabela `models`), substituindo o registro fixo da §4 — ver §4.
 - Modelo `free` (nível gratuito do Gemini) não debita créditos; Haiku 5.5 é o padrão `included`.
-- Contas com ativação por código de convite, pote total, limites diários, acesso por modelo, cache de prompt da Anthropic, painel admin, BYOK e MCP — ver §18 e `DECISIONS.md`.
+- Contas com ativação por código de convite, orçamento da plataforma (saldo no provedor), interface em dólar, limites diários, acesso por modelo, cache de prompt da Anthropic, painel admin, BYOK e MCP — ver §18 e `DECISIONS.md`.
 
 ## 0. Prazo e regra de corte
 
@@ -563,14 +563,14 @@ Estimativas em horas de trabalho com o agente. Toda fase termina com commit + de
 - Pending/disabled veem só a tela "Conta criada! … insira seu código de convite ou aguarde a ativação"; a API devolve 403 (exceto `/api/me` e `/api/invites/redeem`).
 - `invite_codes` (code único sem diferenciar maiúsculas, credits_grant, max_uses, uses, active, expires_at, created_by) + `invite_redemptions`. Resgate numa transação: ativa, concede créditos (`invite_grant` no ledger), incrementa usos; audita `invite.redeemed`/`invite.invalid`; 5/min. Seed: `TESS-PRISM` (40.000) e `DEMO-LIMITE` (100).
 
-### 18.2 Pote, limites e acesso
-- Pote total sem reset: soma de `cost_usd` não-BYOK desde o início × `platform_settings.platform_total_cap_usd` (inicial = `PLATFORM_TOTAL_CAP_USD`).
+### 18.2 Orçamento, limites e acesso
+- Orçamento da plataforma = saldo pré-pago em cada provedor (sem teto editável no app); erro de saldo esgotado no provedor vira mensagem amigável + `platform.cap_reached`. O app contabiliza o gasto (Admin → Orçamento). Interface em dólar; créditos só internamente.
 - `models.daily_message_limit` (Gemini gratuito = 20) + override em `user_model_access`; contador `daily_usage` por dia em America/Sao_Paulo; bloqueio "Você usou X de Y mensagens hoje neste modelo." + `model.daily_limit_reached`.
 - `models.granted_by_default` (Sonnet 5.5 = `included` sob liberação). Sem acesso → cadeado; com BYOK do provedor → funciona.
 - Cache de prompt da Anthropic (`cacheControl` no system e na última mensagem); `llm_calls.cache_write_tokens`; preços oficiais de leitura e escrita de cache.
 
 ### 18.3 Painel admin (`/admin`)
-Usuários (foto, nome, e-mail, status, saldo, gasto, último acesso; ativar/desativar, ajustar saldo, liberar pote inteiro, modelos e limite diário, redefinir senha por e-mail), Códigos (criar, editar, desativar, ver usos), Modelos (CRUD sem deploy), Pote (gasto × teto, editar). Toda ação audita `admin.*`.
+Usuários (foto, nome, e-mail, status, saldo e gasto em US$, criado em, último acesso; ativar/desativar, ajustar saldo em US$ com motivo, modelos e limite diário, redefinir senha por e-mail), Códigos (valor em US$; criar, editar, desativar, ver usos), Modelos (CRUD sem deploy), Orçamento (gasto da plataforma por provedor). Toda ação audita `admin.*`.
 
 ### 18.4 BYOK e MCP — Configurações → Minhas chaves
 - Chaves de IA: provedor, apelido, `…last4`, última utilização, remover. Validação no provedor, AES-256-GCM com AAD `userId:provider`.

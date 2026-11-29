@@ -1,47 +1,37 @@
 "use client";
 
-import { useState } from "react";
-import { toast } from "sonner";
 import useSWR from "swr";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { api, fetcher } from "@/lib/fetcher";
+import { fetcher } from "@/lib/fetcher";
+import { PROVIDER_LABEL, type Provider } from "@/shared/models";
+import { formatUsd } from "@/shared/money";
 
-type Pot = { capUsd: number; spentUsd: number; remainingUsd: number };
-const usd = (v: number) => `US$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`;
+type Spend = { totalUsd: number; byProvider: { provider: Provider; usd: number; calls: number }[] };
 
+/** Orçamento da plataforma: o limite é o saldo pré-pago em cada provedor; aqui só o gasto. */
 export function PotTab() {
-  const { data, mutate } = useSWR<Pot>("/api/admin/pot", fetcher);
-  const [cap, setCap] = useState("");
-  const pct = data ? Math.min(100, (data.spentUsd / Math.max(data.capUsd, 0.0001)) * 100) : 0;
-  async function save() {
-    const n = Number(cap.replace(",", "."));
-    if (!Number.isFinite(n) || n < 0) return toast.error("Valor inválido");
-    try {
-      await mutate(await api<Pot>("/api/admin/pot", "PUT", { capUsd: n }), { revalidate: false });
-      setCap("");
-      toast.success("Teto atualizado.");
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Falha");
-    }
-  }
+  const { data } = useSWR<Spend>("/api/admin/pot", fetcher);
   return (
-    <div className="max-w-xl space-y-4">
+    <div className="max-w-2xl space-y-4">
       <div className="rounded-lg border p-5">
-        <p className="text-sm text-muted-foreground">Pote total da plataforma (sem reset mensal)</p>
-        <p className="mt-1 text-2xl font-semibold tabular-nums">
-          {data ? usd(data.spentUsd) : "—"} <span className="text-base font-normal text-muted-foreground">de {data ? usd(data.capUsd) : "—"}</span>
-        </p>
-        <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted">
-          <div className={pct > 90 ? "h-full bg-destructive" : "h-full bg-amber-500"} style={{ width: `${pct}%` }} />
-        </div>
-        <p className="mt-2 text-xs text-muted-foreground">
-          Restante: {data ? usd(data.remainingUsd) : "—"} · soma de todo custo com a chave da plataforma (BYOK e modelos gratuitos não entram). Ao esgotar, chamadas com a chave da plataforma são bloqueadas.
-        </p>
+        <p className="text-sm text-muted-foreground">Gasto da plataforma (todas as contas, desde o início)</p>
+        <p className="mt-1 text-3xl font-semibold tabular-nums">{data ? formatUsd(data.totalUsd) : "—"}</p>
+        <ul className="mt-3 space-y-1 text-sm">
+          {data?.byProvider.map((p) => (
+            <li key={p.provider} className="flex justify-between tabular-nums">
+              <span className="text-muted-foreground">{PROVIDER_LABEL[p.provider] ?? p.provider} · {p.calls} chamadas</span>
+              <span>{formatUsd(p.usd)}</span>
+            </li>
+          ))}
+        </ul>
       </div>
-      <div className="flex items-center gap-2">
-        <Input className="w-40" inputMode="decimal" placeholder={data ? String(data.capUsd) : "10"} value={cap} onChange={(e) => setCap(e.target.value)} />
-        <Button onClick={save} disabled={!cap}>Salvar novo teto (US$)</Button>
+      <div className="rounded-lg border p-5 text-sm text-muted-foreground">
+        <p className="font-medium text-foreground">Como funciona o limite</p>
+        <p className="mt-1">
+          O orçamento da plataforma é o saldo pré-pago na conta de cada provedor (ex.: créditos da Anthropic, sem recarga automática).
+          Não há teto editável no app: quando o saldo do provedor acaba, as respostas com a chave da plataforma param e o usuário
+          vê “O orçamento da plataforma para este modelo acabou”. Chaves próprias (BYOK) e o Gemini gratuito não entram nesse gasto.
+        </p>
+        <p className="mt-2">Por usuário, o limite é o saldo de créditos de cada conta (definido por convite ou ajuste do admin).</p>
       </div>
     </div>
   );

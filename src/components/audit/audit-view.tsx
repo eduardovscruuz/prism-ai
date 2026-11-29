@@ -1,21 +1,13 @@
 "use client";
 
-import { ChevronRight, Coins, Filter, X } from "lucide-react";
+import { ChevronRight, Filter, X } from "lucide-react";
 import Link from "next/link";
 import { Fragment, useState } from "react";
-import { toast } from "sonner";
 import useSWRInfinite from "swr/infinite";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { api, fetcher } from "@/lib/fetcher";
+import { fetcher } from "@/lib/fetcher";
+import { auditLabel } from "@/shared/audit-labels";
+import { formatCreditsAsUsd, formatUsd } from "@/shared/money";
 import { cn } from "@/lib/utils";
 
 type AuditEvent = {
@@ -65,7 +57,6 @@ const COLORS: Record<string, string> = {
 export function AuditView() {
   const [filters, setFilters] = useState({ action: "", requestId: "", conversationId: "", from: "", to: "" });
   const [open, setOpen] = useState<string | null>(null);
-  const [adjust, setAdjust] = useState<{ userId: string; email: string } | null>(null);
 
   const query = (before?: string | null) => {
     const p = new URLSearchParams();
@@ -76,7 +67,7 @@ export function AuditView() {
     if (before) p.set("before", before);
     return `/api/audit?${p}`;
   };
-  const { data, size, setSize, isLoading, mutate } = useSWRInfinite<Page>(
+  const { data, size, setSize, isLoading } = useSWRInfinite<Page>(
     (i, prev: Page | null) => (i === 0 ? query() : prev?.nextBefore ? query(prev.nextBefore) : null),
     fetcher,
   );
@@ -125,6 +116,7 @@ export function AuditView() {
               <th className="px-4 py-2 font-medium">Quando</th>
               <th className="px-2 py-2 font-medium">Ação</th>
               {isAdmin && <th className="px-2 py-2 font-medium">Usuário</th>}
+              <th className="px-2 py-2 font-medium">Valor</th>
               <th className="px-2 py-2 font-medium">Detalhe</th>
               <th className="px-2 py-2 font-medium">Request</th>
               <th className="w-8" />
@@ -141,25 +133,23 @@ export function AuditView() {
                       {new Date(e.createdAt).toLocaleString("pt-BR")}
                     </td>
                     <td className="px-2 py-2 whitespace-nowrap">
-                      <span className={cn("font-mono", COLORS[cat])}>{e.action}</span>
+                      <span className={cn("font-medium", COLORS[cat])}>{auditLabel(e.action)}</span>
                       {e.status === "failure" && <span className="ml-1.5 rounded bg-destructive/15 px-1 text-destructive">falha</span>}
+                      <span className="block font-mono text-[10px] text-muted-foreground">{e.action}</span>
                     </td>
                     {isAdmin && (
                       <td className="px-2 py-2 whitespace-nowrap">
-                        {e.actorEmail ?? <span className="text-muted-foreground">{e.actorType === "anonymous" ? "anônimo" : "sistema"}</span>}
-                        {e.actorUserId && e.actorEmail && (
-                          <button
-                            type="button"
-                            title="Ajustar saldo"
-                            className="ml-1.5 rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-                            onClick={() => setAdjust({ userId: e.actorUserId!, email: e.actorEmail! })}
-                          >
-                            <Coins className="inline size-3.5" />
-                          </button>
-                        )}
+                        {e.actorEmail ?? <span className="text-muted-foreground">{e.actorType === "anonymous" ? "visitante" : "sistema"}</span>}
+                        {target(e) && <span className="block text-[10px] text-muted-foreground">→ {target(e)}</span>}
                       </td>
                     )}
-                    <td className="max-w-md truncate px-2 py-2 text-muted-foreground">{describe(e)}</td>
+                    <td className="px-2 py-2 whitespace-nowrap tabular-nums">{cost(e)}</td>
+                    <td className="px-2 py-2 text-muted-foreground">
+                      <div className="max-w-[16rem] truncate xl:max-w-[24rem]" title={describe(e)}>
+                        {!isAdmin && !e.actorUserId && e.action.startsWith("admin.") && <span className="mr-1 text-foreground">Ação do administrador ·</span>}
+                        {describe(e)}
+                      </div>
+                    </td>
                     <td className="px-2 py-2 font-mono whitespace-nowrap">
                       {e.requestId ? (
                         <button type="button" className="text-muted-foreground underline-offset-2 hover:text-foreground hover:underline" onClick={() => set({ requestId: e.requestId! })} title="Ver todos os eventos desta requisição">
@@ -177,7 +167,7 @@ export function AuditView() {
                   </tr>
                   {expanded && (
                     <tr className="border-b bg-muted/20">
-                      <td colSpan={isAdmin ? 6 : 5} className="px-4 py-3">
+                      <td colSpan={isAdmin ? 7 : 6} className="px-4 py-3">
                         <div className="flex flex-wrap gap-4 text-muted-foreground">
                           <span>entidade: {e.entityType ?? "—"} {e.entityId?.slice(0, 8)}</span>
                           {e.conversationId && (
@@ -188,7 +178,7 @@ export function AuditView() {
                               {!isAdmin && <Link className="underline underline-offset-2" href={`/c/${e.conversationId}`}>abrir conversa</Link>}
                             </>
                           )}
-                          {e.ip && <span>ip: {e.ip}</span>}
+                          {e.ip && <span title="IP mascarado (dado pessoal)">ip: {e.ip}</span>}
                         </div>
                         <pre className="mt-2 max-h-64 overflow-auto rounded bg-background p-2 font-mono text-[11px]">
                           {JSON.stringify(e.metadata, null, 2)}
@@ -211,25 +201,57 @@ export function AuditView() {
         )}
       </div>
 
-      <AdjustDialog target={adjust} onClose={() => setAdjust(null)} onDone={() => void mutate()} />
     </div>
   );
+}
+
+const PURPOSE: Record<string, string> = { chat: "resposta", title: "título", compaction: "compactação", pdf_ocr: "leitura de PDF", transcription: "transcrição" };
+
+function target(e: AuditEvent) {
+  const m = e.metadata as Record<string, unknown>;
+  return e.action.startsWith("admin.") ? ((m.email ?? m.target) as string | undefined) : undefined;
+}
+
+function cost(e: AuditEvent) {
+  const m = e.metadata as Record<string, unknown>;
+  if (e.action === "llm.called") {
+    if (m.byok) return <span className="text-muted-foreground">BYOK</span>;
+    if (m.free) return <span className="text-muted-foreground">gratuito</span>;
+    return formatUsd(Number(m.costUsd ?? 0));
+  }
+  if (e.action === "credit.debited") return <span className="text-rose-400">−{formatCreditsAsUsd(Number(m.credits ?? 0))}</span>;
+  if (e.action === "admin.credits_adjusted" || e.action === "credit.adjusted" || e.action === "invite.redeemed") {
+    const delta = Number(m.delta ?? m.creditsGranted ?? 0);
+    return <span className={delta < 0 ? "text-rose-400" : "text-emerald-400"}>{delta > 0 ? "+" : ""}{formatCreditsAsUsd(delta)}</span>;
+  }
+  return null;
 }
 
 function describe(e: AuditEvent): string {
   const m = e.metadata as Record<string, unknown>;
   switch (e.action) {
     case "llm.called":
-      return `${m.modelId} · ${m.purpose} · ${m.inputTokens}→${m.outputTokens} tokens · US$ ${Number(m.costUsd ?? 0).toFixed(5)}${m.byok ? " · BYOK" : ""}${m.free ? " · gratuito" : ""}`;
+      return `${m.modelId} · ${PURPOSE[String(m.purpose)] ?? m.purpose} · ${m.inputTokens} → ${m.outputTokens} tokens${Number(m.cacheWriteTokens) || Number(m.cachedInputTokens) ? ` · cache ${m.cachedInputTokens} lidos / ${m.cacheWriteTokens ?? 0} gravados` : ""}`;
     case "credit.debited":
-      return `−${m.credits} créditos · saldo ${m.balanceAfter}`;
+      return `saldo após: ${formatCreditsAsUsd(Number(m.balanceAfter ?? 0))}`;
     case "credit.adjusted":
-      return `${Number(m.delta) > 0 ? "+" : ""}${m.delta} créditos${m.target ? ` · ${m.target}` : ""}`;
+    case "admin.credits_adjusted":
+      return `${m.reason ? `motivo: ${m.reason}` : ""}`;
+    case "invite.redeemed":
+      return `código ${m.code}`;
+    case "invite.invalid":
+      return `código ${m.code ?? ""} (${m.reason})`;
+    case "admin.model_access_updated":
+      return `${m.modelId}: ${m.enabled == null ? "acesso padrão" : m.enabled ? "liberado" : "bloqueado"}${m.dailyMessageLimit != null ? ` · ${m.dailyMessageLimit}/dia` : ""}`;
+    case "model.daily_limit_reached":
+      return `${m.modelId}: ${m.used}/${m.limit} hoje`;
+    case "voice.transcribed":
+      return `${Math.round(Number(m.durationMs ?? 0) / 1000)} s de áudio`;
     case "tool.called":
     case "tool.failed":
       return `${m.tool} · ${m.durationMs} ms${m.error ? ` · ${m.error}` : ""}`;
     case "message.sent":
-      return `${m.chars} caracteres · ${m.attachments} anexos · ${m.modelId}`;
+      return `${m.chars} caracteres${Number(m.attachments) ? ` · ${m.attachments} anexo(s)` : ""} · ${m.modelId}`;
     case "conversation.compacted":
       return `${m.tokensBefore} → ${m.tokensAfter} tokens · ${m.messagesSummarized} mensagens resumidas${m.demo ? " · demo" : ""}`;
     case "model.switched":
@@ -258,41 +280,3 @@ function Chip({ children, onClear }: { children: React.ReactNode; onClear: () =>
   );
 }
 
-function AdjustDialog({ target, onClose, onDone }: { target: { userId: string; email: string } | null; onClose: () => void; onDone: () => void }) {
-  const [delta, setDelta] = useState("");
-  const [reason, setReason] = useState("");
-  async function submit() {
-    const n = Number(delta);
-    if (!target || !Number.isInteger(n) || n === 0) return;
-    try {
-      const r = await api<{ balanceAfter: number }>(`/api/admin/users/${target.userId}/credits`, "POST", { delta: n, reason: reason || undefined });
-      toast.success(`Saldo de ${target.email}: ${r.balanceAfter.toLocaleString("pt-BR")} créditos`);
-      setDelta("");
-      setReason("");
-      onClose();
-      onDone();
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Falha no ajuste");
-    }
-  }
-  return (
-    <Dialog open={!!target} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Ajustar saldo</DialogTitle>
-          <DialogDescription>
-            {target?.email} · o ajuste entra no ledger (append-only) como <code>admin_adjust</code> e é auditado.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="flex gap-2">
-          <Input type="number" placeholder="ex.: 500 ou -200" value={delta} onChange={(e) => setDelta(e.target.value)} />
-          <Input placeholder="Motivo (opcional)" value={reason} onChange={(e) => setReason(e.target.value)} />
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancelar</Button>
-          <Button onClick={submit}>Aplicar</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}

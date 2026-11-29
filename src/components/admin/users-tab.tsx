@@ -1,6 +1,6 @@
 "use client";
 
-import { Coins, KeyRound, Layers, MoreHorizontal, Power, PowerOff, Wallet } from "lucide-react";
+import { Coins, KeyRound, Layers, MoreHorizontal, Power, PowerOff } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import useSWR from "swr";
@@ -11,6 +11,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Input } from "@/components/ui/input";
 import { api, fetcher } from "@/lib/fetcher";
 import { cn } from "@/lib/utils";
+import { creditsToUsd, formatCredits, formatCreditsAsUsd, formatUsd } from "@/shared/money";
 
 type AdminUser = {
   id: string; name: string; email: string; image: string | null; role: string;
@@ -45,7 +46,7 @@ export function UsersTab() {
       <div className="overflow-x-auto rounded-lg border">
         <table className="w-full text-left text-xs tabular-nums">
           <thead className="text-muted-foreground"><tr className="border-b">
-            {["Usuário", "Status", "Saldo", "Gasto (plataforma)", "Último acesso", ""].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}
+            {["Usuário", "Status", "Saldo", "Gasto", "Criado em", "Último acesso", ""].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}
           </tr></thead>
           <tbody>
             {data?.users.map((u) => (
@@ -60,8 +61,12 @@ export function UsersTab() {
                   </div>
                 </td>
                 <td className="px-3"><span className={cn("rounded px-1.5 py-0.5", STATUS[u.status].cls)}>{STATUS[u.status].label}</span></td>
-                <td className="px-3">{u.creditBalance.toLocaleString("pt-BR")}</td>
-                <td className="px-3">US$ {u.spentUsd.toFixed(4)}</td>
+                <td className="px-3" title={formatCredits(u.creditBalance)}>
+                  <span className="font-medium">{formatCreditsAsUsd(u.creditBalance)}</span>
+                  <span className="block text-[10px] text-muted-foreground">{formatCredits(u.creditBalance)}</span>
+                </td>
+                <td className="px-3">{formatUsd(u.spentUsd)}</td>
+                <td className="px-3 text-muted-foreground">{new Date(u.createdAt).toLocaleDateString("pt-BR")}</td>
                 <td className="px-3 text-muted-foreground">{u.lastSeenAt ? new Date(u.lastSeenAt).toLocaleString("pt-BR") : "—"}</td>
                 <td className="px-3 text-right">
                   <DropdownMenu>
@@ -73,7 +78,6 @@ export function UsersTab() {
                         <DropdownMenuItem onClick={() => run(() => api(`/api/admin/users/${u.id}`, "PATCH", { status: "disabled" }), "Conta desativada.")}><PowerOff className="size-4" /> Desativar</DropdownMenuItem>
                       )}
                       <DropdownMenuItem onClick={() => setAdjusting(u)}><Coins className="size-4" /> Ajustar saldo</DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => run(() => api(`/api/admin/users/${u.id}/pot`, "POST"), "Saldo = restante do pote.")}><Wallet className="size-4" /> Liberar pote inteiro</DropdownMenuItem>
                       <DropdownMenuItem onClick={() => setAccess(u)}><Layers className="size-4" /> Modelos e limites</DropdownMenuItem>
                       <DropdownMenuItem onClick={() => run(() => api(`/api/admin/users/${u.id}/reset-password`, "POST"), "E-mail de redefinição enviado.")}><KeyRound className="size-4" /> Redefinir senha (e-mail)</DropdownMenuItem>
                     </DropdownMenuContent>
@@ -91,15 +95,17 @@ export function UsersTab() {
 }
 
 function AdjustDialog({ user, onClose, onDone }: { user: AdminUser | null; onClose: () => void; onDone: () => void }) {
-  const [delta, setDelta] = useState("");
+  const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
+  const delta = Number(amount.replace(",", "."));
+  const valid = Number.isFinite(delta) && delta !== 0 && reason.trim().length >= 3;
+  const current = user ? creditsToUsd(user.creditBalance) : 0;
   async function submit() {
-    const n = Number(delta);
-    if (!user || !Number.isInteger(n) || n === 0) return;
+    if (!user || !valid) return;
     try {
-      const r = await api<{ balanceAfter: number }>(`/api/admin/users/${user.id}/credits`, "POST", { delta: n, reason: reason || undefined });
-      toast.success(`Novo saldo: ${r.balanceAfter.toLocaleString("pt-BR")}`);
-      setDelta(""); setReason(""); onClose(); onDone();
+      const r = await api<{ balanceAfter: number }>(`/api/admin/users/${user.id}/credits`, "POST", { deltaUsd: delta, reason });
+      toast.success(`Novo saldo de ${user.name}: ${formatCreditsAsUsd(r.balanceAfter)}`);
+      setAmount(""); setReason(""); onClose(); onDone();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Falha");
     }
@@ -108,14 +114,23 @@ function AdjustDialog({ user, onClose, onDone }: { user: AdminUser | null; onClo
     <Dialog open={!!user} onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Ajustar saldo</DialogTitle>
-          <DialogDescription>{user?.email} · saldo atual {user?.creditBalance.toLocaleString("pt-BR")} · entra no ledger como admin_adjust.</DialogDescription>
+          <DialogTitle>Ajustar saldo de {user?.name}</DialogTitle>
+          <DialogDescription>{user?.email}</DialogDescription>
         </DialogHeader>
-        <div className="flex gap-2">
-          <Input type="number" placeholder="+500 ou -200" value={delta} onChange={(e) => setDelta(e.target.value)} className="w-36" />
-          <Input placeholder="Motivo" value={reason} onChange={(e) => setReason(e.target.value)} />
+        <div className="grid grid-cols-2 gap-3 rounded-lg border p-3 text-sm tabular-nums">
+          <div><p className="text-xs text-muted-foreground">Saldo atual</p><p className="font-medium">{formatUsd(current)}</p></div>
+          <div><p className="text-xs text-muted-foreground">Novo saldo</p><p className="font-medium">{Number.isFinite(delta) ? formatUsd(current + delta) : "—"}</p></div>
         </div>
-        <DialogFooter><Button variant="outline" onClick={onClose}>Cancelar</Button><Button onClick={submit}>Aplicar</Button></DialogFooter>
+        <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+          Valor em US$ (use − para retirar)
+          <Input inputMode="decimal" placeholder="ex.: 5 ou -2,50" value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus />
+          {Number.isFinite(delta) && delta !== 0 && <span>= {formatCredits(Math.round(delta * 10_000))}</span>}
+        </label>
+        <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+          Motivo (obrigatório, vai para a auditoria)
+          <Input placeholder="ex.: liberar teste do avaliador" value={reason} onChange={(e) => setReason(e.target.value)} />
+        </label>
+        <DialogFooter><Button variant="outline" onClick={onClose}>Cancelar</Button><Button onClick={submit} disabled={!valid}>Aplicar</Button></DialogFooter>
       </DialogContent>
     </Dialog>
   );

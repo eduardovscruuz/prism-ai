@@ -2,7 +2,6 @@ import "server-only";
 import { inviteCodes, models, tools } from "@/server/db/schema";
 import { db } from "@/server/db";
 import { MODEL_CATALOG_SEED } from "@/server/llm/catalog-seed";
-import { ensurePlatformSettings } from "@/server/platform";
 
 const TOOL_CATALOG = [
   {
@@ -26,12 +25,11 @@ const INVITE_SEED = [
 ];
 
 /**
- * Seed idempotente: só catálogo (tools, modelos, códigos de convite, teto do pote).
+ * Seed idempotente: só catálogo (tools, modelos e códigos de convite).
  * Contas não são criadas pelo seed (cadastro real + ADMIN_EMAILS).
  */
 export async function runSeed() {
   await db.insert(tools).values(TOOL_CATALOG).onConflictDoNothing();
   await db.insert(models).values(MODEL_CATALOG_SEED).onConflictDoNothing();
   await db.insert(inviteCodes).values(INVITE_SEED).onConflictDoNothing();
-  await ensurePlatformSettings();
 }

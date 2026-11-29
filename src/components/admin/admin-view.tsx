@@ -20,7 +20,7 @@ export function AdminView({ initialTab }: { initialTab: string }) {
               <TabsTrigger value="users">Usuários</TabsTrigger>
               <TabsTrigger value="invites">Códigos</TabsTrigger>
               <TabsTrigger value="models">Modelos</TabsTrigger>
-              <TabsTrigger value="pot">Pote</TabsTrigger>
+              <TabsTrigger value="pot">Orçamento</TabsTrigger>
             </TabsList>
             <TabsContent value="users" className="mt-4"><UsersTab /></TabsContent>
             <TabsContent value="invites" className="mt-4"><InvitesTab /></TabsContent>

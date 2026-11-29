@@ -15,6 +15,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { authClient } from "@/lib/auth-client";
+import { formatCreditsAsUsd } from "@/shared/money";
 
 type Mode = "signin" | "signup";
 
@@ -50,7 +51,7 @@ export function AuthForm({ social }: { social: { google: boolean; microsoft: boo
         body: JSON.stringify({ code: invite }),
       });
       const data = await res.json().catch(() => ({}));
-      if (res.ok) toast.success(`Conta ativada com ${Number(data.creditsGranted).toLocaleString("pt-BR")} créditos!`);
+      if (res.ok) toast.success(`Conta ativada com ${formatCreditsAsUsd(Number(data.creditsGranted))} em créditos!`);
       else toast.error(data.error ?? "Código de convite inválido. Você pode tentar de novo na próxima tela.");
     }
     router.replace("/");

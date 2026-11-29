@@ -6,7 +6,7 @@ import { applyLedgerEntry } from "@/server/credits/ledger";
 import { db } from "@/server/db";
 import { conversations, llmCalls, userModelAccess } from "@/server/db/schema";
 import { accessFor, countDailyMessage, getModel, invalidateModelCache } from "@/server/llm/models";
-import { setPlatformCapUsd } from "@/server/platform";
+import { isProviderBudgetError, platformSpend } from "@/server/platform";
 import { createUser, ctx, seedModels } from "./support/factory";
 
 beforeAll(async () => {
@@ -47,19 +47,21 @@ describe("créditos e pote total", () => {
     await expect(assertCanSpend(ctx(), u.id)).rejects.toMatchObject({ status: 402, code: "no_credits" });
   });
 
-  it("pote total sem reset: bloqueia quando o gasto não-BYOK chega ao teto; BYOK não conta", async () => {
+  it("sem teto editável no app: só o saldo do usuário bloqueia; gasto de BYOK não entra no total da plataforma", async () => {
     const u = await createUser({ status: "active" });
     await applyLedgerEntry({ userId: u.id, delta: 1_000, reason: "admin_adjust" });
-    await setPlatformCapUsd(1, "test");
-    await assertCanSpend(ctx(), u.id); // ainda dentro
     const base = { userId: u.id, purpose: "chat" as const, provider: "anthropic", modelId: "claude-haiku-5-5" };
-    await db.insert(llmCalls).values({ ...base, byok: true, costUsd: "5.000000" }); // BYOK não conta
+    await db.insert(llmCalls).values({ ...base, byok: true, costUsd: "50.000000" });
+    await db.insert(llmCalls).values({ ...base, byok: false, costUsd: "1.250000" });
     await assertCanSpend(ctx(), u.id);
-    // Gasto antigo (de outro mês) também conta: não há reset mensal.
-    await db.insert(llmCalls).values({ ...base, byok: false, costUsd: "1.000000", createdAt: new Date("2026-01-15") });
-    await expect(assertCanSpend(ctx(), u.id)).rejects.toMatchObject({ status: 402, code: "platform_cap" });
-    await setPlatformCapUsd(100, "test");
-    await assertCanSpend(ctx(), u.id);
+    const spend = await platformSpend();
+    expect(spend.totalUsd).toBeCloseTo(1.25, 6);
+  });
+
+  it("reconhece o erro de saldo esgotado do provedor (Anthropic e OpenAI)", () => {
+    expect(isProviderBudgetError(new Error("Your credit balance is too low to access the Anthropic API."))).toBe(true);
+    expect(isProviderBudgetError({ message: "Request failed", responseBody: '{"error":{"code":"insufficient_quota"}}' })).toBe(true);
+    expect(isProviderBudgetError(new Error("rate limit"))).toBe(false);
   });
 });
 

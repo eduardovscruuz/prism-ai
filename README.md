@@ -30,7 +30,7 @@ contexto, créditos com contabilização e auditoria completa — construído pa
 | Deploy público | https://prismai-chat.up.railway.app (Railway: app Next.js + Postgres) |
 | Persistência de tudo | Usuários, conversas, mensagens, arquivos, configurações, tools, MCP, créditos, auditoria |
 | Auto-compactação sem interromper | Configurações → Geral → **Modo demo de compactação** + indicador de contexto ao lado do seletor de modelo |
-| Cap de créditos com contabilização | Saldo no topo, página **Uso**, extrato do ledger, pote total da plataforma (admin) |
+| Cap de créditos com contabilização | Saldo no topo (em US$), página **Uso**, extrato do ledger, Admin → Orçamento |
 | Auditoria completa | Página **Auditoria**: clique no `request_id` para ver o fio inteiro de uma mensagem |
 | Diferencial: MCP | Configurações → Minhas chaves → Servidores MCP (ex.: DeepWiki) |
 | Extras | BYOK (chave própria), ditado por voz, login social, painel admin, limites diários por modelo |
@@ -53,7 +53,7 @@ Navegador ── HTTPS ──▶ Railway: Next.js 16 (telas + /api/**), servidor
 - **PDF vira texto** (parser; OCR só uma vez para escaneados): barato em todas as mensagens seguintes e compatível com qualquer modelo.
 - **Compactação incremental e síncrona**, dentro do mesmo stream da resposta. A janela efetiva também respeita a faixa de preço do Haiku (acima de 100K tokens o preço quintuplica): **compactação também é controle de custo**.
 - **Cache de prompt da Anthropic:** system prompt e histórico marcados com `cacheControl`; medido em produção de 18 para 2 créditos por mensagem num contexto de ~14K tokens.
-- **Créditos:** ledger append-only como fonte da verdade, uma linha por chamada ao provedor; pote total da plataforma sem reset; limites diários por modelo; modelo gratuito não debita.
+- **Créditos:** ledger append-only como fonte da verdade, uma linha por chamada ao provedor; interface em dólar; limites diários por modelo; modelo gratuito não debita. O orçamento da plataforma é o saldo pré-pago no provedor (sem teto editável no app).
 - **Contas:** ativação por convite (transação com `SELECT … FOR UPDATE`), admin por e-mail (`ADMIN_EMAILS`).
 - **Segurança:** chaves (BYOK e MCP) cifradas com AES-256-GCM e AAD por usuário; token de compartilhamento só como hash; IDOR coberto por teste; SSRF bloqueado nas URLs de MCP; markdown sanitizado; upload validado por magic bytes; rate limits; cabeçalhos de segurança.
 

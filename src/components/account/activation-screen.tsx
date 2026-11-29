@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Input } from "@/components/ui/input";
 import { authClient } from "@/lib/auth-client";
 import { api } from "@/lib/fetcher";
+import { formatCreditsAsUsd } from "@/shared/money";
 
 export function ActivationScreen({ name, status }: { name: string; status: string }) {
   const router = useRouter();
@@ -22,7 +23,7 @@ export function ActivationScreen({ name, status }: { name: string; status: strin
     setPending(true);
     try {
       const r = await api<{ creditsGranted: number }>("/api/invites/redeem", "POST", { code });
-      toast.success(`Conta ativada! Você recebeu ${r.creditsGranted.toLocaleString("pt-BR")} créditos.`);
+      toast.success(`Conta ativada! Você recebeu ${formatCreditsAsUsd(r.creditsGranted)} em créditos.`);
       router.refresh();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Não foi possível ativar.");

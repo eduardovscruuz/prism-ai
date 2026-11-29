@@ -30,10 +30,6 @@ export const env = {
   get INITIAL_CREDITS() {
     return number("INITIAL_CREDITS", 10_000);
   },
-  /** Valor inicial do pote total (o admin edita depois em platform_settings). */
-  get PLATFORM_TOTAL_CAP_USD() {
-    return number("PLATFORM_TOTAL_CAP_USD", 10);
-  },
   /** E-mails que viram admin ativo ao se cadastrar ou entrar (separados por vírgula). */
   get ADMIN_EMAILS(): string[] {
     return (process.env.ADMIN_EMAILS ?? "")

@@ -5,7 +5,6 @@ import type { ModelInfo } from "@/shared/models";
 import { audit, type AuditContext } from "@/server/audit";
 import { db } from "@/server/db";
 import { llmCalls, user } from "@/server/db/schema";
-import { potStatus } from "@/server/platform";
 import { HttpError } from "@/server/http";
 import { applyLedgerEntry } from "./ledger";
 
@@ -30,19 +29,6 @@ export async function assertCanSpend(ctx: AuditContext, userId: string, conversa
       402,
       "Seus créditos acabaram. Cadastre sua própria chave em Configurações → Minhas chaves para continuar.",
       "no_credits",
-    );
-  }
-  const pot = await potStatus();
-  if (pot.spentUsd >= pot.capUsd) {
-    await audit(ctx, "platform.cap_reached", {
-      status: "failure",
-      conversationId,
-      metadata: { spentUsd: pot.spentUsd, capUsd: pot.capUsd },
-    });
-    throw new HttpError(
-      402,
-      "O pote de uso da plataforma acabou. Use sua própria chave em Configurações → Minhas chaves.",
-      "platform_cap",
     );
   }
 }

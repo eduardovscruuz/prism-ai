@@ -16,9 +16,16 @@ export const GET = handler(async (req: Request) => {
   const filters: SQL[] = [];
 
   if (!isAdmin) {
-    // Usuário comum: eventos que ele causou + eventos das conversas dele (ex.: share.viewed).
+    // Usuário comum: eventos que ele causou, das conversas dele (ex.: share.viewed) e as ações
+    // de um admin sobre a conta dele (ex.: saldo ajustado, modelo liberado).
     const own = db.select({ id: conversations.id }).from(conversations).where(eq(conversations.userId, user.id));
-    filters.push(or(eq(auditEvents.actorUserId, user.id), inArray(auditEvents.conversationId, own))!);
+    filters.push(
+      or(
+        eq(auditEvents.actorUserId, user.id),
+        inArray(auditEvents.conversationId, own),
+        and(eq(auditEvents.entityType, "user"), eq(auditEvents.entityId, user.id)),
+      )!,
+    );
   } else if (q.get("userId")) {
     filters.push(eq(auditEvents.actorUserId, q.get("userId")!));
   }
@@ -58,14 +65,34 @@ export const GET = handler(async (req: Request) => {
     .limit(PAGE + 1);
 
   const hasMore = rows.length > PAGE;
-  const events = rows.slice(0, PAGE).map((e) => ({
-    ...e,
-    actorEmail: isAdmin ? e.actorEmail : undefined,
-    ip: isAdmin ? e.ip : undefined,
-  }));
+  const events = rows.slice(0, PAGE).map((e) => {
+    const aboutMe = !isAdmin && e.actorUserId !== user.id;
+    return {
+      ...e,
+      // Usuário comum não vê quem é o admin; só que foi uma ação administrativa.
+      actorEmail: isAdmin ? e.actorEmail : aboutMe ? null : e.actorEmail,
+      actorUserId: aboutMe ? null : e.actorUserId,
+      // IP é dado pessoal: guardado para segurança, exibido só mascarado e só para admin.
+      ip: isAdmin ? maskIp(e.ip) : undefined,
+      metadata: isAdmin ? e.metadata : stripPersonal(e.metadata as Record<string, unknown>),
+    };
+  });
   return NextResponse.json({
     isAdmin,
     events,
     nextBefore: hasMore ? events[events.length - 1].createdAt : null,
   });
 });
+
+function maskIp(ip: string | null) {
+  if (!ip) return null;
+  if (ip.includes(".")) return ip.replace(/^(\d+\.\d+)\.\d+\.\d+$/, "$1.•.•");
+  return ip.split(":").slice(0, 2).join(":") + ":•";
+}
+
+function stripPersonal(m: Record<string, unknown>) {
+  const rest = { ...(m ?? {}) };
+  delete rest.email;
+  delete rest.target;
+  return rest;
+}

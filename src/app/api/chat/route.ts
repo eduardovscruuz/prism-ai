@@ -45,6 +45,7 @@ import { systemPrompt } from "@/server/llm/system-prompt";
 import { rateLimit } from "@/server/rate-limit";
 import { enabledToolsFor, toolErrorMessage } from "@/server/tools";
 import { mcpToolsFor } from "@/server/mcp";
+import { isProviderBudgetError, PROVIDER_BUDGET_MESSAGE } from "@/server/platform";
 import { fileIdsIn, resolveAttachmentsForModel } from "@/server/chat/attachments";
 import { FILE_URL_PATTERN, getOwnedFilesMeta } from "@/server/files/storage";
 import { files as filesTable } from "@/server/db/schema";
@@ -327,13 +328,24 @@ export const POST = handler(async (req: Request) => {
           );
         },
         onError: async ({ error }) => {
+          if (isProviderBudgetError(error)) {
+            await audit(ctx, "platform.cap_reached", {
+              status: "failure",
+              conversationId: conversation.id,
+              metadata: { modelId: model.id, provider: model.provider, reason: "provider_balance" },
+            });
+          }
           await audit(ctx, "llm.failed", {
             status: "failure",
             conversationId: conversation.id,
             metadata: {
               modelId: model.id,
               byok: credential.byok,
-              reason: isFreeTierLimit(error) ? "free_tier_rate_limit" : undefined,
+              reason: isFreeTierLimit(error)
+                ? "free_tier_rate_limit"
+                : isProviderBudgetError(error)
+                  ? "provider_balance"
+                  : undefined,
               error: error instanceof Error ? error.message.slice(0, 300) : "erro desconhecido",
             },
           });
@@ -349,6 +361,7 @@ export const POST = handler(async (req: Request) => {
             const toolMessage = toolErrorMessage(error);
             if (toolMessage) return toolMessage;
             if (isFreeTierLimit(error)) return FREE_TIER_LIMIT_MESSAGE;
+        if (isProviderBudgetError(error)) return PROVIDER_BUDGET_MESSAGE;
             console.error("[chat] erro no stream", error);
             return "Não foi possível gerar a resposta. Tente de novo.";
           },

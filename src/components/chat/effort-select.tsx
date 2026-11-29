@@ -5,9 +5,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { EFFORT_LABEL, type ReasoningEffort } from "@/shared/models";
 
 const HINT: Record<ReasoningEffort, string> = {
-  low: "Respostas rápidas, menos raciocínio (mais barato)",
-  medium: "Equilíbrio entre qualidade e custo (padrão)",
-  high: "Raciocina mais antes de responder (mais tokens de saída)",
+  low: "Respostas rápidas, mais barato",
+  medium: "Equilíbrio entre qualidade e custo",
+  high: "Pensa mais antes de responder",
 };
 
 /** Esforço de raciocínio da conversa. O pensamento do modelo é cobrado como saída. */
@@ -19,11 +19,13 @@ export function EffortSelect({ value, onChange, disabled }: { value: ReasoningEf
         <Brain className="size-3.5 opacity-70" />
         <SelectValue />
       </SelectTrigger>
-      <SelectContent align="end">
+      <SelectContent align="end" className="min-w-64">
         {(Object.keys(EFFORT_LABEL) as ReasoningEffort[]).map((v) => (
-          <SelectItem key={v} value={v}>
-            <span>{EFFORT_LABEL[v]}</span>
-            <span className="ml-2 text-xs text-muted-foreground">{HINT[v]}</span>
+          <SelectItem key={v} value={v} className="py-2 pr-8">
+            <span className="flex flex-col gap-0.5">
+              <span className="font-medium">{EFFORT_LABEL[v]}{v === "medium" && <span className="ml-1.5 text-2xs font-normal text-muted-foreground">padrão</span>}</span>
+              <span className="text-xs text-muted-foreground">{HINT[v]}</span>
+            </span>
           </SelectItem>
         ))}
       </SelectContent>

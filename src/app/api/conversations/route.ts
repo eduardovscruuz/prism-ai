@@ -15,7 +15,10 @@ export const GET = handler(async (req: Request) => {
   return NextResponse.json({ conversations: await listConversations(user.id) });
 });
 
-const createSchema = z.object({ modelId: z.string().optional() });
+const createSchema = z.object({
+  modelId: z.string().optional(),
+  reasoningEffort: z.enum(["low", "medium", "high"]).optional(),
+});
 
 export const POST = handler(async (req: Request) => {
   const { user, ctx } = await requireUser(req);
@@ -29,7 +32,7 @@ export const POST = handler(async (req: Request) => {
 
   const [row] = await db
     .insert(conversations)
-    .values({ userId: user.id, modelId: model.id })
+    .values({ userId: user.id, modelId: model.id, reasoningEffort: body.data.reasoningEffort ?? "medium" })
     .returning();
   await audit(ctx, "conversation.created", {
     entityType: "conversation",

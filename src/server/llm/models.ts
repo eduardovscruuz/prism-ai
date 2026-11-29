@@ -20,6 +20,7 @@ function toModelInfo(r: Row): ModelInfo {
       tools: r.supportsTools,
       pdf: r.supportsPdf,
       audio: r.supportsAudioInput,
+      reasoning: r.supportsReasoning,
     },
     priceUsdPerMTok: { input: r.priceInput, cachedInput: r.priceCachedInput, output: r.priceOutput },
     cacheWritePrice: r.priceCacheWrite,

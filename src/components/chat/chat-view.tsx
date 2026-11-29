@@ -12,12 +12,13 @@ import { api, chatErrorMessage, fetcher } from "@/lib/fetcher";
 import { KEYS } from "@/lib/keys";
 import { revalidateApi } from "@/lib/revalidate";
 import type { ContextPanelData, ConversationSummary, TinyUIMessage } from "@/shared/chat";
-import type { PublicModel } from "@/shared/models";
+import type { PublicModel, ReasoningEffort } from "@/shared/models";
 import { ComposerAttachments, type PendingUpload, type UploadedFile } from "./attachments";
 import { BalanceBadge } from "./balance-badge";
 import { ContextPanel } from "./context-panel";
 import { MessageList } from "./message-list";
 import { ModelSelect } from "./model-select";
+import { EffortSelect } from "./effort-select";
 import { ShareDialog } from "./share-dialog";
 import { VoiceButton } from "./voice-button";
 
@@ -26,6 +27,7 @@ type Props = {
   title: string | null;
   initialMessages: TinyUIMessage[];
   initialModelId: string;
+  initialEffort?: ReasoningEffort;
 };
 
 const SUGGESTIONS = [
@@ -34,10 +36,11 @@ const SUGGESTIONS = [
   "Me explique o que é um agent loop em 3 parágrafos",
 ];
 
-export function ChatView({ conversationId, title, initialMessages, initialModelId }: Props) {
+export function ChatView({ conversationId, title, initialMessages, initialModelId, initialEffort = "medium" }: Props) {
   const conversationRef = useRef<string | null>(conversationId);
   const [activeId, setActiveId] = useState(conversationId);
   const [modelId, setModelId] = useState(initialModelId);
+  const [effort, setEffort] = useState<ReasoningEffort>(initialEffort);
   const [input, setInput] = useState("");
   const [attachments, setAttachments] = useState<UploadedFile[]>([]);
   const [pending, setPending] = useState<PendingUpload[]>([]);
@@ -121,7 +124,7 @@ export function ChatView({ conversationId, title, initialMessages, initialModelI
     const { conversation } = await api<{ conversation: { id: string } }>(
       "/api/conversations",
       "POST",
-      { modelId },
+      { modelId, reasoningEffort: effort },
     );
     conversationRef.current = conversation.id;
     setActiveId(conversation.id);
@@ -191,6 +194,18 @@ export function ChatView({ conversationId, title, initialMessages, initialModelI
     await sendMessage(files.length > 0 ? { text: trimmed, files } : { text: trimmed }, {
       body: { conversationId },
     });
+  }
+
+  async function changeEffort(next: ReasoningEffort) {
+    const previous = effort;
+    setEffort(next);
+    if (!conversationRef.current) return;
+    try {
+      await api(`/api/conversations/${conversationRef.current}`, "PATCH", { reasoningEffort: next });
+    } catch {
+      setEffort(previous);
+      toast.error("Não foi possível trocar o esforço.");
+    }
   }
 
   async function changeModel(next: string) {
@@ -327,6 +342,7 @@ export function ChatView({ conversationId, title, initialMessages, initialModelI
             />
             <div className="flex-1" />
             <ContextPanel data={contextData} />
+            {currentModel?.supports.reasoning && <EffortSelect value={effort} onChange={changeEffort} disabled={busy} />}
             <ModelSelect models={models} value={modelId} onChange={changeModel} disabled={busy} />
             {busy ? (
               <Button type="button" size="icon" variant="secondary" onClick={() => stop()} aria-label="Parar">

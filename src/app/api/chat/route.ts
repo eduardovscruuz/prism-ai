@@ -40,7 +40,7 @@ import {
 import { handler, HttpError, readJson, requireUser } from "@/server/http";
 import { resolveCredential } from "@/server/llm/credentials";
 import { accessFor, countDailyMessage, getModel, userDefaultModel } from "@/server/llm/models";
-import { languageModel } from "@/server/llm/provider";
+import { effortOptions, languageModel } from "@/server/llm/provider";
 import { systemPrompt } from "@/server/llm/system-prompt";
 import { rateLimit } from "@/server/rate-limit";
 import { enabledToolsFor, toolErrorMessage } from "@/server/tools";
@@ -292,10 +292,12 @@ export const POST = handler(async (req: Request) => {
         context.instructions,
         await convertToModelMessages(context.resolved.messages, { tools }),
       );
+      const effort = conversation.reasoningEffort;
       const result = streamText({
         model: languageModel(model, credential.apiKey),
         instructions: cached.instructions,
         messages: cached.messages,
+        providerOptions: effortOptions(model, effort),
         tools,
         stopWhen: isStepCount(MAX_STEPS),
         abortSignal: req.signal,
@@ -320,6 +322,7 @@ export const POST = handler(async (req: Request) => {
               step: step.stepNumber,
               usage,
               latencyMs: step.performance?.responseTimeMs,
+              effort: model.supports.reasoning ? effort : null,
               contextBreakdown: breakdown ? { ...breakdown, window, trigger, demo: demoLimit != null } : null,
             }).catch((error) => {
               console.error("[chat] falha ao registrar uso", error);

@@ -28,6 +28,7 @@ export default async function ConversationPage({ params }: PageProps<"/c/[id]">)
       title={conversation.title}
       initialMessages={messages}
       initialModelId={modelId}
+      initialEffort={conversation.reasoningEffort}
     />
   );
 }

@@ -12,7 +12,7 @@ export type ModelInfo = {
   label: string;
   contextWindow: number;
   maxOutputTokens: number;
-  supports: { vision: boolean; tools: boolean; pdf: boolean; audio: boolean };
+  supports: { vision: boolean; tools: boolean; pdf: boolean; audio: boolean; reasoning: boolean };
   priceUsdPerMTok: Price;
   /** Preço maior quando o prompt passa de `aboveInputTokens` (vale para a chamada inteira). */
   longContextPrice?: Price & { aboveInputTokens: number; cacheWrite?: number | null };
@@ -25,6 +25,9 @@ export type ModelInfo = {
   badge: string | null;
   sortOrder: number;
 };
+
+export type ReasoningEffort = "low" | "medium" | "high";
+export const EFFORT_LABEL: Record<ReasoningEffort, string> = { low: "Baixo", medium: "Médio", high: "Alto" };
 
 export const PROVIDER_LABEL: Record<Provider, string> = {
   google: "Google",

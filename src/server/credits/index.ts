@@ -45,6 +45,7 @@ export type LlmCallInput = {
   usage: TokenUsage;
   latencyMs?: number | null;
   contextBreakdown?: unknown;
+  effort?: string | null;
 };
 
 /**
@@ -105,6 +106,8 @@ export async function recordLlmCall(input: LlmCallInput) {
       cachedInputTokens: input.usage.cachedInputTokens,
       cacheWriteTokens: input.usage.cacheWriteTokens ?? 0,
       outputTokens: input.usage.outputTokens,
+      reasoningTokens: input.usage.reasoningTokens ?? 0,
+      effort: input.effort ?? null,
       latencyMs: input.latencyMs ?? null,
       costUsd: Number(costUsd.toFixed(6)),
     },
@@ -124,12 +127,17 @@ export function usageFrom(u: {
   inputTokens?: number | undefined;
   outputTokens?: number | undefined;
   inputTokenDetails?: { cacheReadTokens?: number | undefined; cacheWriteTokens?: number | undefined };
+  outputTokenDetails?: { textTokens?: number | undefined; reasoningTokens?: number | undefined };
 }): TokenUsage {
+  // Pensamento (reasoning) é cobrado como saída: garante que ele está no total mesmo que o
+  // provedor reporte texto e raciocínio separados.
+  const parts = (u.outputTokenDetails?.textTokens ?? 0) + (u.outputTokenDetails?.reasoningTokens ?? 0);
   return {
     inputTokens: u.inputTokens ?? 0,
     cachedInputTokens: u.inputTokenDetails?.cacheReadTokens ?? 0,
     cacheWriteTokens: u.inputTokenDetails?.cacheWriteTokens ?? 0,
-    outputTokens: u.outputTokens ?? 0,
+    outputTokens: Math.max(u.outputTokens ?? 0, parts),
+    reasoningTokens: u.outputTokenDetails?.reasoningTokens ?? 0,
   };
 }
 

@@ -8,6 +8,8 @@ export type TokenUsage = {
   inputTokens: number;
   cachedInputTokens: number;
   cacheWriteTokens?: number;
+  /** Já incluído em outputTokens (cobrado como saída); só para exibição/auditoria. */
+  reasoningTokens?: number;
   outputTokens: number;
 };
 

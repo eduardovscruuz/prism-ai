@@ -2,10 +2,10 @@ import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { audit } from "@/server/audit";
-import { grantInitialCredits } from "@/server/auth";
+import { grantInitialCredits, isOwnerEmail } from "@/server/auth";
 import { db } from "@/server/db";
 import { session, user } from "@/server/db/schema";
-import { handler, HttpError, readJson, requireUser } from "@/server/http";
+import { assertCanManage, handler, HttpError, readJson, requireUser } from "@/server/http";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,6 +18,10 @@ export const PATCH = handler(async (req: Request, { params }: { params: Promise<
   if (id === admin.id) throw new HttpError(400, "Você não pode alterar o próprio status.");
   const target = await db.query.user.findFirst({ where: eq(user.id, id) });
   if (!target) throw new HttpError(404, "Usuário não encontrado");
+  assertCanManage(admin, target.email);
+  if (isOwnerEmail(target.email) && body.data.status === "disabled") {
+    throw new HttpError(403, "A conta do dono não pode ser desativada.", "owner_protected");
+  }
 
   await db.update(user).set({ status: body.data.status }).where(eq(user.id, id));
   if (body.data.status === "disabled") {

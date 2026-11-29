@@ -43,6 +43,7 @@ export const AUDIT_LABELS: Record<AuditAction | string, string> = {
   "invite.invalid": "Convite recusado",
   "voice.transcribed": "Áudio transcrito",
   "admin.user_activated": "Admin ativou conta",
+  "admin.role_changed": "Dono alterou papel",
   "admin.user_disabled": "Admin desativou conta",
   "admin.credits_adjusted": "Admin ajustou saldo",
   "admin.pot_granted": "Admin definiu saldo pelo orçamento",

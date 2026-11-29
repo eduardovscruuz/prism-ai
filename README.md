@@ -14,6 +14,7 @@ contexto, créditos com contabilização e auditoria completa — construído pa
    - **`TESS-PRISM`** → 40.000 créditos (US$ 4).
    - **`DEMO-LIMITE`** → 100 créditos (US$ 0,01) — para ver o bloqueio por créditos em 2–3 mensagens do Claude Haiku.
 3. Sem código, a conta fica pendente até um administrador ativar.
+4. **Quer testar o painel admin?** Crie sua conta e peça: o dono promove a sua conta a admin (Admin → Usuários → "Tornar admin"). Não existe conta admin compartilhada — assim a auditoria mostra exatamente quem fez cada ação.
 
 > 1 crédito = US$ 0,0001. O custo de cada chamada usa os preços oficiais do provedor (entrada, cache e saída).
 
@@ -54,7 +55,7 @@ Navegador ── HTTPS ──▶ Railway: Next.js 16 (telas + /api/**), servidor
 - **Compactação incremental e síncrona**, dentro do mesmo stream da resposta. A janela efetiva também respeita a faixa de preço do Haiku (acima de 100K tokens o preço quintuplica): **compactação também é controle de custo**.
 - **Cache de prompt da Anthropic:** system prompt e histórico marcados com `cacheControl`; medido em produção de 18 para 2 créditos por mensagem num contexto de ~14K tokens.
 - **Créditos:** ledger append-only como fonte da verdade, uma linha por chamada ao provedor; interface em dólar; limites diários por modelo; modelo gratuito não debita. O orçamento da plataforma é o saldo pré-pago no provedor (sem teto editável no app).
-- **Contas:** ativação por convite (transação com `SELECT … FOR UPDATE`), admin por e-mail (`ADMIN_EMAILS`).
+- **Contas:** ativação por convite (transação com `SELECT … FOR UPDATE`). O dono (`OWNER_EMAILS`) é admin protegido — não pode ser rebaixado, desativado nem ter o saldo alterado por outro admin — e é o único que promove/rebaixa admins.
 - **Segurança:** chaves (BYOK e MCP) cifradas com AES-256-GCM e AAD por usuário; token de compartilhamento só como hash; IDOR coberto por teste; SSRF bloqueado nas URLs de MCP; markdown sanitizado; upload validado por magic bytes; rate limits; cabeçalhos de segurança.
 
 ## Limitações conhecidas e próximos passos

@@ -2,7 +2,7 @@ import "server-only";
 import { NextResponse } from "next/server";
 import { type AuditContext, contextFromHeaders } from "@/server/audit";
 import { eq } from "drizzle-orm";
-import { auth } from "@/server/auth";
+import { auth, isOwnerEmail } from "@/server/auth";
 import { db } from "@/server/db";
 import { user as userTable } from "@/server/db/schema";
 
@@ -15,6 +15,7 @@ export type AuthedRequest = {
     role: string;
     status: string;
     creditBalance: number;
+    isOwner: boolean;
   };
   ctx: AuditContext;
 };
@@ -37,7 +38,7 @@ export class HttpError extends Error {
  */
 export async function requireUser(
   req: Request,
-  options: { allowInactive?: boolean; admin?: boolean } = {},
+  options: { allowInactive?: boolean; admin?: boolean; owner?: boolean } = {},
 ): Promise<AuthedRequest> {
   const session = await auth.api.getSession({ headers: req.headers });
   if (!session) throw new HttpError(401, "Não autenticado");
@@ -52,6 +53,8 @@ export async function requireUser(
   if (options.admin && (session.user as { role?: string }).role !== "admin") {
     throw new HttpError(403, "Apenas administradores.", "admin_only");
   }
+  const isOwner = isOwnerEmail(session.user.email);
+  if (options.owner && !isOwner) throw new HttpError(403, "Apenas o dono da plataforma.", "owner_only");
   // Último acesso (no máximo 1 escrita a cada 5 min por usuário).
   const last = lastSeenWrites.get(session.user.id) ?? 0;
   if (Date.now() - last > 5 * 60_000) {
@@ -59,7 +62,7 @@ export async function requireUser(
     void db.update(userTable).set({ lastSeenAt: new Date() }).where(eq(userTable.id, session.user.id)).catch(() => {});
   }
   return {
-    user: session.user as AuthedRequest["user"],
+    user: { ...(session.user as Omit<AuthedRequest["user"], "isOwner">), isOwner },
     ctx: contextFromHeaders(req.headers, { type: "user", userId: session.user.id }),
   };
 }
@@ -87,5 +90,12 @@ export async function readJson<T>(req: Request): Promise<T> {
     return (await req.json()) as T;
   } catch {
     throw new HttpError(400, "JSON inválido");
+  }
+}
+
+/** O dono só pode ser alterado (status, saldo, papel) por ele mesmo. */
+export function assertCanManage(actor: AuthedRequest["user"], targetEmail: string) {
+  if (isOwnerEmail(targetEmail) && !actor.isOwner) {
+    throw new HttpError(403, "A conta do dono não pode ser alterada por outro admin.", "owner_protected");
   }
 }

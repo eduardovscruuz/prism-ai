@@ -2,13 +2,14 @@ import { desc, eq, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { db } from "@/server/db";
 import { llmCalls, user } from "@/server/db/schema";
+import { isOwnerEmail } from "@/server/auth";
 import { handler, requireUser } from "@/server/http";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export const GET = handler(async (req: Request) => {
-  await requireUser(req, { admin: true });
+  const { user: viewer } = await requireUser(req, { admin: true });
   const spent = db
     .select({ userId: llmCalls.userId, spentUsd: sql<number>`coalesce(sum(${llmCalls.costUsd}),0)::float`.as("spent_usd") })
     .from(llmCalls)
@@ -32,5 +33,5 @@ export const GET = handler(async (req: Request) => {
     .from(user)
     .leftJoin(spent, eq(spent.userId, user.id))
     .orderBy(desc(user.createdAt));
-  return NextResponse.json({ users: rows });
+  return NextResponse.json({ users: rows.map((u) => ({ ...u, isOwner: isOwnerEmail(u.email) })), viewerIsOwner: viewer.isOwner });
 });

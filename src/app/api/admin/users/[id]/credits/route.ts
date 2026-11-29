@@ -6,7 +6,7 @@ import { audit } from "@/server/audit";
 import { applyLedgerEntry } from "@/server/credits/ledger";
 import { db } from "@/server/db";
 import { user as userTable } from "@/server/db/schema";
-import { handler, HttpError, readJson, requireUser } from "@/server/http";
+import { assertCanManage, handler, HttpError, readJson, requireUser } from "@/server/http";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -27,6 +27,7 @@ export const POST = handler(async (req: Request, { params }: { params: Promise<{
 
   const target = await db.query.user.findFirst({ where: eq(userTable.id, id) });
   if (!target) throw new HttpError(404, "Usuário não encontrado");
+  assertCanManage(user, target.email);
 
   const balanceAfter = await applyLedgerEntry({
     userId: id,

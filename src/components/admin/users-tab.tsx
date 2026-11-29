@@ -1,6 +1,6 @@
 "use client";
 
-import { Coins, KeyRound, Layers, MoreHorizontal, Power, PowerOff } from "lucide-react";
+import { Coins, KeyRound, Layers, MoreHorizontal, Power, PowerOff, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import useSWR from "swr";
@@ -17,7 +17,7 @@ import { creditsToUsd, formatCredits, formatCreditsAsUsd, formatUsd } from "@/sh
 type AdminUser = {
   id: string; name: string; email: string; image: string | null; role: string;
   status: "pending" | "active" | "disabled"; emailVerified: boolean; creditBalance: number;
-  lastSeenAt: string | null; createdAt: string; spentUsd: number;
+  lastSeenAt: string | null; createdAt: string; spentUsd: number; isOwner: boolean;
 };
 type ModelAccess = { id: string; label: string; availability: string; grantedByDefault: boolean; defaultDailyLimit: number | null; enabled: boolean | null; dailyMessageLimit: number | null; usedToday: number };
 
@@ -28,7 +28,8 @@ const STATUS: Record<AdminUser["status"], { label: string; cls: string }> = {
 };
 
 export function UsersTab() {
-  const { data, mutate } = useSWR<{ users: AdminUser[] }>("/api/admin/users", fetcher);
+  const { data, mutate } = useSWR<{ users: AdminUser[]; viewerIsOwner: boolean }>("/api/admin/users", fetcher);
+  const viewerIsOwner = data?.viewerIsOwner ?? false;
   const [adjusting, setAdjusting] = useState<AdminUser | null>(null);
   const [access, setAccess] = useState<AdminUser | null>(null);
 
@@ -57,7 +58,11 @@ export function UsersTab() {
                   <div className="flex items-center gap-2">
                     <Avatar name={u.name} image={u.image} className="size-7" />
                     <div className="min-w-0">
-                      <p className="truncate font-medium">{u.name}{u.role === "admin" && <span className="ml-1.5 rounded bg-primary/15 px-1 text-[10px] text-primary">admin</span>}</p>
+                      <p className="truncate font-medium">{u.name}{u.isOwner ? (
+                        <span className="ml-1.5 rounded bg-amber-500/15 px-1 text-[10px] text-amber-500">dono</span>
+                      ) : (
+                        u.role === "admin" && <span className="ml-1.5 rounded bg-primary/15 px-1 text-[10px] text-primary">admin</span>
+                      )}</p>
                       <p className="truncate text-muted-foreground">{u.email}{u.emailVerified && " ✓"}</p>
                     </div>
                   </div>
@@ -74,12 +79,24 @@ export function UsersTab() {
                   <DropdownMenu>
                     <DropdownMenuTrigger className="rounded p-1 hover:bg-muted" aria-label="Ações"><MoreHorizontal className="size-4" /></DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      {u.status !== "active" ? (
+                      {u.isOwner && !viewerIsOwner ? (
+                        <DropdownMenuItem disabled>Conta do dono (protegida)</DropdownMenuItem>
+                      ) : null}
+                      {(!u.isOwner || viewerIsOwner) && (u.status !== "active" ? (
                         <DropdownMenuItem onClick={() => run(() => api(`/api/admin/users/${u.id}`, "PATCH", { status: "active" }), "Conta ativada.")}><Power className="size-4" /> Ativar</DropdownMenuItem>
                       ) : (
-                        <DropdownMenuItem onClick={() => run(() => api(`/api/admin/users/${u.id}`, "PATCH", { status: "disabled" }), "Conta desativada.")}><PowerOff className="size-4" /> Desativar</DropdownMenuItem>
+                        !u.isOwner && <DropdownMenuItem onClick={() => run(() => api(`/api/admin/users/${u.id}`, "PATCH", { status: "disabled" }), "Conta desativada.")}><PowerOff className="size-4" /> Desativar</DropdownMenuItem>
+                      ))}
+                      {(!u.isOwner || viewerIsOwner) && (
+                        <DropdownMenuItem onClick={() => setAdjusting(u)}><Coins className="size-4" /> Ajustar saldo</DropdownMenuItem>
                       )}
-                      <DropdownMenuItem onClick={() => setAdjusting(u)}><Coins className="size-4" /> Ajustar saldo</DropdownMenuItem>
+                      {viewerIsOwner && !u.isOwner && (
+                        <DropdownMenuItem
+                          onClick={() => run(() => api(`/api/admin/users/${u.id}/role`, "PATCH", { role: u.role === "admin" ? "user" : "admin" }), u.role === "admin" ? "Admin removido." : "Agora é admin.")}
+                        >
+                          <ShieldCheck className="size-4" /> {u.role === "admin" ? "Remover admin" : "Tornar admin"}
+                        </DropdownMenuItem>
+                      )}
                       <DropdownMenuItem onClick={() => setAccess(u)}><Layers className="size-4" /> Modelos e limites</DropdownMenuItem>
                       <DropdownMenuItem onClick={() => run(() => api(`/api/admin/users/${u.id}/reset-password`, "POST"), "E-mail de redefinição enviado.")}><KeyRound className="size-4" /> Redefinir senha (e-mail)</DropdownMenuItem>
                     </DropdownMenuContent>

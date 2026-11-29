@@ -30,9 +30,12 @@ export const env = {
   get INITIAL_CREDITS() {
     return number("INITIAL_CREDITS", 10_000);
   },
-  /** E-mails que viram admin ativo ao se cadastrar ou entrar (separados por vírgula). */
-  get ADMIN_EMAILS(): string[] {
-    return (process.env.ADMIN_EMAILS ?? "")
+  /**
+   * E-mails do DONO da plataforma (separados por vírgula): viram admin ativo ao entrar e não podem
+   * ser rebaixados, desativados nem ter o saldo alterado por outro admin. Fallback: ADMIN_EMAILS.
+   */
+  get OWNER_EMAILS(): string[] {
+    return (process.env.OWNER_EMAILS ?? process.env.ADMIN_EMAILS ?? "")
       .split(",")
       .map((e) => e.trim().toLowerCase())
       .filter(Boolean);

@@ -53,6 +53,7 @@ export const AUDIT_ACTIONS = [
   "voice.transcribed",
   // Admin (toda ação do painel)
   "admin.user_activated",
+  "admin.role_changed",
   "admin.user_disabled",
   "admin.credits_adjusted",
   "admin.pot_granted",

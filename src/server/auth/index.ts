@@ -177,9 +177,12 @@ export function socialEnabled() {
   };
 }
 
-export function isAdminEmail(email: string | null | undefined) {
-  return !!email && env.ADMIN_EMAILS.includes(email.trim().toLowerCase());
+export function isOwnerEmail(email: string | null | undefined) {
+  return !!email && env.OWNER_EMAILS.includes(email.trim().toLowerCase());
 }
+
+/** Compatibilidade: o dono é sempre admin. */
+export const isAdminEmail = isOwnerEmail;
 
 /** Crédito inicial (INITIAL_CREDITS) — só uma vez por usuário. */
 export async function grantInitialCredits(userId: string) {

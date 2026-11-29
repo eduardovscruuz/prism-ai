@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, ChevronRight, Globe, Loader2, Plug, Search, Wrench } from "lucide-react";
+import { AlertCircle, ChevronRight, FileDown, Globe, Loader2, Plug, Search, Wrench } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 
@@ -12,8 +12,8 @@ export type ToolPartView = {
   errorText?: string;
 };
 
-const ICONS: Record<string, typeof Wrench> = { web_search: Search, web_fetch: Globe };
-const LABELS: Record<string, string> = { web_search: "Busca na web", web_fetch: "Ler página" };
+const ICONS: Record<string, typeof Wrench> = { web_search: Search, web_fetch: Globe, gerar_arquivo: FileDown };
+const LABELS: Record<string, string> = { web_search: "Busca na web", web_fetch: "Ler página", gerar_arquivo: "Gerando arquivo" };
 
 function summary(toolName: string, input: unknown) {
   const i = (input ?? {}) as Record<string, unknown>;
@@ -22,7 +22,36 @@ function summary(toolName: string, input: unknown) {
   return "";
 }
 
+type GeneratedFile = { fileId: string; url: string; name: string; format: string; sizeBytes: number };
+
+function FileCard({ file }: { file: GeneratedFile }) {
+  const kb = file.sizeBytes < 1024 ? `${file.sizeBytes} B` : `${(file.sizeBytes / 1024).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} KB`;
+  return (
+    <div className="flex items-center gap-3 rounded-lg border bg-muted/30 px-3 py-2.5 text-sm">
+      <FileDown className="size-5 shrink-0 text-muted-foreground" />
+      <div className="min-w-0 flex-1">
+        <p className="truncate font-medium">{file.name}</p>
+        <p className="text-xs text-muted-foreground">{file.format.toUpperCase()} · {kb}</p>
+      </div>
+      <a
+        href={`${file.url}?download=1`}
+        className="rounded-md border px-3 py-1.5 text-xs font-medium hover:bg-accent"
+        download={file.name}
+      >
+        Baixar
+      </a>
+    </div>
+  );
+}
+
 export function ToolCard({ part }: { part: ToolPartView }) {
+  if (part.toolName === "gerar_arquivo" && part.state === "output-available" && part.output) {
+    return <FileCard file={part.output as GeneratedFile} />;
+  }
+  return <GenericToolCard part={part} />;
+}
+
+function GenericToolCard({ part }: { part: ToolPartView }) {
   const [open, setOpen] = useState(false);
   const running = part.state === "input-streaming" || part.state === "input-available";
   const failed = part.state === "output-error";

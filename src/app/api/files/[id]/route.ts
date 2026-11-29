@@ -19,7 +19,7 @@ export const GET = handler(async (req: Request, { params }: { params: Promise<{ 
     headers: {
       "content-type": row.mime,
       "content-length": String(row.data.length),
-      "content-disposition": `inline; filename*=UTF-8''${encodeURIComponent(row.name)}`,
+      "content-disposition": `${new URL(req.url).searchParams.has("download") ? "attachment" : "inline"}; filename*=UTF-8''${encodeURIComponent(row.name)}`,
       "cache-control": "private, max-age=3600",
       "x-content-type-options": "nosniff",
     },

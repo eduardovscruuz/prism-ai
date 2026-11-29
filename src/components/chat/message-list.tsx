@@ -12,6 +12,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import type { TinyUIMessage } from "@/shared/chat";
 import { MessageAttachment } from "./attachments";
+import { CopyButton } from "./copy-button";
 import { Markdown } from "./markdown";
 import { ToolCard, type ToolPartView } from "./tool-card";
 
@@ -125,8 +126,9 @@ function UserMessage({ message }: { message: TinyUIMessage }) {
         </div>
       )}
       {text && (
-        <div className="max-w-[85%] rounded-2xl bg-secondary px-4 py-2.5 text-sm whitespace-pre-wrap">
-          {text}
+        <div className="group/msg flex max-w-[85%] flex-col items-end">
+          <div className="rounded-2xl bg-secondary px-4 py-2.5 text-sm whitespace-pre-wrap">{text}</div>
+          <CopyButton text={text} className="opacity-0 transition-opacity group-hover/msg:opacity-100 focus-visible:opacity-100" />
         </div>
       )}
     </div>
@@ -157,6 +159,7 @@ function AssistantMessage({ message, modelLabel }: { message: TinyUIMessage; mod
         return tool ? <ToolCard key={i} part={tool} /> : null;
       })}
       <div className="flex items-center gap-2">
+        {textOf(message) && <CopyButton text={textOf(message)} />}
         {modelLabel && (
           <Badge variant="outline" className="text-[10px] font-normal text-muted-foreground">
             {modelLabel}

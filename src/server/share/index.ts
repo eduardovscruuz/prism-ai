@@ -60,6 +60,12 @@ export async function loadSharedMessages(
     id: r.id,
     role: r.role,
     parts: (r.parts as TinyUIMessage["parts"]).map((p) => {
+      if (p.type === "tool-gerar_arquivo") {
+        const out = (p as { output?: { fileId?: string } }).output;
+        return out?.fileId
+          ? ({ ...p, output: { ...out, url: `/api/public/shares/${token}/files/${out.fileId}` } } as typeof p)
+          : p;
+      }
       if (p.type !== "file") return p;
       const id = fileIdFromUrl(p.url);
       return id ? { ...p, url: `/api/public/shares/${token}/files/${id}` } : p;

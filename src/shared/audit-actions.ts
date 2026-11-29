@@ -20,6 +20,7 @@ export const AUDIT_ACTIONS = [
   // Arquivos
   "file.uploaded",
   "file.rejected",
+  "file.generated",
   // Créditos
   "credit.debited",
   "credit.blocked",

@@ -388,6 +388,13 @@ export const POST = handler(async (req: Request) => {
         calls.map((c) => c.callId),
         saved.id,
       );
+      const generated = parts
+        .filter((p) => p.type === "tool-gerar_arquivo")
+        .map((p) => (p as { output?: { fileId?: string } }).output?.fileId)
+        .filter((id): id is string => !!id);
+      if (generated.length > 0) {
+        await db.update(filesTable).set({ messageId: saved.id }).where(inArray(filesTable.id, generated));
+      }
     },
   });
 

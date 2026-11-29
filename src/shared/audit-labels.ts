@@ -22,6 +22,7 @@ export const AUDIT_LABELS: Record<AuditAction | string, string> = {
   "tool.failed": "Falha na tool",
   "file.uploaded": "Arquivo enviado",
   "file.rejected": "Arquivo recusado",
+  "file.generated": "Arquivo gerado",
   "credit.debited": "Créditos debitados",
   "credit.blocked": "Bloqueado por saldo",
   "credit.adjusted": "Saldo ajustado",

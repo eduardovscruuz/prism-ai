@@ -11,6 +11,12 @@ const TOOL_CATALOG = [
     enabledByDefault: true,
   },
   {
+    id: "gerar_arquivo",
+    name: "Gerar arquivo",
+    description: "Cria um arquivo para download (md, txt, csv ou json, até 200 KB) quando você pede um documento.",
+    enabledByDefault: true,
+  },
+  {
     id: "web_fetch",
     name: "Ler página",
     description: "Lê o conteúdo principal de uma URL (inclusive sites em JavaScript) em markdown.",

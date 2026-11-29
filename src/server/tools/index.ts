@@ -4,7 +4,8 @@ import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { audit, type AuditContext } from "@/server/audit";
 import { db } from "@/server/db";
-import { tools as toolsTable, userToolSettings } from "@/server/db/schema";
+import { files as filesTable, tools as toolsTable, userToolSettings } from "@/server/db/schema";
+import { createHash } from "node:crypto";
 import { tavilyExtract, tavilySearch } from "./tavily";
 
 /** ~15 mil tokens (≈ 4 caracteres por token). */
@@ -60,8 +61,70 @@ function audited<I, O>(name: string, tc: ToolCtx, run: (input: I) => Promise<O>)
   };
 }
 
+const FILE_FORMATS = {
+  md: "text/markdown; charset=utf-8",
+  txt: "text/plain; charset=utf-8",
+  csv: "text/csv; charset=utf-8",
+  json: "application/json; charset=utf-8",
+} as const;
+const MAX_GENERATED_BYTES = 200 * 1024;
+
+function safeFileName(name: string, format: keyof typeof FILE_FORMATS) {
+  const base = name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\.[a-z0-9]{1,5}$/i, "")
+    .replace(/[^a-zA-Z0-9._ -]+/g, "")
+    .trim()
+    .replace(/\s+/g, "-")
+    .slice(0, 80);
+  return `${base || "arquivo"}.${format}`;
+}
+
 export function nativeTools(tc: ToolCtx) {
   return {
+    gerar_arquivo: tool({
+      description:
+        "Gera um arquivo para o usuário baixar. Use quando ele pedir um arquivo/documento (relatório em markdown, texto, planilha CSV ou JSON). Até 200 KB.",
+      inputSchema: z.object({
+        nome: z.string().min(1).max(120).describe("Nome do arquivo (sem extensão)"),
+        formato: z.enum(["md", "txt", "csv", "json"]).describe("Formato do arquivo"),
+        conteudo: z.string().min(1).describe("Conteúdo completo do arquivo"),
+      }),
+      execute: audited("gerar_arquivo", tc, async ({ nome, formato, conteudo }: { nome: string; formato: keyof typeof FILE_FORMATS; conteudo: string }) => {
+        const data = Buffer.from(conteudo, "utf8");
+        if (data.length > MAX_GENERATED_BYTES) throw new ToolError("Arquivo maior que 200 KB. Gere uma versão mais curta.");
+        if (formato === "json") {
+          try {
+            JSON.parse(conteudo);
+          } catch {
+            throw new ToolError("O conteúdo não é um JSON válido.");
+          }
+        }
+        if (!tc.ctx.actorUserId) throw new ToolError("Usuário não identificado.");
+        const name = safeFileName(nome, formato);
+        const [row] = await db
+          .insert(filesTable)
+          .values({
+            userId: tc.ctx.actorUserId,
+            conversationId: tc.conversationId,
+            kind: "document",
+            mime: FILE_FORMATS[formato],
+            name,
+            sizeBytes: data.length,
+            sha256: createHash("sha256").update(data).digest("hex"),
+            data,
+          })
+          .returning({ id: filesTable.id });
+        await audit(tc.ctx, "file.generated", {
+          entityType: "file",
+          entityId: row.id,
+          conversationId: tc.conversationId,
+          metadata: { name, format: formato, sizeBytes: data.length },
+        });
+        return { fileId: row.id, url: `/api/files/${row.id}`, name, format: formato, sizeBytes: data.length };
+      }),
+    }),
     web_search: tool({
       description:
         "Pesquisa na internet e devolve até 5 resultados (título, url, trecho). Use para fatos atuais, notícias, cotações, preços ou qualquer coisa que dependa de informação recente.",

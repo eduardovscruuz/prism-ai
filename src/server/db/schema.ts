@@ -241,7 +241,7 @@ export const files = pgTable(
       onDelete: "set null",
     }),
     messageId: uuid().references(() => messages.id, { onDelete: "set null" }),
-    kind: text({ enum: ["image", "pdf"] }).notNull(),
+    kind: text({ enum: ["image", "pdf", "document"] }).notNull(),
     mime: text().notNull(),
     name: text().notNull(),
     sizeBytes: integer().notNull(),

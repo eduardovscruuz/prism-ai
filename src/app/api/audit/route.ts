@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, inArray, like, lt, lte, or, type SQL } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, like, lt, lte, or, sql, type SQL } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { db } from "@/server/db";
 import { auditEvents, conversations, user as userTable } from "@/server/db/schema";
@@ -37,6 +37,10 @@ export const GET = handler(async (req: Request) => {
     );
   }
   if (q.get("requestId")) filters.push(eq(auditEvents.requestId, q.get("requestId")!));
+  // Eventos reconstruídos após o incidente de 28/11 (metadata.reconstructed = true) ou lacunas.
+  if (q.get("reconstructed") === "1") {
+    filters.push(sql`(${auditEvents.metadata}->>'reconstructed' = 'true' or ${auditEvents.action} in ('audit.gap', 'audit.reconstruction'))`);
+  }
   if (q.get("conversationId")) filters.push(eq(auditEvents.conversationId, q.get("conversationId")!));
   if (q.get("from")) filters.push(gte(auditEvents.createdAt, new Date(q.get("from")!)));
   if (q.get("to")) filters.push(lte(auditEvents.createdAt, new Date(q.get("to")!)));

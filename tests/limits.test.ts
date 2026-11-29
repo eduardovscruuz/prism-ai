@@ -50,12 +50,13 @@ describe("créditos e pote total", () => {
   it("sem teto editável no app: só o saldo do usuário bloqueia; gasto de BYOK não entra no total da plataforma", async () => {
     const u = await createUser({ status: "active" });
     await applyLedgerEntry({ userId: u.id, delta: 1_000, reason: "admin_adjust" });
+    const startUsd = (await platformSpend()).totalUsd;
     const base = { userId: u.id, purpose: "chat" as const, provider: "anthropic", modelId: "claude-haiku-5-5" };
     await db.insert(llmCalls).values({ ...base, byok: true, costUsd: "50.000000" });
     await db.insert(llmCalls).values({ ...base, byok: false, costUsd: "1.250000" });
     await assertCanSpend(ctx(), u.id);
     const spend = await platformSpend();
-    expect(spend.totalUsd).toBeCloseTo(1.25, 6);
+    expect(spend.totalUsd - startUsd).toBeCloseTo(1.25, 6);
   });
 
   it("reconhece o erro de saldo esgotado do provedor (Anthropic e OpenAI)", () => {

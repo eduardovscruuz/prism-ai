@@ -1,6 +1,6 @@
 "use client";
 
-import { Coins, KeyRound, Layers, MoreHorizontal, Power, PowerOff, ShieldCheck } from "lucide-react";
+import { Coins, KeyRound, Layers, MoreHorizontal, Power, PowerOff, ShieldCheck, UserX } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import useSWR from "swr";
@@ -32,6 +32,7 @@ export function UsersTab() {
   const viewerIsOwner = data?.viewerIsOwner ?? false;
   const [adjusting, setAdjusting] = useState<AdminUser | null>(null);
   const [access, setAccess] = useState<AdminUser | null>(null);
+  const [removing, setRemoving] = useState<AdminUser | null>(null);
 
   async function run(fn: () => Promise<unknown>, ok: string) {
     try {
@@ -99,6 +100,9 @@ export function UsersTab() {
                       )}
                       <DropdownMenuItem onClick={() => setAccess(u)}><Layers className="size-4" /> Modelos e limites</DropdownMenuItem>
                       <DropdownMenuItem onClick={() => run(() => api(`/api/admin/users/${u.id}/reset-password`, "POST"), "E-mail de redefinição enviado.")}><KeyRound className="size-4" /> Redefinir senha (e-mail)</DropdownMenuItem>
+                      {!u.isOwner && !u.email.startsWith("Usuário removido #") && (
+                        <DropdownMenuItem variant="destructive" onClick={() => setRemoving(u)}><UserX className="size-4" /> Excluir (anonimizar)</DropdownMenuItem>
+                      )}
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </td>
@@ -109,6 +113,31 @@ export function UsersTab() {
       </div>
       <AdjustDialog user={adjusting} onClose={() => setAdjusting(null)} onDone={() => void mutate()} />
       <AccessDialog user={access} onClose={() => setAccess(null)} />
+      <Dialog open={!!removing} onOpenChange={(o) => !o && setRemoving(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Excluir {removing?.name}?</DialogTitle>
+            <DialogDescription>
+              A conta é anonimizada: nome e e-mail viram “Usuário removido #{removing?.id.slice(0, 8)}”, sessões, chaves de API e
+              servidores MCP são apagados e as conversas ficam inacessíveis. Auditoria, extrato e histórico de custo são mantidos
+              (exigência contábil). Não dá para desfazer.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setRemoving(null)}>Cancelar</Button>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                const target = removing!;
+                setRemoving(null);
+                void run(() => api(`/api/admin/users/${target.id}/anonymize`, "POST"), "Conta anonimizada.");
+              }}
+            >
+              Excluir e anonimizar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

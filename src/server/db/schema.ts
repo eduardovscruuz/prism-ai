@@ -190,7 +190,10 @@ export const llmCalls = pgTable(
   "llm_calls",
   {
     id: uuid().primaryKey().defaultRandom(),
-    userId: userId(),
+    // Sem cascade: histórico de custo nunca é apagado junto com o usuário (que é anonimizado).
+    userId: text()
+      .notNull()
+      .references(() => user.id),
     conversationId: uuid().references(() => conversations.id, {
       onDelete: "set null",
     }),

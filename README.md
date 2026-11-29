@@ -65,6 +65,15 @@ habilitada. Ela já é usada pela tool **`buscar_no_historico`**: RAG híbrido (
 português com índice GIN, fundidos por Reciprocal Rank Fusion) sobre as mensagens de cada conversa, com embeddings do
 `gemini-embedding-2`. O modelo usa principalmente depois de uma compactação, para recuperar detalhes exatos que o resumo perdeu.
 
+## Incidente de 28/11
+
+Durante os testes, uma limpeza manual de 5 contas de teste desligou os triggers append-only e apagou 172 eventos de
+auditoria, 32 lançamentos do ledger e o histórico de custo dessas contas — sem backup. A correção seguiu o padrão contábil
+(acrescentar, nunca reescrever): 84 eventos foram reconstruídos com evidência (logs do Railway, notas de teste, screenshot,
+git), marcados como **reconstruídos** com fonte, horário original e confiança; o que não tinha evidência virou um evento
+de **lacuna** (`audit.gap`). Desde então, **excluir usuário = anonimizar**, e o banco recusa apagar auditoria, ledger e
+`llm_calls` ou desligar suas proteções (com teste automatizado). Detalhes no `DECISIONS.md` e em `docs/incidents/`.
+
 ## Limitações conhecidas e próximos passos
 
 - **Login com Microsoft pendente:** implementado, mas atrás de variáveis (`MICROSOFT_CLIENT_ID`/`SECRET`) — o botão só aparece quando forem configuradas.

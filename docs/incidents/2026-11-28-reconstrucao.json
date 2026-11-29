@@ -1,0 +1,1060 @@
+{
+ "incident": "2026-11-28-contas-de-teste",
+ "generated_from": "evidências listadas em cada evento",
+ "events": [
+  {
+   "action": "auth.signup",
+   "status": "success",
+   "subject": "Usuário removido (conta demo “admin”, depois admin-legacy; id não registrado)",
+   "entity_id": null,
+   "original_time": "2026-11-28T18:22Z",
+   "source": "railway logs, deploy 2026-11-28T18:21Z: “[seed] conta criada”",
+   "confidence": "alta",
+   "description": "Conta demo criada pelo seed (crédito inicial de 10.000 créditos)",
+   "details": {
+    "initialCredits": 10000
+   }
+  },
+  {
+   "action": "auth.signup",
+   "status": "success",
+   "subject": "Usuário removido #25ZdF7LH (conta demo “avaliador”)",
+   "entity_id": "25ZdF7LHrgfC8g4VlW9Fw6bwZTFdyocN",
+   "original_time": "2026-11-28T18:22Z",
+   "source": "railway logs, deploy 2026-11-28T18:21Z: “[seed] conta criada”",
+   "confidence": "alta",
+   "description": "Conta demo criada pelo seed (crédito inicial de 10.000 créditos)",
+   "details": {
+    "initialCredits": 10000
+   }
+  },
+  {
+   "action": "auth.signup",
+   "status": "success",
+   "subject": "Usuário removido (conta demo “limite”; id não registrado)",
+   "entity_id": null,
+   "original_time": "2026-11-28T18:22Z",
+   "source": "railway logs, deploy 2026-11-28T18:21Z: “[seed] conta criada”",
+   "confidence": "alta",
+   "description": "Conta demo criada pelo seed (crédito inicial de 10.000 créditos)",
+   "details": {
+    "initialCredits": 10000
+   }
+  },
+  {
+   "action": "credit.adjusted",
+   "status": "success",
+   "subject": "Usuário removido (conta demo “admin”, depois admin-legacy; id não registrado)",
+   "entity_id": null,
+   "original_time": "2026-11-28T18:22Z",
+   "source": "git a4c4904 src/server/db/seed.ts (saldos demo: admin 50.000, avaliador 10.000, limite 300 sobre INITIAL_CREDITS 10.000) + railway logs, deploy 2026-11-28T18:21Z: “[seed] conta criada”",
+   "confidence": "alta",
+   "description": "Seed ajustou o saldo para 50.000 créditos",
+   "details": {
+    "delta": 40000,
+    "reason": "seed"
+   }
+  },
+  {
+   "action": "credit.adjusted",
+   "status": "success",
+   "subject": "Usuário removido (conta demo “limite”; id não registrado)",
+   "entity_id": null,
+   "original_time": "2026-11-28T18:22Z",
+   "source": "git a4c4904 src/server/db/seed.ts (saldos demo: admin 50.000, avaliador 10.000, limite 300 sobre INITIAL_CREDITS 10.000) + railway logs, deploy 2026-11-28T18:21Z: “[seed] conta criada”",
+   "confidence": "alta",
+   "description": "Seed ajustou o saldo para 300 créditos",
+   "details": {
+    "delta": -9700,
+    "reason": "seed"
+   }
+  },
+  {
+   "action": "auth.login",
+   "status": "success",
+   "subject": "Usuário removido #25ZdF7LH (conta demo “avaliador”)",
+   "entity_id": "25ZdF7LHrgfC8g4VlW9Fw6bwZTFdyocN",
+   "original_time": "2026-11-28T18:23Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (F0: login em produção, HTTP 200)",
+   "confidence": "alta",
+   "description": "Login da conta demo na verificação da F0"
+  },
+  {
+   "action": "conversation.created",
+   "status": "success",
+   "subject": "Usuário removido #25ZdF7LH (conta demo “avaliador”)",
+   "entity_id": "25ZdF7LHrgfC8g4VlW9Fw6bwZTFdyocN",
+   "original_time": "2026-11-28T18:50Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (F1: duas conversas criadas em produção)",
+   "confidence": "alta",
+   "description": "Conversa 1 de 2 da verificação da F1"
+  },
+  {
+   "action": "conversation.created",
+   "status": "success",
+   "subject": "Usuário removido #25ZdF7LH (conta demo “avaliador”)",
+   "entity_id": "25ZdF7LHrgfC8g4VlW9Fw6bwZTFdyocN",
+   "original_time": "2026-11-28T18:50Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (F1: duas conversas criadas em produção)",
+   "confidence": "alta",
+   "description": "Conversa 2 de 2 da verificação da F1"
+  },
+  {
+   "action": "message.sent",
+   "status": "success",
+   "subject": "Usuário removido #25ZdF7LH (conta demo “avaliador”)",
+   "entity_id": "25ZdF7LHrgfC8g4VlW9Fw6bwZTFdyocN",
+   "original_time": "2026-11-28T18:50Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (F1)",
+   "confidence": "alta",
+   "description": "Mensagem de teste da F1 (1/3)"
+  },
+  {
+   "action": "message.sent",
+   "status": "success",
+   "subject": "Usuário removido #25ZdF7LH (conta demo “avaliador”)",
+   "entity_id": "25ZdF7LHrgfC8g4VlW9Fw6bwZTFdyocN",
+   "original_time": "2026-11-28T18:50Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (F1)",
+   "confidence": "alta",
+   "description": "Mensagem de teste da F1 (2/3)"
+  },
+  {
+   "action": "message.sent",
+   "status": "success",
+   "subject": "Usuário removido #25ZdF7LH (conta demo “avaliador”)",
+   "entity_id": "25ZdF7LHrgfC8g4VlW9Fw6bwZTFdyocN",
+   "original_time": "2026-11-28T18:50Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (F1)",
+   "confidence": "alta",
+   "description": "Mensagem de teste da F1 (3/3)"
+  },
+  {
+   "action": "model.switched",
+   "status": "success",
+   "subject": "Usuário removido #25ZdF7LH (conta demo “avaliador”)",
+   "entity_id": "25ZdF7LHrgfC8g4VlW9Fw6bwZTFdyocN",
+   "original_time": "2026-11-28T18:51Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (F1: PATCH modelo, HTTP 200)",
+   "confidence": "alta",
+   "description": "Troca de modelo no meio da conversa",
+   "details": {
+    "from": "gemini-3.5-flash-lite",
+    "to": "gemini-3.8-flash"
+   }
+  },
+  {
+   "action": "auth.login",
+   "status": "success",
+   "subject": "Usuário removido #25ZdF7LH (conta demo “avaliador”)",
+   "entity_id": "25ZdF7LHrgfC8g4VlW9Fw6bwZTFdyocN",
+   "original_time": "2026-11-28T18:51Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (F1: login em sessão nova para conferir histórico)",
+   "confidence": "alta",
+   "description": "Login em sessão nova (verificação do histórico)"
+  },
+  {
+   "action": "message.sent",
+   "status": "success",
+   "subject": "Usuário removido #25ZdF7LH (conta demo “avaliador”)",
+   "entity_id": "25ZdF7LHrgfC8g4VlW9Fw6bwZTFdyocN",
+   "original_time": "2026-11-28T19:05Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (F2: “Diga tchau em 3 palavras”)",
+   "confidence": "alta",
+   "description": "Mensagem de teste da F2"
+  },
+  {
+   "action": "credit.debited",
+   "status": "success",
+   "subject": "Usuário removido #25ZdF7LH (conta demo “avaliador”)",
+   "entity_id": "25ZdF7LHrgfC8g4VlW9Fw6bwZTFdyocN",
+   "original_time": "2026-11-28T19:05Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (F2: saldo 10.000 → 9.990)",
+   "confidence": "média",
+   "description": "Débito total da resposta (soma das etapas; divisão por etapa não registrada)",
+   "details": {
+    "credits": 10,
+    "balanceAfter": 9990
+   }
+  },
+  {
+   "action": "auth.login",
+   "status": "success",
+   "subject": "Usuário removido (conta demo “limite”; id não registrado)",
+   "entity_id": null,
+   "original_time": "2026-11-28T19:08Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (F2: login da conta limite, HTTP 200)",
+   "confidence": "alta",
+   "description": "Login da conta limite"
+  },
+  {
+   "action": "conversation.created",
+   "status": "success",
+   "subject": "Usuário removido (conta demo “limite”; id não registrado)",
+   "entity_id": null,
+   "original_time": "2026-11-28T19:08Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (F2)",
+   "confidence": "alta",
+   "description": "Conversa de teste do bloqueio (1ª tentativa)"
+  },
+  {
+   "action": "message.sent",
+   "status": "success",
+   "subject": "Usuário removido (conta demo “limite”; id não registrado)",
+   "entity_id": null,
+   "original_time": "2026-11-28T19:08Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (F2: “oi” respondido porque o ajuste falhou)",
+   "confidence": "alta",
+   "description": "Mensagem respondida antes do saldo ser zerado"
+  },
+  {
+   "action": "credit.debited",
+   "status": "success",
+   "subject": "Usuário removido (conta demo “limite”; id não registrado)",
+   "entity_id": null,
+   "original_time": "2026-11-28T19:08Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (F2: saldo 300 → 298)",
+   "confidence": "média",
+   "description": "Débito da resposta (soma das etapas)",
+   "details": {
+    "credits": 2,
+    "balanceAfter": 298
+   }
+  },
+  {
+   "action": "conversation.deleted",
+   "status": "success",
+   "subject": "Usuário removido (conta demo “limite”; id não registrado)",
+   "entity_id": null,
+   "original_time": "2026-11-28T19:09Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (F2: limpeza, HTTP 204)",
+   "confidence": "alta",
+   "description": "Conversa de teste apagada"
+  },
+  {
+   "action": "credit.adjusted",
+   "status": "success",
+   "subject": "Usuário removido (conta demo “limite”; id não registrado)",
+   "entity_id": null,
+   "original_time": "2026-11-28T19:10Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (F2: script de verificação “298 -> 0”)",
+   "confidence": "alta",
+   "description": "Saldo zerado para verificar o bloqueio",
+   "details": {
+    "delta": -298,
+    "balanceAfter": 0,
+    "reason": "verificação F2 em produção"
+   }
+  },
+  {
+   "action": "conversation.created",
+   "status": "success",
+   "subject": "Usuário removido (conta demo “limite”; id não registrado)",
+   "entity_id": null,
+   "original_time": "2026-11-28T19:10Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (F2)",
+   "confidence": "alta",
+   "description": "Conversa de teste do bloqueio (2ª tentativa)"
+  },
+  {
+   "action": "credit.blocked",
+   "status": "failure",
+   "subject": "Usuário removido (conta demo “limite”; id não registrado)",
+   "entity_id": null,
+   "original_time": "2026-11-28T19:10Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (F2: HTTP 402 no_credits)",
+   "confidence": "alta",
+   "description": "Mensagem bloqueada por saldo zerado"
+  },
+  {
+   "action": "credit.adjusted",
+   "status": "success",
+   "subject": "Usuário removido (conta demo “limite”; id não registrado)",
+   "entity_id": null,
+   "original_time": "2026-11-28T19:10Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (F2: script “0 -> 300”)",
+   "confidence": "alta",
+   "description": "Saldo devolvido após a verificação",
+   "details": {
+    "delta": 300,
+    "balanceAfter": 300,
+    "reason": "verificação F2 em produção"
+   }
+  },
+  {
+   "action": "conversation.deleted",
+   "status": "success",
+   "subject": "Usuário removido (conta demo “limite”; id não registrado)",
+   "entity_id": null,
+   "original_time": "2026-11-28T19:10Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (F2: limpeza, HTTP 204)",
+   "confidence": "alta",
+   "description": "Conversa de teste apagada"
+  },
+  {
+   "action": "credit.adjusted",
+   "status": "success",
+   "subject": "Usuário removido (conta demo “limite”; id não registrado)",
+   "entity_id": null,
+   "original_time": "2026-11-28T20:09Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (etapa 0: script “300 -> 15”)",
+   "confidence": "alta",
+   "description": "Saldo de demonstração para mostrar o bloqueio",
+   "details": {
+    "delta": -285,
+    "balanceAfter": 15,
+    "reason": "saldo de demonstração"
+   }
+  },
+  {
+   "action": "settings.updated",
+   "status": "success",
+   "subject": "Usuário removido (conta demo “admin”, depois admin-legacy; id não registrado)",
+   "entity_id": null,
+   "original_time": "2026-11-28T20:10Z",
+   "source": "railway logs, deploy d8aead6 (2026-11-28T20:10Z): “[seed] conta renomeada”",
+   "confidence": "alta",
+   "description": "Conta demo renomeada no rename para Prism AI (domínio do e-mail)",
+   "details": {
+    "change": "rename_demo_account",
+    "domain": {
+     "from": "tinygpt.app",
+     "to": "prismai.app"
+    }
+   }
+  },
+  {
+   "action": "settings.updated",
+   "status": "success",
+   "subject": "Usuário removido #25ZdF7LH (conta demo “avaliador”)",
+   "entity_id": "25ZdF7LHrgfC8g4VlW9Fw6bwZTFdyocN",
+   "original_time": "2026-11-28T20:10Z",
+   "source": "railway logs, deploy d8aead6 (2026-11-28T20:10Z): “[seed] conta renomeada”",
+   "confidence": "alta",
+   "description": "Conta demo renomeada no rename para Prism AI (domínio do e-mail)",
+   "details": {
+    "change": "rename_demo_account",
+    "domain": {
+     "from": "tinygpt.app",
+     "to": "prismai.app"
+    }
+   }
+  },
+  {
+   "action": "settings.updated",
+   "status": "success",
+   "subject": "Usuário removido (conta demo “limite”; id não registrado)",
+   "entity_id": null,
+   "original_time": "2026-11-28T20:10Z",
+   "source": "railway logs, deploy d8aead6 (2026-11-28T20:10Z): “[seed] conta renomeada”",
+   "confidence": "alta",
+   "description": "Conta demo renomeada no rename para Prism AI (domínio do e-mail)",
+   "details": {
+    "change": "rename_demo_account",
+    "domain": {
+     "from": "tinygpt.app",
+     "to": "prismai.app"
+    }
+   }
+  },
+  {
+   "action": "auth.login",
+   "status": "success",
+   "subject": "Usuário removido #25ZdF7LH (conta demo “avaliador”)",
+   "entity_id": "25ZdF7LHrgfC8g4VlW9Fw6bwZTFdyocN",
+   "original_time": "2026-11-28T20:12Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (verificação do rename, HTTP 200)",
+   "confidence": "alta",
+   "description": "Login com o e-mail novo"
+  },
+  {
+   "action": "conversation.created",
+   "status": "success",
+   "subject": "Usuário removido #25ZdF7LH (conta demo “avaliador”)",
+   "entity_id": "25ZdF7LHrgfC8g4VlW9Fw6bwZTFdyocN",
+   "original_time": "2026-11-28T20:30Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (F4)",
+   "confidence": "alta",
+   "description": "Conversa da verificação de anexos"
+  },
+  {
+   "action": "file.uploaded",
+   "status": "success",
+   "subject": "Usuário removido #25ZdF7LH (conta demo “avaliador”)",
+   "entity_id": "25ZdF7LHrgfC8g4VlW9Fw6bwZTFdyocN",
+   "original_time": "2026-11-28T20:30Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (F4: upload em produção)",
+   "confidence": "alta",
+   "description": "Upload de pdf (parser)",
+   "details": {
+    "kind": "pdf",
+    "extraction": "parser"
+   }
+  },
+  {
+   "action": "file.uploaded",
+   "status": "success",
+   "subject": "Usuário removido #25ZdF7LH (conta demo “avaliador”)",
+   "entity_id": "25ZdF7LHrgfC8g4VlW9Fw6bwZTFdyocN",
+   "original_time": "2026-11-28T20:30Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (F4: upload em produção)",
+   "confidence": "alta",
+   "description": "Upload de image",
+   "details": {
+    "kind": "image",
+    "extraction": null
+   }
+  },
+  {
+   "action": "file.uploaded",
+   "status": "success",
+   "subject": "Usuário removido #25ZdF7LH (conta demo “avaliador”)",
+   "entity_id": "25ZdF7LHrgfC8g4VlW9Fw6bwZTFdyocN",
+   "original_time": "2026-11-28T20:30Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (F4: upload em produção)",
+   "confidence": "alta",
+   "description": "Upload de pdf (ocr)",
+   "details": {
+    "kind": "pdf",
+    "extraction": "ocr"
+   }
+  },
+  {
+   "action": "llm.called",
+   "status": "success",
+   "subject": "Usuário removido #25ZdF7LH (conta demo “avaliador”)",
+   "entity_id": "25ZdF7LHrgfC8g4VlW9Fw6bwZTFdyocN",
+   "original_time": "2026-11-28T20:30Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (F4: PDF escaneado transcrito)",
+   "confidence": "média",
+   "description": "Transcrição única do PDF escaneado (tokens não registrados)",
+   "details": {
+    "purpose": "pdf_ocr",
+    "modelId": "gemini-3.5-flash-lite",
+    "free": true
+   }
+  },
+  {
+   "action": "message.sent",
+   "status": "success",
+   "subject": "Usuário removido #25ZdF7LH (conta demo “avaliador”)",
+   "entity_id": "25ZdF7LHrgfC8g4VlW9Fw6bwZTFdyocN",
+   "original_time": "2026-11-28T20:31Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (F4: perguntas sobre imagem e PDFs)",
+   "confidence": "alta",
+   "description": "Pergunta sobre anexo (1/3)"
+  },
+  {
+   "action": "message.sent",
+   "status": "success",
+   "subject": "Usuário removido #25ZdF7LH (conta demo “avaliador”)",
+   "entity_id": "25ZdF7LHrgfC8g4VlW9Fw6bwZTFdyocN",
+   "original_time": "2026-11-28T20:31Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (F4: perguntas sobre imagem e PDFs)",
+   "confidence": "alta",
+   "description": "Pergunta sobre anexo (2/3)"
+  },
+  {
+   "action": "message.sent",
+   "status": "success",
+   "subject": "Usuário removido #25ZdF7LH (conta demo “avaliador”)",
+   "entity_id": "25ZdF7LHrgfC8g4VlW9Fw6bwZTFdyocN",
+   "original_time": "2026-11-28T20:31Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (F4: perguntas sobre imagem e PDFs)",
+   "confidence": "alta",
+   "description": "Pergunta sobre anexo (3/3)"
+  },
+  {
+   "action": "share.created",
+   "status": "success",
+   "subject": "Usuário removido #25ZdF7LH (conta demo “avaliador”)",
+   "entity_id": "25ZdF7LHrgfC8g4VlW9Fw6bwZTFdyocN",
+   "original_time": "2026-11-28T20:40Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (F5)",
+   "confidence": "alta",
+   "description": "Link de compartilhamento criado"
+  },
+  {
+   "action": "share.viewed",
+   "status": "success",
+   "subject": "Usuário removido #25ZdF7LH (conta demo “avaliador”)",
+   "entity_id": "25ZdF7LHrgfC8g4VlW9Fw6bwZTFdyocN",
+   "original_time": "2026-11-28T20:40Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (F5: acesso anônimo ao link)",
+   "confidence": "alta",
+   "description": "Link visualizado por visitante"
+  },
+  {
+   "action": "message.sent",
+   "status": "success",
+   "subject": "Usuário removido #25ZdF7LH (conta demo “avaliador”)",
+   "entity_id": "25ZdF7LHrgfC8g4VlW9Fw6bwZTFdyocN",
+   "original_time": "2026-11-28T20:41Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (F5: mensagem após o snapshot)",
+   "confidence": "alta",
+   "description": "Mensagem para conferir que o link é um snapshot"
+  },
+  {
+   "action": "share.revoked",
+   "status": "success",
+   "subject": "Usuário removido #25ZdF7LH (conta demo “avaliador”)",
+   "entity_id": "25ZdF7LHrgfC8g4VlW9Fw6bwZTFdyocN",
+   "original_time": "2026-11-28T20:41Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (F5: revogação, depois 404)",
+   "confidence": "alta",
+   "description": "Link revogado"
+  },
+  {
+   "action": "settings.updated",
+   "status": "success",
+   "subject": "Usuário removido #25ZdF7LH (conta demo “avaliador”)",
+   "entity_id": "25ZdF7LHrgfC8g4VlW9Fw6bwZTFdyocN",
+   "original_time": "2026-11-28T20:50Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (F6: modo demo)",
+   "confidence": "alta",
+   "description": "Modo demo de compactação ligado (2500 tokens)",
+   "details": {
+    "changes": {
+     "demoContextLimit": {
+      "from": null,
+      "to": 2500
+     }
+    }
+   }
+  },
+  {
+   "action": "settings.updated",
+   "status": "success",
+   "subject": "Usuário removido #25ZdF7LH (conta demo “avaliador”)",
+   "entity_id": "25ZdF7LHrgfC8g4VlW9Fw6bwZTFdyocN",
+   "original_time": "2026-11-28T20:50Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (F6: modo demo desligado no fim)",
+   "confidence": "alta",
+   "description": "Modo demo de compactação desligado",
+   "details": {
+    "changes": {
+     "demoContextLimit": {
+      "from": 2500,
+      "to": null
+     }
+    }
+   }
+  },
+  {
+   "action": "conversation.created",
+   "status": "success",
+   "subject": "Usuário removido #25ZdF7LH (conta demo “avaliador”)",
+   "entity_id": "25ZdF7LHrgfC8g4VlW9Fw6bwZTFdyocN",
+   "original_time": "2026-11-28T20:55Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (F6: duas rodadas do teste de compactação + reprodução de erro)",
+   "confidence": "média",
+   "description": "Conversa do teste de compactação (1/3)"
+  },
+  {
+   "action": "conversation.created",
+   "status": "success",
+   "subject": "Usuário removido #25ZdF7LH (conta demo “avaliador”)",
+   "entity_id": "25ZdF7LHrgfC8g4VlW9Fw6bwZTFdyocN",
+   "original_time": "2026-11-28T20:55Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (F6: duas rodadas do teste de compactação + reprodução de erro)",
+   "confidence": "média",
+   "description": "Conversa do teste de compactação (2/3)"
+  },
+  {
+   "action": "conversation.created",
+   "status": "success",
+   "subject": "Usuário removido #25ZdF7LH (conta demo “avaliador”)",
+   "entity_id": "25ZdF7LHrgfC8g4VlW9Fw6bwZTFdyocN",
+   "original_time": "2026-11-28T20:55Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (F6: duas rodadas do teste de compactação + reprodução de erro)",
+   "confidence": "média",
+   "description": "Conversa do teste de compactação (3/3)"
+  },
+  {
+   "action": "settings.updated",
+   "status": "success",
+   "subject": "Usuário removido #25ZdF7LH (conta demo “avaliador”)",
+   "entity_id": "25ZdF7LHrgfC8g4VlW9Fw6bwZTFdyocN",
+   "original_time": "2026-11-28T20:56Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (F6: modo demo)",
+   "confidence": "alta",
+   "description": "Modo demo de compactação ligado (2000 tokens)",
+   "details": {
+    "changes": {
+     "demoContextLimit": {
+      "from": null,
+      "to": 2000
+     }
+    }
+   }
+  },
+  {
+   "action": "settings.updated",
+   "status": "success",
+   "subject": "Usuário removido #25ZdF7LH (conta demo “avaliador”)",
+   "entity_id": "25ZdF7LHrgfC8g4VlW9Fw6bwZTFdyocN",
+   "original_time": "2026-11-28T20:56Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (F6: modo demo desligado no fim)",
+   "confidence": "alta",
+   "description": "Modo demo de compactação desligado",
+   "details": {
+    "changes": {
+     "demoContextLimit": {
+      "from": 2000,
+      "to": null
+     }
+    }
+   }
+  },
+  {
+   "action": "conversation.compacted",
+   "status": "success",
+   "subject": "Usuário removido #25ZdF7LH (conta demo “avaliador”)",
+   "entity_id": "25ZdF7LHrgfC8g4VlW9Fw6bwZTFdyocN",
+   "original_time": "2026-11-28T20:58Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (F6: compactação em produção, 2 ocorrências)",
+   "confidence": "alta",
+   "description": "Histórico compactado (1/2)",
+   "details": {
+    "demo": true
+   }
+  },
+  {
+   "action": "conversation.compacted",
+   "status": "success",
+   "subject": "Usuário removido #25ZdF7LH (conta demo “avaliador”)",
+   "entity_id": "25ZdF7LHrgfC8g4VlW9Fw6bwZTFdyocN",
+   "original_time": "2026-11-28T20:58Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (F6: compactação em produção, 2 ocorrências)",
+   "confidence": "alta",
+   "description": "Histórico compactado (2/2)",
+   "details": {
+    "demo": true
+   }
+  },
+  {
+   "action": "conversation.created",
+   "status": "success",
+   "subject": "Usuário removido #25ZdF7LH (conta demo “avaliador”)",
+   "entity_id": "25ZdF7LHrgfC8g4VlW9Fw6bwZTFdyocN",
+   "original_time": "2026-11-28T21:05Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (F7: fio de auditoria)",
+   "confidence": "alta",
+   "description": "Conversa da verificação da F7"
+  },
+  {
+   "action": "message.sent",
+   "status": "success",
+   "subject": "Usuário removido #25ZdF7LH (conta demo “avaliador”)",
+   "entity_id": "25ZdF7LHrgfC8g4VlW9Fw6bwZTFdyocN",
+   "original_time": "2026-11-28T21:05Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (F7: “Diga oi”, request_id seguido na Auditoria)",
+   "confidence": "alta",
+   "description": "Mensagem da verificação do fio de auditoria"
+  },
+  {
+   "action": "auth.login",
+   "status": "success",
+   "subject": "Usuário removido (conta demo “admin”, depois admin-legacy; id não registrado)",
+   "entity_id": null,
+   "original_time": "2026-11-28T21:06Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (F7: login do admin, HTTP 200)",
+   "confidence": "alta",
+   "description": "Login da conta admin demo"
+  },
+  {
+   "action": "conversation.created",
+   "status": "success",
+   "subject": "Usuário removido #25ZdF7LH (conta demo “avaliador”)",
+   "entity_id": "25ZdF7LHrgfC8g4VlW9Fw6bwZTFdyocN",
+   "original_time": "2026-11-28T22:35Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (validação da F3 em produção)",
+   "confidence": "alta",
+   "description": "Conversa da validação da F3 (1/2)"
+  },
+  {
+   "action": "conversation.created",
+   "status": "success",
+   "subject": "Usuário removido #25ZdF7LH (conta demo “avaliador”)",
+   "entity_id": "25ZdF7LHrgfC8g4VlW9Fw6bwZTFdyocN",
+   "original_time": "2026-11-28T22:35Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (validação da F3 em produção)",
+   "confidence": "alta",
+   "description": "Conversa da validação da F3 (2/2)"
+  },
+  {
+   "action": "message.sent",
+   "status": "success",
+   "subject": "Usuário removido #25ZdF7LH (conta demo “avaliador”)",
+   "entity_id": "25ZdF7LHrgfC8g4VlW9Fw6bwZTFdyocN",
+   "original_time": "2026-11-28T22:35Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (F3: “Qual a cotação do dólar hoje?”)",
+   "confidence": "alta",
+   "description": "Pergunta de busca na web"
+  },
+  {
+   "action": "tool.called",
+   "status": "success",
+   "subject": "Usuário removido #25ZdF7LH (conta demo “avaliador”)",
+   "entity_id": "25ZdF7LHrgfC8g4VlW9Fw6bwZTFdyocN",
+   "original_time": "2026-11-28T22:35Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (F3: web_search ok em 1080 ms)",
+   "confidence": "alta",
+   "description": "Busca na web",
+   "details": {
+    "tool": "web_search",
+    "durationMs": 1080
+   }
+  },
+  {
+   "action": "tool.called",
+   "status": "success",
+   "subject": "Usuário removido #25ZdF7LH (conta demo “avaliador”)",
+   "entity_id": "25ZdF7LHrgfC8g4VlW9Fw6bwZTFdyocN",
+   "original_time": "2026-11-28T22:35Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (F3: web_search ok em 1129 ms)",
+   "confidence": "alta",
+   "description": "Busca na web",
+   "details": {
+    "tool": "web_search",
+    "durationMs": 1129
+   }
+  },
+  {
+   "action": "message.sent",
+   "status": "success",
+   "subject": "Usuário removido #25ZdF7LH (conta demo “avaliador”)",
+   "entity_id": "25ZdF7LHrgfC8g4VlW9Fw6bwZTFdyocN",
+   "original_time": "2026-11-28T22:36Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (F3: “Resuma … https://react.dev”)",
+   "confidence": "alta",
+   "description": "Pedido de resumo de site em JavaScript"
+  },
+  {
+   "action": "tool.called",
+   "status": "success",
+   "subject": "Usuário removido #25ZdF7LH (conta demo “avaliador”)",
+   "entity_id": "25ZdF7LHrgfC8g4VlW9Fw6bwZTFdyocN",
+   "original_time": "2026-11-28T22:36Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (F3: web_fetch ok em 156 ms)",
+   "confidence": "alta",
+   "description": "Leitura de página",
+   "details": {
+    "tool": "web_fetch",
+    "durationMs": 156
+   }
+  },
+  {
+   "action": "admin.user_disabled",
+   "status": "success",
+   "subject": "Usuário removido (conta demo “admin”, depois admin-legacy; id não registrado)",
+   "entity_id": null,
+   "original_time": "2026-11-28T22:45Z",
+   "source": "git 3815d56 drizzle/0004_activate_existing_and_catalog.sql + log “[boot] migrations aplicadas”",
+   "confidence": "alta",
+   "description": "Conta demo desativada pela migration 0004 (sessões encerradas)",
+   "details": {
+    "reason": "contas demo desativadas na migration 0004"
+   }
+  },
+  {
+   "action": "admin.user_disabled",
+   "status": "success",
+   "subject": "Usuário removido #25ZdF7LH (conta demo “avaliador”)",
+   "entity_id": "25ZdF7LHrgfC8g4VlW9Fw6bwZTFdyocN",
+   "original_time": "2026-11-28T22:45Z",
+   "source": "git 3815d56 drizzle/0004_activate_existing_and_catalog.sql + log “[boot] migrations aplicadas”",
+   "confidence": "alta",
+   "description": "Conta demo desativada pela migration 0004 (sessões encerradas)",
+   "details": {
+    "reason": "contas demo desativadas na migration 0004"
+   }
+  },
+  {
+   "action": "admin.user_disabled",
+   "status": "success",
+   "subject": "Usuário removido (conta demo “limite”; id não registrado)",
+   "entity_id": null,
+   "original_time": "2026-11-28T22:45Z",
+   "source": "git 3815d56 drizzle/0004_activate_existing_and_catalog.sql + log “[boot] migrations aplicadas”",
+   "confidence": "alta",
+   "description": "Conta demo desativada pela migration 0004 (sessões encerradas)",
+   "details": {
+    "reason": "contas demo desativadas na migration 0004"
+   }
+  },
+  {
+   "action": "auth.signup",
+   "status": "success",
+   "subject": "Usuário removido (conta de teste QA; prefixo de id vRz9KxVf inferido do screenshot)",
+   "entity_id": null,
+   "original_time": "2026-11-28T22:47Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (listagem: created_at 22:47Z, status pending)",
+   "confidence": "alta",
+   "description": "Conta de teste QA criada (pendente)"
+  },
+  {
+   "action": "auth.login",
+   "status": "success",
+   "subject": "Usuário removido #25ZdF7LH (conta demo “avaliador”)",
+   "entity_id": "25ZdF7LHrgfC8g4VlW9Fw6bwZTFdyocN",
+   "original_time": "2026-11-28T22:47Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (login 200 seguido de 403 account_disabled)",
+   "confidence": "alta",
+   "description": "Login de conta desativada (API respondeu 403)"
+  },
+  {
+   "action": "invite.redeemed",
+   "status": "success",
+   "subject": "Usuário removido (conta de teste QA; prefixo de id vRz9KxVf inferido do screenshot)",
+   "entity_id": null,
+   "original_time": "2026-11-28T22:48Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (resposta {creditsGranted:40000, balanceAfter:40000})",
+   "confidence": "alta",
+   "description": "Convite TESS-PRISM resgatado",
+   "details": {
+    "code": "TESS-PRISM",
+    "creditsGranted": 40000,
+    "balanceAfter": 40000
+   }
+  },
+  {
+   "action": "settings.updated",
+   "status": "success",
+   "subject": "Usuário removido (conta de teste QA; prefixo de id vRz9KxVf inferido do screenshot)",
+   "entity_id": null,
+   "original_time": "2026-11-28T22:58Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (promoção temporária para verificar o painel admin)",
+   "confidence": "alta",
+   "description": "Papel alterado para admin temporariamente",
+   "details": {
+    "changes": {
+     "role": {
+      "from": "user",
+      "to": "admin"
+     }
+    }
+   }
+  },
+  {
+   "action": "admin.password_reset_sent",
+   "status": "failure",
+   "subject": "Usuário removido (conta de teste QA; prefixo de id vRz9KxVf inferido do screenshot)",
+   "entity_id": null,
+   "original_time": "2026-11-28T22:59Z",
+   "source": "railway logs, deploy 3f82146: ERROR [Better Auth] 535 BadCredentials às 2026-11-28T22:59:23Z + notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11)",
+   "confidence": "alta",
+   "description": "Redefinição de senha disparada (falhou no SMTP)"
+  },
+  {
+   "action": "settings.updated",
+   "status": "success",
+   "subject": "Usuário removido (conta de teste QA; prefixo de id vRz9KxVf inferido do screenshot)",
+   "entity_id": null,
+   "original_time": "2026-11-28T22:59Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (promoção revertida)",
+   "confidence": "alta",
+   "description": "Papel devolvido para user",
+   "details": {
+    "changes": {
+     "role": {
+      "from": "admin",
+      "to": "user"
+     }
+    }
+   }
+  },
+  {
+   "action": "byok.key_added",
+   "status": "success",
+   "subject": "Usuário removido (conta de teste QA; prefixo de id vRz9KxVf inferido do screenshot)",
+   "entity_id": null,
+   "original_time": "2026-11-28T23:00Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (resposta {ok:true,last4:6QAA})",
+   "confidence": "alta",
+   "description": "Chave própria da Anthropic cadastrada",
+   "details": {
+    "provider": "anthropic",
+    "last4": "6QAA"
+   }
+  },
+  {
+   "action": "llm.called",
+   "status": "success",
+   "subject": "Usuário removido (conta de teste QA; prefixo de id vRz9KxVf inferido do screenshot)",
+   "entity_id": null,
+   "original_time": "2026-11-28T23:00Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (BYOK: Opus respondeu; saldo inalterado)",
+   "confidence": "média",
+   "description": "Chamada ao Claude Opus 5.5 com chave própria (tokens não registrados)",
+   "details": {
+    "modelId": "claude-opus-5-5",
+    "byok": true
+   }
+  },
+  {
+   "action": "byok.key_removed",
+   "status": "success",
+   "subject": "Usuário removido (conta de teste QA; prefixo de id vRz9KxVf inferido do screenshot)",
+   "entity_id": null,
+   "original_time": "2026-11-28T23:00Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (HTTP 204)",
+   "confidence": "alta",
+   "description": "Chave própria removida",
+   "details": {
+    "provider": "anthropic"
+   }
+  },
+  {
+   "action": "mcp.server_added",
+   "status": "success",
+   "subject": "Usuário removido (conta de teste QA; prefixo de id vRz9KxVf inferido do screenshot)",
+   "entity_id": null,
+   "original_time": "2026-11-28T23:01Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11)",
+   "confidence": "alta",
+   "description": "Servidor MCP DeepWiki adicionado",
+   "details": {
+    "name": "DeepWiki",
+    "host": "mcp.deepwiki.com"
+   }
+  },
+  {
+   "action": "mcp.connected",
+   "status": "success",
+   "subject": "Usuário removido (conta de teste QA; prefixo de id vRz9KxVf inferido do screenshot)",
+   "entity_id": null,
+   "original_time": "2026-11-28T23:01Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (3 tools listadas)",
+   "confidence": "alta",
+   "description": "Servidor MCP conectado",
+   "details": {
+    "tools": 3
+   }
+  },
+  {
+   "action": "mcp.tool_approval",
+   "status": "success",
+   "subject": "Usuário removido (conta de teste QA; prefixo de id vRz9KxVf inferido do screenshot)",
+   "entity_id": null,
+   "original_time": "2026-11-28T23:02Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (PATCH allowWrite true)",
+   "confidence": "alta",
+   "description": "Escrita MCP permitida no DeepWiki",
+   "details": {
+    "changes": {
+     "allowWrite": {
+      "from": false,
+      "to": true
+     }
+    }
+   }
+  },
+  {
+   "action": "tool.called",
+   "status": "success",
+   "subject": "Usuário removido (conta de teste QA; prefixo de id vRz9KxVf inferido do screenshot)",
+   "entity_id": null,
+   "original_time": "2026-11-28T23:02Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (stream com toolName mcp__deepwiki__ask_wiki_question)",
+   "confidence": "alta",
+   "description": "Tool MCP usada no chat",
+   "details": {
+    "tool": "mcp__deepwiki__ask_wiki_question"
+   }
+  },
+  {
+   "action": "voice.transcribed",
+   "status": "success",
+   "subject": "Usuário removido (conta de teste QA; prefixo de id vRz9KxVf inferido do screenshot)",
+   "entity_id": null,
+   "original_time": "2026-11-28T23:03Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (texto “Olá, este é um teste do ditado por voz do Prisma.”)",
+   "confidence": "alta",
+   "description": "Áudio de ~4 s transcrito",
+   "details": {
+    "durationMs": 4000
+   }
+  },
+  {
+   "action": "credit.debited",
+   "status": "success",
+   "subject": "Usuário removido (conta de teste QA; prefixo de id vRz9KxVf inferido do screenshot)",
+   "entity_id": null,
+   "original_time": "2026-11-28T23:04:57Z",
+   "source": "screenshot da tela de Auditoria enviado pelo dono (28/11, ~20:42 BRT)",
+   "confidence": "alta",
+   "description": "Débito registrado na tela antes da exclusão",
+   "details": {
+    "credits": 1,
+    "balanceAfter": 39983
+   }
+  },
+  {
+   "action": "admin.pot_granted",
+   "status": "success",
+   "subject": "Usuário removido #25ZdF7LH (conta demo “avaliador”)",
+   "entity_id": "25ZdF7LHrgfC8g4VlW9Fw6bwZTFdyocN",
+   "original_time": "2026-11-28T23:41:22Z",
+   "source": "screenshot da tela de Auditoria enviado pelo dono (28/11, ~20:42 BRT) (alvos “user 25ZdF7LH” e “user vRz9KxVf”) + listagem pré-exclusão (saldos 99.943)",
+   "confidence": "alta",
+   "description": "Dono liberou o orçamento inteiro para a conta (ação original do dono)",
+   "details": {
+    "original_actor": "dono da plataforma",
+    "balanceAfter": 99943
+   }
+  },
+  {
+   "action": "admin.pot_granted",
+   "status": "success",
+   "subject": "Usuário removido (conta de teste QA; prefixo de id vRz9KxVf inferido do screenshot)",
+   "entity_id": null,
+   "original_time": "2026-11-28T23:41:30Z",
+   "source": "screenshot da tela de Auditoria enviado pelo dono (28/11, ~20:42 BRT) (alvos “user 25ZdF7LH” e “user vRz9KxVf”) + listagem pré-exclusão (saldos 99.943)",
+   "confidence": "alta",
+   "description": "Dono liberou o orçamento inteiro para a conta (ação original do dono)",
+   "details": {
+    "original_actor": "dono da plataforma",
+    "balanceAfter": 99943
+   }
+  },
+  {
+   "action": "admin.pot_granted",
+   "status": "success",
+   "subject": "Usuário removido (conta de teste QA; prefixo de id vRz9KxVf inferido do screenshot)",
+   "entity_id": null,
+   "original_time": "2026-11-28T23:41:38Z",
+   "source": "screenshot da tela de Auditoria enviado pelo dono (28/11, ~20:42 BRT) (alvos “user 25ZdF7LH” e “user vRz9KxVf”) + listagem pré-exclusão (saldos 99.943)",
+   "confidence": "alta",
+   "description": "Dono liberou o orçamento inteiro para a conta (ação original do dono)",
+   "details": {
+    "original_actor": "dono da plataforma",
+    "balanceAfter": 99943
+   }
+  },
+  {
+   "action": "auth.signup",
+   "status": "success",
+   "subject": "Usuário removido (conta admin compartilhada de avaliação; id não registrado)",
+   "entity_id": null,
+   "original_time": "2026-11-29T00:20Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (cadastro HTTP 200)",
+   "confidence": "alta",
+   "description": "Conta admin compartilhada criada (pendente)"
+  },
+  {
+   "action": "admin.user_activated",
+   "status": "success",
+   "subject": "Usuário removido (conta admin compartilhada de avaliação; id não registrado)",
+   "entity_id": null,
+   "original_time": "2026-11-29T00:20Z",
+   "source": "notas do agente: saídas registradas dos testes em produção (sessão Claude Code de 28/11) (script: admin ativo com US$ 1,00)",
+   "confidence": "alta",
+   "description": "Conta promovida a admin com crédito inicial de 10.000",
+   "details": {
+    "role": "admin",
+    "initialCredits": 10000
+   }
+  }
+ ]
+}

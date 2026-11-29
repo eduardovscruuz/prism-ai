@@ -608,3 +608,9 @@ Usuários (foto, nome, e-mail, status, saldo e gasto em US$, criado em, último 
 - **Visual:** Administração como painel único (indicadores + Usuários, Convites, Orçamento, Catálogo), logos dos provedores, nomes em português e tabelas mais legíveis.
 - **RAG do histórico:** `message_chunks` (embedding 768 + tsvector PT) e tool `buscar_no_historico` (pgvector + full-text, RRF). Indexação ao salvar cada mensagem; busca isolada por conversa.
 - **Correção de concorrência:** registro de uso trava o usuário antes de inserir (sem deadlock entre título e resposta).
+
+### 18.8 Integridade após o incidente de 28/11
+- Excluir usuário = anonimizar (`POST /api/admin/users/:id/anonymize`, `user.anonymized`): o usuário nunca é apagado.
+- `llm_calls`: FK sem cascade + trigger contra DELETE/TRUNCATE (UPDATE só dos vínculos); `audit_events`/`credit_ledger` já eram append-only.
+- Event triggers bloqueiam `DISABLE/DROP TRIGGER` e DROP das tabelas protegidas. Teste: `tests/integrity.test.ts`.
+- Reconstrução: `docs/incidents/2026-11-28-reconstrucao.json` + `scripts/reconstruct-incident-2026-11-28.mjs` (só INSERT); Auditoria com selo "reconstruído" e filtro.

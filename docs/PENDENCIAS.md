@@ -108,3 +108,12 @@ Checklist no dia:
    parâmetros vêm do histórico salvo no servidor (não dá para forjar). A resposta continua a MESMA mensagem do assistente (atualizada no lugar).
    Auditado como `tool.approved` / `tool.denied` com quem respondeu. "Sempre permitir" no servidor = switch antigo (sem pedir).
    Pedido sem resposta vira "negado" se o usuário mandar outra mensagem. Testado local: Permitir (DeepWiki respondeu) e Negar.
+4. ✅ Go-live em dry-run contra produção (29/11 ~04h50): descartaria 182 eventos de auditoria, 22 mensagens, 2 usuários, 2 códigos antigos etc.;
+   recriaria o banco `railway` (mesmo nome) com migrations, pgvector, travas e seed (7 modelos, 6 tools, nenhuma conta, nenhum código). Nada foi alterado.
+
+### Complementos do Eduardo (lote 2)
+6. ✅ E-mail redesenhado: cabeçalho preto com a logo e "PRISM AI", faixa do espectro, card branco, botão, link alternativo e rodapé.
+   Remetente com nome "Prism AI" por padrão (`SMTP_FROM` opcional, `SMTP_REPLY_TO` opcional).
+   ⏳ Endereço e foto do remetente: o Gmail SMTP só envia como a conta autenticada, e a foto é a da conta Google que envia.
+   Para não aparecer o seu e-mail/foto: criar uma conta Gmail do app (ex.: "Prism AI", com a logo como foto), gerar senha de app e trocar
+   `SMTP_USER`/`SMTP_PASS` no Railway (e `SMTP_FROM` se estiver definido). Endereço inventado (ex.: @prism.ai.com) seria rejeitado/spam (SPF/DMARC).

@@ -55,6 +55,14 @@ Legenda: ✅ corrigido (commit) · ⏳ pendente · ➖ não será feito (motivo)
 24. ✅ Tools novas: `calculadora` (parser próprio, sem eval; testes em `tests/calc.test.ts`) e `data_hora` (fuso IANA, padrão Brasília).
     A seção Tools lista também as tools vindas de MCP (leitura/escrita e se estão liberadas).
 
+### Retorno do lote 1 (29/11)
+- ✅ Logo: usar a **imagem oficial** (`prismai-logo.jpeg`, fundo preto) dentro de um quadrado com cantos arredondados — não vetorizar.
+  `PrismLogo` (`next/image`) no login, na sidebar e no chat vazio; favicon.ico, icon.png, ícones 32/192/512 (cantos arredondados),
+  apple-icon (quadrado cheio) e maskable (imagem a 80% sobre preto) gerados da mesma imagem. O SVG vetorizado foi removido.
+- ✅ Fundo do login refeito: fachos de luz orgânicos e "líquidos" em WebGL (um fragment shader, sem biblioteca, meia resolução):
+  ruído fbm com distorção de domínio, luz branca perto da fonte que se abre em espectro, mouse com mola amortecida, pausa com aba
+  oculta, quadro parado com `prefers-reduced-motion`. Corrigido o contexto WebGL perdido no StrictMode (sem `loseContext` na limpeza).
+
 ### Observações do lote 1 (não pedidas, ficam pendentes)
 - ⏳ As tools do DeepWiki não vêm com `readOnlyHint`, então ficam bloqueadas até ligar "Escrita". Hoje o texto do conector explica; dá para
   tratar servidores conhecidos como somente leitura numa próxima rodada.

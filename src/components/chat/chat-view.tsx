@@ -1,6 +1,6 @@
 "use client";
 
-import { PrismMark } from "@/components/brand/prism-logo";
+import { PrismLogo } from "@/components/brand/prism-logo";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import { ArrowUp, Paperclip, Square } from "lucide-react";
@@ -239,7 +239,7 @@ export function ChatView({ conversationId, title, initialMessages, initialModelI
       <div className="min-h-0 flex-1 overflow-y-auto">
         {empty ? (
           <div className="mx-auto flex h-full max-w-2xl flex-col items-center justify-center gap-6 px-4 text-center">
-            <PrismMark className="size-16" animated />
+            <PrismLogo className="size-16 rounded-2xl" priority />
             <div>
               <h2 className="text-2xl font-semibold">Como posso ajudar?</h2>
               <p className="mt-1 text-sm text-muted-foreground">

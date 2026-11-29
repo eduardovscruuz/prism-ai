@@ -139,3 +139,8 @@ Checklist no dia:
 - ✅ "Como funcionam os créditos e o limite" (expansível) veio para cá.
 - ✅ Gráfico por dia refeito: últimos 14 dias (inclusive os zerados), barras com altura certa, eixo de datas, máximo no canto — antes o contêiner
   não tinha altura definida e as barras sumiam. Abas **Por dia · Por modelo · Por conversa**; **Extrato** continua seção própria.
+
+### Configurações
+- ✅ Cabeçalhos de seção no padrão da Administração (ícone + título + subtítulo).
+- ✅ Barra fixa só com as abas; a busca foi para o corpo, antes de tudo.
+- ✅ Modo demo de compactação com texto claro: simula uma janela pequena (ex.: 3.000 tokens) só para demonstrar; no uso normal o Haiku compacta perto de 80 mil.

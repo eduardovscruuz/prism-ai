@@ -130,8 +130,28 @@ export function SettingsView({ initialTab }: { initialTab: string }) {
       </header>
       <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto">
         <div className="sticky top-0 z-10 border-b bg-background/85 backdrop-blur-md">
-          <div className="mx-auto flex max-w-3xl flex-col gap-2 px-4 py-3">
-            <div className="relative">
+          <div className="mx-auto max-w-3xl px-4 py-2.5">
+            <nav aria-label="Seções" className="-mx-1 flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {SECTIONS.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => goTo(s.id, false)}
+                  aria-current={active === s.id ? "true" : undefined}
+                  className={cn(
+                    "shrink-0 cursor-pointer rounded-full px-3 py-1 text-[13px] whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+                    active === s.id ? "bg-secondary font-medium text-foreground" : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {s.title}
+                </button>
+              ))}
+            </nav>
+          </div>
+        </div>
+
+        <div className="mx-auto max-w-3xl space-y-12 px-4 pt-6 pb-24">
+          <div className="relative">
               <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 type="search"
@@ -171,26 +191,6 @@ export function SettingsView({ initialTab }: { initialTab: string }) {
                 </div>
               )}
             </div>
-            <nav aria-label="Seções" className="-mx-1 flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              {SECTIONS.map((s) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => goTo(s.id, false)}
-                  aria-current={active === s.id ? "true" : undefined}
-                  className={cn(
-                    "shrink-0 cursor-pointer rounded-full px-3 py-1 text-[13px] whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-ring",
-                    active === s.id ? "bg-secondary font-medium text-foreground" : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  {s.title}
-                </button>
-              ))}
-            </nav>
-          </div>
-        </div>
-
-        <div className="mx-auto max-w-3xl space-y-12 px-4 pt-8 pb-24">
           <Section id="geral" title="Geral" description="Conta e preferências das conversas.">
             <div className="divide-y rounded-xl border">
               <EmailStatus />
@@ -246,12 +246,18 @@ export function SettingsView({ initialTab }: { initialTab: string }) {
   );
 }
 
-function Section({ id, title, description, children }: { id: string; title: string; description: React.ReactNode; children: React.ReactNode }) {
+function Section({ id, title, description, children }: { id: SectionId; title: string; description: React.ReactNode; children: React.ReactNode }) {
+  const Icon = SECTIONS.find((s) => s.id === id)?.Icon ?? Wrench;
   return (
-    <section id={id} aria-labelledby={`${id}-title`} className="settings-section scroll-mt-32 space-y-4 rounded-2xl">
-      <div>
-        <h2 id={`${id}-title`} className="text-lg font-semibold tracking-tight">{title}</h2>
-        <p className="mt-1 text-[13px] text-muted-foreground">{description}</p>
+    <section id={id} aria-labelledby={`${id}-title`} className="settings-section scroll-mt-20 space-y-4 rounded-2xl">
+      <div className="flex items-start gap-3">
+        <span className="grid size-9 shrink-0 place-items-center rounded-lg border bg-card">
+          <Icon className="size-[18px] text-muted-foreground" />
+        </span>
+        <div>
+          <h2 id={`${id}-title`} className="text-lg font-semibold tracking-tight">{title}</h2>
+          <p className="text-[13px] text-muted-foreground">{description}</p>
+        </div>
       </div>
       {children}
     </section>
@@ -332,7 +338,9 @@ function DemoMode({ data, onSave }: { data?: SettingsData; onSave: (p: { demoCon
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium">Modo demo de compactação</p>
           <p className="text-[13px] text-muted-foreground">
-            Reduz a janela de contexto para ver a compactação automática em poucas mensagens. Ela dispara ao passar de 75% da janela.
+            Só para demonstração: finge que o modelo tem uma janela pequena (ex.: 3.000 tokens) para a compactação automática acontecer em poucas
+            mensagens, em vez de esperar dezenas de milhares de tokens (no uso normal, o Claude Haiku compacta perto de 80 mil). Ela dispara ao passar
+            de 75% da janela escolhida. Deixe desligado no dia a dia.
           </p>
         </div>
         <Switch

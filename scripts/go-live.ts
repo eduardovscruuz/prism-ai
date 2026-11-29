@@ -11,8 +11,8 @@
  *      Nenhuma proteção é desligada: o banco some inteiro, e as travas append-only e os event
  *      triggers nascem de novo com as migrations.
  *   3. Migrations versionadas (inclui CREATE EXTENSION vector e as travas).
- *   4. Seed idempotente: catálogo de modelos, tools e convites TESS-PRISM / DEMO-LIMITE.
- *      Nenhuma conta é criada: o primeiro registro será o dono entrando (OWNER_EMAILS).
+ *   4. Seed idempotente: catálogo de modelos e tools. Nenhuma conta e NENHUM código de convite:
+ *      o primeiro registro será o dono entrando (OWNER_EMAILS), e ele cria os códigos no painel admin.
  *   5. Verificações; sai com código 1 se alguma falhar.
  */
 import postgres from "postgres";
@@ -31,7 +31,6 @@ const EXPECTED_TRIGGERS = [
   "llm_calls_no_truncate",
 ];
 const EXPECTED_EVENT_TRIGGERS = ["tinygpt_guard_ddl", "tinygpt_guard_drop"];
-const EXPECTED_INVITES = ["DEMO-LIMITE", "TESS-PRISM"];
 
 const rawUrl = process.env.DATABASE_URL;
 if (!rawUrl) {
@@ -66,15 +65,13 @@ async function snapshot(sql: postgres.Sql) {
 async function verify(sql: postgres.Sql): Promise<string[]> {
   const fails: string[] = [];
   const rows = await snapshot(sql);
-  const catalog = new Set(["models", "tools", "invite_codes"]);
+  const catalog = new Set(["models", "tools"]);
   for (const [t, n] of Object.entries(rows)) {
     if (catalog.has(t)) continue;
     if (n !== 0) fails.push(`tabela ${t} deveria estar vazia (tem ${n})`);
   }
   if (!rows.models) fails.push("catálogo de modelos vazio");
   if (!rows.tools) fails.push("catálogo de tools vazio");
-  const invites = (await sql<{ code: string }[]>`select code from invite_codes order by code`).map((r) => r.code);
-  if (invites.join() !== EXPECTED_INVITES.join()) fails.push(`convites: ${invites.join(", ") || "nenhum"}`);
 
   const trg = await sql<{ name: string; enabled: string }[]>`
     select tgname as name, tgenabled as enabled from pg_trigger
@@ -99,7 +96,7 @@ async function verify(sql: postgres.Sql): Promise<string[]> {
 
   log("Verificação:");
   log(`  linhas por tabela: ${Object.entries(rows).filter(([, n]) => n).map(([t, n]) => `${t}=${n}`).join(", ")}`);
-  log(`  convites: ${invites.join(", ")}`);
+  log(`  códigos de convite: ${rows.invite_codes ?? 0} (o dono cria no painel admin)`);
   log(`  triggers ativos: ${trg.filter((t) => t.enabled === "O").length}/${EXPECTED_TRIGGERS.length}`);
   log(`  event triggers: ${evt.map((e) => `${e.name}(${e.enabled})`).join(", ") || "nenhum"}${rolsuper ? "" : " (papel sem superusuário)"}`);
   log(`  pgvector: ${ext?.v ?? "ausente"}`);
@@ -131,7 +128,7 @@ async function main() {
   log(`  2. DROP DATABASE "${dbName}" WITH (FORCE)  — derruba as conexões abertas do app`);
   log(`  3. CREATE DATABASE "${dbName}"             — mesmo nome, DATABASE_URL não muda`);
   log("  4. migrations ./drizzle (pgvector, tabelas, travas append-only, event triggers)");
-  log("  5. seed: modelos, tools, convites TESS-PRISM e DEMO-LIMITE (nenhuma conta)");
+  log("  5. seed: modelos e tools (nenhuma conta, nenhum código de convite)");
   log("  6. verificar: tabelas vazias, seed aplicado, triggers ativos, pgvector");
   log();
 

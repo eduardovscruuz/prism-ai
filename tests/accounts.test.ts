@@ -12,7 +12,7 @@ async function invite(code: string, extra: Partial<typeof inviteCodes.$inferInse
 
 describe("ativação por código de convite", () => {
   beforeAll(async () => {
-    await invite("TESS-PRISM");
+    await invite("CONVITE-TESTE");
     await invite("LIMITADO", { maxUses: 1, creditsGrant: 100 });
     await invite("VENCIDO", { expiresAt: new Date(Date.now() - 1000) });
     await invite("DESLIGADO", { active: false });
@@ -20,7 +20,7 @@ describe("ativação por código de convite", () => {
 
   it("ativa a conta, concede créditos via ledger e incrementa os usos (sem diferenciar maiúsculas)", async () => {
     const u = await createUser();
-    const r = await redeemInvite(ctx(), u.id, "  tess-prism ");
+    const r = await redeemInvite(ctx(), u.id, "  convite-teste ");
     expect(r.creditsGranted).toBe(40_000);
     const [after] = await db.select().from(user).where(eq(user.id, u.id));
     expect(after.status).toBe("active");
@@ -28,14 +28,14 @@ describe("ativação por código de convite", () => {
     const ledger = await db.select().from(creditLedger).where(eq(creditLedger.userId, u.id));
     expect(ledger).toHaveLength(1);
     expect(ledger[0].reason).toBe("invite_grant");
-    const [code] = await db.select().from(inviteCodes).where(eq(inviteCodes.code, "TESS-PRISM"));
+    const [code] = await db.select().from(inviteCodes).where(eq(inviteCodes.code, "CONVITE-TESTE"));
     expect(code.uses).toBe(1);
   });
 
   it("o mesmo usuário não usa o mesmo código duas vezes", async () => {
     const u = await createUser();
-    await redeemInvite(ctx(), u.id, "TESS-PRISM");
-    await expect(redeemInvite(ctx(), u.id, "TESS-PRISM")).rejects.toThrow("já usou");
+    await redeemInvite(ctx(), u.id, "CONVITE-TESTE");
+    await expect(redeemInvite(ctx(), u.id, "CONVITE-TESTE")).rejects.toThrow("já usou");
   });
 
   it("recusa código inexistente, esgotado, vencido ou desativado — e audita invite.invalid", async () => {

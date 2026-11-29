@@ -81,8 +81,8 @@ railway ssh -s web -- sh -c "cd /app && node --conditions=react-server --import 
 ```
 
 O que o script faz: `DROP DATABASE … WITH (FORCE)` + `CREATE DATABASE` com o mesmo nome (a `DATABASE_URL` não muda),
-migrations (pgvector, travas append-only, event triggers), seed (modelos, tools, convites TESS-PRISM e DEMO-LIMITE) e
-verificação (tabelas vazias, seed, 6 triggers + 2 event triggers ativos, pgvector). Nenhum trigger é desligado. Nenhuma conta é criada.
+migrations (pgvector, travas append-only, event triggers), seed (modelos e tools; nenhum código de convite) e
+verificação (tabelas vazias inclusive `invite_codes`, seed, 6 triggers + 2 event triggers ativos, pgvector). Nenhum trigger é desligado. Nenhuma conta é criada.
 Ensaiado em 29/11 num clone local do banco de dev: tudo OK, e o catálogo gerado é idêntico ao de produção.
 
 Checklist no dia:
@@ -93,3 +93,10 @@ Checklist no dia:
 3. ⏳ Uso (admin): nota "o gasto da plataforma conta a partir do lançamento; o painel do provedor inclui o desenvolvimento."
 4. ⏳ Deploy do commit; rodar o dry-run e depois o `--confirm`; reiniciar o serviço web (o boot reaplica migrations/seed sem efeito).
 5. ⏳ Verificar em produção (`--verify` + login page no ar) e avisar o Eduardo para criar a conta de dono com o Google.
+6. ⏳ O dono cria os códigos de convite no painel admin (ex.: um para avaliadores com US$ 4 e um "limite" com US$ 0,01) e os envia só no e-mail de entrega.
+
+## Lote 2 (29/11)
+
+1. ✅ Códigos de convite fora do repositório público: seed não cria nenhum; README sem códigos ("use o código enviado junto com o link de
+   entrega"); testes usam `CONVITE-TESTE`; go-live verifica `invite_codes` vazio; DECISIONS registra que os antigos morrem com a recriação do banco.
+   (O JSON do incidente em `docs/incidents/` ainda cita o código, como evidência; ele é removido no go-live junto com o script de reconstrução.)

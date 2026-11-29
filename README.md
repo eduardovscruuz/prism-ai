@@ -9,10 +9,9 @@ contexto, créditos com contabilização e auditoria completa — construído pa
 
 ## Como entrar
 
-1. Acesse o app e clique em **Cadastre-se** (e-mail e senha; ou "Continuar com Google", quando configurado).
-2. Informe o **código de convite** no cadastro — ou depois, na tela "Conta criada!".
-   - **`TESS-PRISM`** → 40.000 créditos (US$ 4).
-   - **`DEMO-LIMITE`** → 100 créditos (US$ 0,01) — para ver o bloqueio por créditos em 2–3 mensagens do Claude Haiku.
+1. Acesse o app e clique em **Cadastre-se** (e-mail e senha, "Continuar com Google" ou "Continuar com Microsoft").
+2. Para criar conta, use o **código de convite enviado junto com o link de entrega** — no cadastro ou depois, na tela "Conta criada!".
+   Os códigos não ficam neste repositório (ele é público): são criados no painel admin e enviados só por e-mail.
 3. Sem código, a conta fica pendente até um administrador ativar.
 4. **Quer testar o painel admin?** Crie sua conta e peça: o dono promove a sua conta a admin (Admin → Usuários → "Tornar admin"). Não existe conta admin compartilhada — assim a auditoria mostra exatamente quem fez cada ação.
 

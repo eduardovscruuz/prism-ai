@@ -561,7 +561,7 @@ Estimativas em horas de trabalho com o agente. Toda fase termina com commit + de
 ### 18.1 Contas e ativação
 - `user.status`: `pending` | `active` | `disabled`. Cadastro nasce `pending`, sem créditos. O dono (`OWNER_EMAILS`, fallback `ADMIN_EMAILS`) nasce `admin`/`active` e é promovido a cada login. O dono é protegido (não pode ser rebaixado, desativado nem ter saldo alterado por outro admin) e só ele torna/remove admins (`admin.role_changed`, com antes/depois).
 - Pending/disabled veem só a tela "Conta criada! … insira seu código de convite ou aguarde a ativação"; a API devolve 403 (exceto `/api/me` e `/api/invites/redeem`).
-- `invite_codes` (code único sem diferenciar maiúsculas, credits_grant, max_uses, uses, active, expires_at, created_by) + `invite_redemptions`. Resgate numa transação: ativa, concede créditos (`invite_grant` no ledger), incrementa usos; audita `invite.redeemed`/`invite.invalid`; 5/min. Seed: `TESS-PRISM` (40.000) e `DEMO-LIMITE` (100).
+- `invite_codes` (code único sem diferenciar maiúsculas, credits_grant, max_uses, uses, active, expires_at, created_by) + `invite_redemptions`. Resgate numa transação: ativa, concede créditos (`invite_grant` no ledger), incrementa usos; audita `invite.redeemed`/`invite.invalid`; 5/min. O seed não cria códigos (repo público): o dono cria no painel admin e envia só por e-mail.
 
 ### 18.2 Orçamento, limites e acesso
 - Orçamento da plataforma = saldo pré-pago em cada provedor (sem teto editável no app); erro de saldo esgotado no provedor vira mensagem amigável + `platform.cap_reached`. O app contabiliza o gasto (Admin → Orçamento). Interface em dólar; créditos só internamente.

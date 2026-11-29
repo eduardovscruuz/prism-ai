@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/server/db";
 import { auditEvents, conversations, user as userTable } from "@/server/db/schema";
 import { handler, requireUser } from "@/server/http";
+import { AUDIT_LABELS } from "@/shared/audit-labels";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -40,6 +41,27 @@ export const GET = handler(async (req: Request) => {
   // Eventos reconstruídos após o incidente de 28/11 (metadata.reconstructed = true) ou lacunas.
   if (q.get("reconstructed") === "1") {
     filters.push(sql`(${auditEvents.metadata}->>'reconstructed' = 'true' or ${auditEvents.action} in ('audit.gap', 'audit.reconstruction'))`);
+  }
+  // Busca livre: ação (código ou nome em português), usuário, detalhe, request_id e conversa.
+  const term = q.get("q")?.trim().slice(0, 100);
+  if (term) {
+    const like = `%${term.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+    const lower = term.toLowerCase();
+    const byLabel = Object.entries(AUDIT_LABELS)
+      .filter(([, label]) => label.toLowerCase().includes(lower))
+      .map(([a]) => a);
+    // Usuário comum não busca dentro de e-mail/alvo de eventos administrativos (campos ocultos para ele).
+    const meta = isAdmin ? sql`${auditEvents.metadata}::text` : sql`(${auditEvents.metadata} - 'email' - 'target')::text`;
+    const conds: SQL[] = [
+      sql`${auditEvents.action} ilike ${like}`,
+      sql`${meta} ilike ${like}`,
+      sql`coalesce(${auditEvents.requestId}, '') ilike ${like}`,
+      sql`coalesce(${auditEvents.conversationId}::text, '') ilike ${like}`,
+      sql`coalesce(${auditEvents.entityId}, '') ilike ${like}`,
+    ];
+    if (isAdmin) conds.push(sql`coalesce(${userTable.email}, '') ilike ${like}`, sql`coalesce(${userTable.name}, '') ilike ${like}`);
+    if (byLabel.length) conds.push(inArray(auditEvents.action, byLabel));
+    filters.push(or(...conds)!);
   }
   if (q.get("conversationId")) filters.push(eq(auditEvents.conversationId, q.get("conversationId")!));
   if (q.get("from")) filters.push(gte(auditEvents.createdAt, new Date(q.get("from")!)));

@@ -172,3 +172,16 @@
 @media (prefers-reduced-motion: reduce) {
   .prism-ray { animation: none; }
 }
+
+/* Destaque ao chegar numa seção pela busca das Configurações. */
+@keyframes section-flash {
+  0% { box-shadow: 0 0 0 0 transparent; }
+  20% { box-shadow: 0 0 0 2px color-mix(in oklch, var(--spectrum-blue) 70%, transparent), 0 0 0 10px color-mix(in oklch, var(--spectrum-blue) 12%, transparent); }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+.settings-section[data-flash] {
+  animation: section-flash 1.5s cubic-bezier(0.23, 1, 0.32, 1) 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .settings-section[data-flash] { animation: none; outline: 2px solid var(--spectrum-blue); outline-offset: 8px; }
+}

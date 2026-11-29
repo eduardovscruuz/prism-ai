@@ -23,6 +23,18 @@ const TOOL_CATALOG = [
     enabledByDefault: true,
   },
   {
+    id: "calculadora",
+    name: "Calculadora",
+    description: "Faz contas exatas (expressões, porcentagens, funções) sem o modelo estimar de cabeça.",
+    enabledByDefault: true,
+  },
+  {
+    id: "data_hora",
+    name: "Data e hora",
+    description: "Informa a data e a hora atuais em qualquer fuso horário (padrão: Brasília).",
+    enabledByDefault: true,
+  },
+  {
     id: "web_fetch",
     name: "Ler página",
     description: "Lê o conteúdo principal de uma URL (inclusive sites em JavaScript) em markdown.",

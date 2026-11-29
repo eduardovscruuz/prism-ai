@@ -56,6 +56,26 @@ function readOnlyOf(tool: unknown) {
   return meta?.annotations?.readOnlyHint === true;
 }
 
+/** Testa uma URL/autenticação antes de salvar: conecta, lista as tools e fecha. Nada é gravado. */
+export async function probeServer(url: string, headers?: Record<string, string>): Promise<CachedTool[]> {
+  await assertPublicUrl(url);
+  const client = await withTimeout(
+    createMCPClient({ transport: { type: "http", url, headers, redirect: "error" } }),
+    CONNECT_TIMEOUT,
+    "Tempo esgotado ao conectar no servidor MCP.",
+  );
+  try {
+    const tools = await withTimeout(client.tools(), CONNECT_TIMEOUT, "Tempo esgotado ao listar tools.");
+    return Object.entries(tools).map(([name, t]) => ({
+      name,
+      description: (t as { description?: string }).description?.slice(0, 300),
+      readOnly: readOnlyOf(t),
+    }));
+  } finally {
+    await client.close().catch(() => {});
+  }
+}
+
 /** Conecta, lista as tools e atualiza o cache/estado do servidor. Audita sucesso ou falha. */
 export async function testServer(ctx: AuditContext, server: ServerRow) {
   let client: MCPClient | null = null;

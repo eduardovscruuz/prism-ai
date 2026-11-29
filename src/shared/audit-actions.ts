@@ -42,6 +42,7 @@ export const AUDIT_ACTIONS = [
   "mcp.server_removed",
   "mcp.connected",
   "mcp.connection_failed",
+  "mcp.tested",
   "mcp.tool_approval",
   // Convites e limites
   "invite.redeemed",

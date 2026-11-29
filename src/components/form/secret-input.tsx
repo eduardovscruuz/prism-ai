@@ -22,7 +22,7 @@ export function SecretInput({ className, ...props }: Omit<React.ComponentProps<"
         spellCheck={false}
         autoCapitalize="off"
         autoCorrect="off"
-        className={cn("pr-9 font-mono", !shown && "[-webkit-text-security:disc]")}
+        className={cn("pr-9 font-mono placeholder:font-sans", !shown && "[-webkit-text-security:disc]")}
       />
       <button
         type="button"

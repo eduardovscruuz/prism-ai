@@ -40,6 +40,26 @@ Legenda: ✅ corrigido (commit) · ⏳ pendente · ➖ não será feito (motivo)
 17. ✅ Escala de texto: `text-xs` passou a 13 px (menor texto de apoio); 12 px (`text-2xs`) só em selos. Nada de 10–11 px.
     Suavização de fonte (antialiased/grayscale) global. Cabeçalhos e filtros da Auditoria revistos no grupo E.
 
+### E) Telas
+18. ✅ Configurações em página única: Geral, Tools, Minhas chaves, Servidores MCP, Conectores. Barra fixa com busca (Enter ou clique rola até a
+    seção e ela pisca em azul) e chips que acompanham a rolagem. `?tab=keys` antigo continua funcionando (rola até a seção).
+19. ✅ Administração sem a barra de "abas": blocos separados (ícone, título, explicação) — Visão geral, Usuários, Códigos de convite, Modelos, Orçamento.
+20. ✅ Auditoria: busca (ação em código ou em português, usuário, detalhe, request_id, conversa) com debounce, no servidor (`q`).
+    Usuário comum não busca dentro de e-mail/alvo de ações administrativas. Filtros com altura/fonte padronizadas (14 px).
+21. ✅ Uso: "Saldo disponível" e "Gasto nos últimos 30 dias" como destaques com explicação; detalhes de consumo abaixo; gráfico com escala certa
+    (bug antigo: escala mínima de US$ 1 achatava as barras); bloco da plataforma separado no fim, "só administradores".
+22. ✅ Servidores MCP: autenticação como escolha (Nenhuma / Bearer token / Header personalizado), validação de URL, "Testar conexão" antes de salvar
+    (`POST /api/mcp-servers/test`, não grava nada, audita `mcp.tested`), texto sobre servidores públicos.
+23. ✅ Conectores: cards Gmail, Google Drive, Google Calendar (Composio), Linear e DeepWiki → abrem o formulário de MCP preenchido + passo a passo.
+    Composio: `https://connect.composio.dev/mcp` com header `x-consumer-api-key` (o texto avisa para conferir no painel, pois há guias com `x-api-key`).
+24. ✅ Tools novas: `calculadora` (parser próprio, sem eval; testes em `tests/calc.test.ts`) e `data_hora` (fuso IANA, padrão Brasília).
+    A seção Tools lista também as tools vindas de MCP (leitura/escrita e se estão liberadas).
+
+### Observações do lote 1 (não pedidas, ficam pendentes)
+- ⏳ As tools do DeepWiki não vêm com `readOnlyHint`, então ficam bloqueadas até ligar "Escrita". Hoje o texto do conector explica; dá para
+  tratar servidores conhecidos como somente leitura numa próxima rodada.
+- ⏳ Teste do autofill com senha salva no Chrome real: validado por atributos (nenhum `type=password` fora do login), falta você confirmar no seu Chrome.
+
 ---
 
 ## Go-live (só quando o Eduardo escrever "vamos fazer o go-live")

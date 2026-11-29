@@ -7,6 +7,7 @@ import { db } from "@/server/db";
 import { files as filesTable, tools as toolsTable, userToolSettings } from "@/server/db/schema";
 import { createHash } from "node:crypto";
 import { tavilyExtract, tavilySearch } from "./tavily";
+import { CalcError, calculate, nowIn } from "./calc";
 import { ensureIndexed, searchHistory } from "@/server/rag";
 
 /** ~15 mil tokens (≈ 4 caracteres por token). */
@@ -95,6 +96,34 @@ export function nativeTools(tc: ToolCtx) {
         return {
           results: hits.map((h) => ({ mensagem: h.seq, autor: h.role === "user" ? "usuário" : "assistente", trecho: h.content, encontrado_por: h.via })),
         };
+      }),
+    }),
+    calculadora: tool({
+      description:
+        "Calcula expressões matemáticas com precisão (sem estimar de cabeça). Aceita + - * / ^ % (resto), parênteses, decimais com vírgula ou ponto, pi, e e funções sqrt, abs, round, floor, ceil, ln, log, log2, exp, sin, cos, tan, min, max, pow. Use para contas, porcentagens e conversões numéricas.",
+      inputSchema: z.object({ expressao: z.string().min(1).max(500).describe("Expressão, ex.: (1250 * 0,15) + sqrt(144)") }),
+      execute: audited("calculadora", tc, async ({ expressao }: { expressao: string }) => {
+        try {
+          return { expressao, resultado: calculate(expressao) };
+        } catch (err) {
+          if (err instanceof CalcError) throw new ToolError(err.message);
+          throw err;
+        }
+      }),
+    }),
+    data_hora: tool({
+      description:
+        "Informa a data e a hora atuais (com dia da semana e deslocamento UTC) em um fuso horário IANA. Use sempre que a resposta depender de hoje/agora ou de outro fuso.",
+      inputSchema: z.object({
+        fuso: z.string().max(64).optional().describe("Fuso IANA, ex.: America/Sao_Paulo (padrão), Europe/Lisbon, Asia/Tokyo, UTC"),
+      }),
+      execute: audited("data_hora", tc, async ({ fuso }: { fuso?: string }) => {
+        try {
+          return nowIn(fuso || "America/Sao_Paulo");
+        } catch (err) {
+          if (err instanceof CalcError) throw new ToolError(err.message);
+          throw err;
+        }
       }),
     }),
     gerar_arquivo: tool({

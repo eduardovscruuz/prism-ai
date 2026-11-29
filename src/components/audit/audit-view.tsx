@@ -1,8 +1,8 @@
 "use client";
 
-import { ChevronRight, Filter, X } from "lucide-react";
+import { ChevronRight, Search, X } from "lucide-react";
 import Link from "next/link";
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import useSWRInfinite from "swr/infinite";
 import { Button } from "@/components/ui/button";
 import { fetcher } from "@/lib/fetcher";
@@ -51,12 +51,20 @@ const COLORS: Record<string, string> = {
   credit: "text-spectrum-yellow",
   platform: "text-spectrum-yellow",
   share: "text-spectrum-blue",
-  settings: "text-zinc-400",
+  settings: "text-muted-foreground",
 };
 
+const CONTROL = "h-9 rounded-lg border border-input bg-white/[0.035] px-3 text-sm text-foreground transition-[border-color,box-shadow] outline-none hover:border-foreground/25 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/25";
+
 export function AuditView() {
-  const [filters, setFilters] = useState({ action: "", requestId: "", conversationId: "", from: "", to: "", reconstructed: "" });
+  const [filters, setFilters] = useState({ q: "", action: "", requestId: "", conversationId: "", from: "", to: "", reconstructed: "" });
   const [open, setOpen] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  // Busca com debounce: não consulta a cada tecla.
+  useEffect(() => {
+    const id = window.setTimeout(() => setFilters((f) => (f.q === search.trim() ? f : { ...f, q: search.trim() })), 300);
+    return () => window.clearTimeout(id);
+  }, [search]);
 
   const query = (before?: string | null) => {
     const p = new URLSearchParams();
@@ -80,28 +88,38 @@ export function AuditView() {
     <div className="flex h-full min-h-0 flex-1 flex-col">
       <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4 pl-14 md:pl-4">
         <h1 className="text-sm font-medium">Auditoria</h1>
-        <span className="text-xs text-muted-foreground">
+        <span className="hidden text-xs text-muted-foreground sm:inline">
           {isAdmin ? "todos os usuários (admin)" : "seus eventos"} · registro append-only
         </span>
       </header>
 
-      <div className="flex flex-wrap items-center gap-2 border-b px-4 py-3 text-xs">
-        <Filter className="size-3.5 text-muted-foreground" />
-        <select
-          value={filters.action}
-          onChange={(e) => set({ action: e.target.value })}
-          className="h-8 rounded-md border bg-background px-2"
-          aria-label="Categoria"
-        >
+      <div className="flex flex-wrap items-center gap-2 border-b px-4 py-3 text-sm">
+        <div className="relative min-w-56 flex-1 basis-full sm:basis-auto">
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={isAdmin ? "Buscar ação, usuário, detalhe, request_id ou conversa" : "Buscar ação, detalhe, request_id ou conversa"}
+            aria-label="Buscar na auditoria"
+            autoComplete="off"
+            className={CONTROL + " w-full pl-9"}
+          />
+        </div>
+        <select value={filters.action} onChange={(e) => set({ action: e.target.value })} className={CONTROL} aria-label="Categoria">
           {CATEGORIES.map(([v, l]) => (
             <option key={v} value={v}>
               {l}
             </option>
           ))}
         </select>
-        <input type="date" value={filters.from} onChange={(e) => set({ from: e.target.value })} className="h-8 rounded-md border bg-background px-2" aria-label="De" />
-        <input type="date" value={filters.to} onChange={(e) => set({ to: e.target.value })} className="h-8 rounded-md border bg-background px-2" aria-label="Até" />
-        <label className="flex h-8 items-center gap-1.5 rounded-md border px-2">
+        <label className="flex items-center gap-1.5 text-muted-foreground">
+          De <input type="date" value={filters.from} onChange={(e) => set({ from: e.target.value })} className={CONTROL} aria-label="De" />
+        </label>
+        <label className="flex items-center gap-1.5 text-muted-foreground">
+          até <input type="date" value={filters.to} onChange={(e) => set({ to: e.target.value })} className={CONTROL} aria-label="Até" />
+        </label>
+        <label className={CONTROL + " flex cursor-pointer items-center gap-2"}>
           <input type="checkbox" checked={filters.reconstructed === "1"} onChange={(e) => set({ reconstructed: e.target.checked ? "1" : "" })} />
           Só reconstruídos e lacunas
         </label>
@@ -114,8 +132,8 @@ export function AuditView() {
       </div>
 
       <div className="min-h-0 flex-1 overflow-auto">
-        <table className="w-full text-left text-xs">
-          <thead className="sticky top-0 bg-background text-muted-foreground">
+        <table className="w-full text-left text-[13px]">
+          <thead className="sticky top-0 z-[1] bg-background text-xs text-muted-foreground shadow-[0_1px_0_var(--border)]">
             <tr className="border-b">
               <th className="px-4 py-2 font-medium">Quando</th>
               <th className="px-2 py-2 font-medium">Ação</th>
@@ -158,7 +176,7 @@ export function AuditView() {
                     )}
                     <td className="px-2 py-2 whitespace-nowrap tabular-nums">{cost(e)}</td>
                     <td className="px-2 py-2 text-muted-foreground">
-                      <div className="max-w-[16rem] truncate xl:max-w-[24rem]" title={describe(e)}>
+                      <div className="max-w-[14rem] truncate 2xl:max-w-[26rem]" title={describe(e)}>
                         {!isAdmin && !e.actorUserId && e.action.startsWith("admin.") && <span className="mr-1 text-foreground">Ação do administrador ·</span>}
                         {describe(e)}
                       </div>
@@ -206,7 +224,7 @@ export function AuditView() {
             })}
           </tbody>
         </table>
-        {!isLoading && events.length === 0 && <p className="p-8 text-center text-sm text-muted-foreground">Nenhum evento com esses filtros.</p>}
+        {!isLoading && events.length === 0 && <p className="p-10 text-center text-sm text-muted-foreground">{filters.q ? `Nenhum evento encontrado para “${filters.q}”.` : "Nenhum evento com esses filtros."}</p>}
         {hasMore && (
           <div className="p-4 text-center">
             <Button variant="outline" size="sm" onClick={() => setSize(size + 1)}>
@@ -313,10 +331,10 @@ function describe(e: AuditEvent): string {
 
 function Chip({ children, onClear }: { children: React.ReactNode; onClear: () => void }) {
   return (
-    <span className="flex items-center gap-1 rounded-full border bg-muted px-2 py-1 font-mono">
+    <span className="flex h-9 items-center gap-1.5 rounded-full border bg-muted px-3 font-mono text-xs">
       {children}
-      <button type="button" onClick={onClear} aria-label="Remover filtro">
-        <X className="size-3" />
+      <button type="button" onClick={onClear} aria-label="Remover filtro" className="cursor-pointer rounded-full p-0.5 hover:bg-background">
+        <X className="size-3.5" />
       </button>
     </span>
   );

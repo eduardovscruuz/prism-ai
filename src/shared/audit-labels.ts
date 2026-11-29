@@ -39,6 +39,7 @@ export const AUDIT_LABELS: Record<AuditAction | string, string> = {
   "mcp.server_removed": "Servidor MCP removido",
   "mcp.connected": "Servidor MCP conectado",
   "mcp.connection_failed": "Falha no servidor MCP",
+  "mcp.tested": "Teste de conexão MCP",
   "mcp.tool_approval": "Permissão de escrita MCP",
   "invite.redeemed": "Convite resgatado",
   "invite.invalid": "Convite recusado",

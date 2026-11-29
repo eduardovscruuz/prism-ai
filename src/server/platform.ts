@@ -68,9 +68,9 @@ export async function providerBudget() {
     providers,
     byDay,
     entries: [
-      ...deposits.map((d) => ({ id: d.id, kind: "deposit" as const, provider: d.provider, amountUsd: Number(d.amountUsd), note: d.note, createdAt: d.createdAt })),
-      ...adjustments.map((a) => ({ id: a.id, kind: "spend" as const, provider: a.provider, amountUsd: Number(a.amountUsd), note: a.reason, createdAt: a.createdAt })),
-    ].sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt)),
+      ...deposits.map((d) => ({ id: d.id, kind: "deposit" as const, provider: d.provider, amountUsd: Number(d.amountUsd), note: d.note, occurredAt: d.occurredAt ?? d.createdAt, createdAt: d.createdAt })),
+      ...adjustments.map((a) => ({ id: a.id, kind: "spend" as const, provider: a.provider, amountUsd: Number(a.amountUsd), note: a.reason, occurredAt: a.occurredAt ?? a.createdAt, createdAt: a.createdAt })),
+    ].sort((a, b) => +new Date(a.occurredAt) - +new Date(b.occurredAt)), // cronológico: o depósito vem antes dos gastos
   };
 }
 

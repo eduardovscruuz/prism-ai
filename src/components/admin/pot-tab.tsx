@@ -16,7 +16,7 @@ import { PROVIDER_LABEL, type Provider } from "@/shared/models";
 import { formatUsd } from "@/shared/money";
 
 type ProviderBudget = { provider: Provider; depositedUsd: number; adjustedUsd: number; trackedUsd: number; calls: number; balanceUsd: number | null };
-type Entry = { id: string; kind: "deposit" | "spend"; provider: Provider; amountUsd: number; note: string | null; createdAt: string };
+type Entry = { id: string; kind: "deposit" | "spend"; provider: Provider; amountUsd: number; note: string | null; occurredAt: string; createdAt: string };
 type Budget = {
   totalUsd: number;
   providers: ProviderBudget[];
@@ -65,12 +65,12 @@ export function PotTab() {
           <div className="overflow-x-auto rounded-xl border px-4">
             <table className="w-full text-left text-[13px] tabular-nums">
               <thead className="text-xs text-muted-foreground">
-                <tr>{["Quando", "Tipo", "Provedor", "Descrição", "Valor"].map((h) => <th key={h} className="py-2.5 font-medium">{h}</th>)}</tr>
+                <tr>{["Quando aconteceu", "Tipo", "Provedor", "Descrição", "Valor"].map((h) => <th key={h} className="py-2.5 font-medium">{h}</th>)}</tr>
               </thead>
               <tbody>
                 {data.entries.map((e) => (
                   <tr key={e.id} className="border-t">
-                    <td className="py-2.5 text-muted-foreground whitespace-nowrap">{when(e.createdAt)}</td>
+                    <td className="py-2.5 text-muted-foreground whitespace-nowrap" title={`Registrado no app em ${when(e.createdAt)}`}>{when(e.occurredAt)}</td>
                     <td>{e.kind === "deposit" ? "Depósito no provedor" : "Gasto lançado"}</td>
                     <td><span className="inline-flex items-center gap-1.5"><ProviderLogo provider={e.provider} /> {PROVIDER_LABEL[e.provider]}</span></td>
                     <td className="max-w-80 truncate text-muted-foreground" title={e.note ?? ""}>{e.note}</td>
@@ -141,7 +141,12 @@ function Row({ label, value, tone }: { label: string; value: string; tone?: "pos
 }
 
 function EntryForm({ onSaved }: { onSaved: () => Promise<void> }) {
-  const [form, setForm] = useState({ kind: "deposit" as "deposit" | "spend", provider: "anthropic" as Provider, amount: "", note: "" });
+  const nowLocal = () => {
+    const d = new Date();
+    d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+    return d.toISOString().slice(0, 16);
+  };
+  const [form, setForm] = useState({ kind: "deposit" as "deposit" | "spend", provider: "anthropic" as Provider, amount: "", note: "", when: nowLocal() });
   const [busy, setBusy] = useState(false);
   const amount = Number(form.amount.replace(",", "."));
   const valid = Number.isFinite(amount) && amount > 0 && form.note.trim().length >= 3;
@@ -151,9 +156,15 @@ function EntryForm({ onSaved }: { onSaved: () => Promise<void> }) {
     if (!valid) return;
     setBusy(true);
     try {
-      await api("/api/admin/pot", "POST", { kind: form.kind, provider: form.provider, amountUsd: amount, note: form.note.trim() });
+      await api("/api/admin/pot", "POST", {
+        kind: form.kind,
+        provider: form.provider,
+        amountUsd: amount,
+        note: form.note.trim(),
+        occurredAt: form.when ? new Date(form.when).toISOString() : undefined,
+      });
       toast.success(form.kind === "deposit" ? "Depósito registrado." : "Gasto lançado.");
-      setForm({ ...form, amount: "", note: "" });
+      setForm({ ...form, amount: "", note: "", when: nowLocal() });
       await onSaved();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Falha");
@@ -185,7 +196,7 @@ function EntryForm({ onSaved }: { onSaved: () => Promise<void> }) {
           </button>
         ))}
       </div>
-      <div className="grid gap-2 sm:grid-cols-[10rem_8rem_1fr_auto]">
+      <div className="grid gap-2 sm:grid-cols-[10rem_8rem_12.5rem_1fr_auto]">
         <select
           value={form.provider}
           onChange={(e) => setForm({ ...form, provider: e.target.value as Provider })}
@@ -196,6 +207,14 @@ function EntryForm({ onSaved }: { onSaved: () => Promise<void> }) {
         </select>
         <Input inputMode="decimal" placeholder="US$ (ex.: 10)" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} aria-label="Valor em US$" />
         <Input
+          type="datetime-local"
+          value={form.when}
+          max={nowLocal()}
+          onChange={(e) => setForm({ ...form, when: e.target.value })}
+          aria-label="Quando aconteceu"
+          title="Quando aconteceu (ex.: data da recarga no console)"
+        />
+        <Input
           placeholder={form.kind === "deposit" ? "Descrição (ex.: recarga de 29/11)" : "Descrição (ex.: gastos em testes anteriores ao lançamento)"}
           value={form.note}
           onChange={(e) => setForm({ ...form, note: e.target.value })}
@@ -204,7 +223,8 @@ function EntryForm({ onSaved }: { onSaved: () => Promise<void> }) {
         <Button type="submit" disabled={!valid || busy}>{busy ? <Loader2 className="animate-spin" /> : <Plus />} Registrar</Button>
       </div>
       <p className="text-xs text-muted-foreground">
-        Depósito = recarga feita no console do provedor. Gasto não rastreado = algo que o app não registrou (ex.: testes antes do go-live, com o valor do console).
+        Depósito = recarga feita no console do provedor (o provedor não informa o saldo por API). Gasto não rastreado = gasto que não passou pelo app
+        (ex.: testes locais ou registros removidos), com o valor do console. A data é quando aconteceu; o momento do registro fica na auditoria.
       </p>
     </form>
   );

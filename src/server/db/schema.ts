@@ -473,6 +473,8 @@ export const platformSpendAdjustments = pgTable("platform_spend_adjustments", {
   provider: text().notNull(),
   amountUsd: numeric({ precision: 12, scale: 6, mode: "number" }).notNull(),
   reason: text().notNull(),
+  // Quando o gasto aconteceu de fato (o created_at é quando foi lançado).
+  occurredAt: timestamp({ withTimezone: true }),
   createdBy: text(),
   createdAt: createdAt(),
 });
@@ -486,6 +488,8 @@ export const providerDeposits = pgTable("provider_deposits", {
   provider: text().notNull(),
   amountUsd: numeric({ precision: 12, scale: 6, mode: "number" }).notNull(),
   note: text(),
+  // Quando a recarga aconteceu de fato (o created_at é quando foi registrada no app).
+  occurredAt: timestamp({ withTimezone: true }),
   createdBy: text(),
   createdAt: createdAt(),
 });

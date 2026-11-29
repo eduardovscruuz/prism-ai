@@ -21,6 +21,8 @@ const entrySchema = z.object({
   provider: z.enum(["anthropic", "google", "openai"]),
   amountUsd: z.number().positive().max(100_000),
   note: z.string().trim().min(3).max(200),
+  // Quando aconteceu de fato (ex.: data da recarga no console). Padrão: agora. Não aceita data futura.
+  occurredAt: z.string().datetime({ offset: true }).optional(),
 });
 
 /**
@@ -33,12 +35,14 @@ export const POST = handler(async (req: Request) => {
   const body = entrySchema.safeParse(await readJson(req));
   if (!body.success) throw new HttpError(400, "Informe tipo, provedor, valor (US$) e uma descrição.");
   const { kind, provider, amountUsd, note } = body.data;
+  const occurredAt = body.data.occurredAt ? new Date(body.data.occurredAt) : new Date();
+  if (occurredAt.getTime() > Date.now() + 60_000) throw new HttpError(400, "A data não pode estar no futuro.");
   if (kind === "deposit") {
-    const [row] = await db.insert(providerDeposits).values({ provider, amountUsd, note, createdBy: user.id }).returning();
-    await audit(ctx, "platform.deposit_added", { entityType: "provider_deposit", entityId: row.id, metadata: { provider, amountUsd, note } });
+    const [row] = await db.insert(providerDeposits).values({ provider, amountUsd, note, occurredAt, createdBy: user.id }).returning();
+    await audit(ctx, "platform.deposit_added", { entityType: "provider_deposit", entityId: row.id, metadata: { provider, amountUsd, note, occurredAt: occurredAt.toISOString() } });
   } else {
-    const [row] = await db.insert(platformSpendAdjustments).values({ provider, amountUsd, reason: note, createdBy: user.id }).returning();
-    await audit(ctx, "platform.spend_adjusted", { entityType: "platform_spend_adjustment", entityId: row.id, metadata: { provider, amountUsd, note } });
+    const [row] = await db.insert(platformSpendAdjustments).values({ provider, amountUsd, reason: note, occurredAt, createdBy: user.id }).returning();
+    await audit(ctx, "platform.spend_adjusted", { entityType: "platform_spend_adjustment", entityId: row.id, metadata: { provider, amountUsd, note, occurredAt: occurredAt.toISOString() } });
   }
   return NextResponse.json(await providerBudget());
 });

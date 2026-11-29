@@ -100,3 +100,11 @@ Checklist no dia:
 1. ✅ Códigos de convite fora do repositório público: seed não cria nenhum; README sem códigos ("use o código enviado junto com o link de
    entrega"); testes usam `CONVITE-TESTE`; go-live verifica `invite_codes` vazio; DECISIONS registra que os antigos morrem com a recriação do banco.
    (O JSON do incidente em `docs/incidents/` ainda cita o código, como evidência; ele é removido no go-live junto com o script de reconstrução.)
+2. ✅ Login com Microsoft: botão aparece; redireciona para `login.microsoftonline.com/common/oauth2/v2.0/authorize` com
+   `redirect_uri=https://prismai-chat.up.railway.app/api/auth/callback/microsoft`, PKCE S256 e state; a Microsoft abre o login sem erro
+   de redirect URI. ⏳ Falta o teste final do Eduardo com a conta Outlook (aba anônima).
+3. ✅ Aprovação humana por chamada (AI SDK 7, `needsApproval` nativo e estável): tool MCP sem `readOnlyHint` mostra no chat
+   "O modelo quer executar <tool> com <parâmetros>: Permitir / Negar". O cliente manda só `approvalId + permitido/negado`; a tool e os
+   parâmetros vêm do histórico salvo no servidor (não dá para forjar). A resposta continua a MESMA mensagem do assistente (atualizada no lugar).
+   Auditado como `tool.approved` / `tool.denied` com quem respondeu. "Sempre permitir" no servidor = switch antigo (sem pedir).
+   Pedido sem resposta vira "negado" se o usuário mandar outra mensagem. Testado local: Permitir (DeepWiki respondeu) e Negar.

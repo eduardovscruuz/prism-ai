@@ -14,9 +14,10 @@ import type { TinyUIMessage } from "@/shared/chat";
 import { MessageAttachment } from "./attachments";
 import { CopyButton } from "./copy-button";
 import { Markdown } from "./markdown";
-import { ToolCard, type ToolPartView } from "./tool-card";
+import { type ApprovalHandler, ToolCard, type ToolPartView } from "./tool-card";
 
 type Props = {
+  onApproval?: ApprovalHandler;
   messages: TinyUIMessage[];
   labels: Record<string, string>;
   status: ChatStatus;
@@ -27,7 +28,7 @@ type Props = {
   summary?: { coversUntilMessageId: string | null; content: string } | null;
 };
 
-export function MessageList({ messages, labels, status, autoScroll = true, notice, summary }: Props) {
+export function MessageList({ messages, labels, status, autoScroll = true, notice, summary, onApproval }: Props) {
   const [showSummary, setShowSummary] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const label = (id?: string) => (id ? (labels[id] ?? id) : "");
@@ -64,7 +65,7 @@ export function MessageList({ messages, labels, status, autoScroll = true, notic
           message.role === "user" ? (
             <UserMessage key={message.id} message={message} />
           ) : (
-            <AssistantMessage key={message.id} message={message} modelLabel={label(modelId)} />
+            <AssistantMessage key={message.id} message={message} modelLabel={label(modelId)} onApproval={onApproval} />
           ),
         );
         if (summary?.coversUntilMessageId === message.id) {
@@ -139,15 +140,15 @@ function toolView(part: TinyUIMessage["parts"][number]): ToolPartView | null {
   const p = part as Record<string, unknown>;
   if (typeof p.type !== "string") return null;
   if (p.type === "dynamic-tool") {
-    return { toolName: String(p.toolName), state: String(p.state), input: p.input, output: p.output, errorText: p.errorText as string | undefined };
+    return { toolName: String(p.toolName), state: String(p.state), input: p.input, output: p.output, errorText: p.errorText as string | undefined, approval: p.approval as ToolPartView["approval"] };
   }
   if (p.type.startsWith("tool-")) {
-    return { toolName: p.type.slice(5), state: String(p.state), input: p.input, output: p.output, errorText: p.errorText as string | undefined };
+    return { toolName: p.type.slice(5), state: String(p.state), input: p.input, output: p.output, errorText: p.errorText as string | undefined, approval: p.approval as ToolPartView["approval"] };
   }
   return null;
 }
 
-function AssistantMessage({ message, modelLabel }: { message: TinyUIMessage; modelLabel: string }) {
+function AssistantMessage({ message, modelLabel, onApproval }: { message: TinyUIMessage; modelLabel: string; onApproval?: ApprovalHandler }) {
   const aborted = message.metadata?.status === "aborted";
   return (
     <div className="flex flex-col gap-2">
@@ -156,7 +157,7 @@ function AssistantMessage({ message, modelLabel }: { message: TinyUIMessage; mod
           return part.text ? <Markdown key={i}>{part.text}</Markdown> : null;
         }
         const tool = toolView(part);
-        return tool ? <ToolCard key={i} part={tool} /> : null;
+        return tool ? <ToolCard key={i} part={tool} onApproval={onApproval} /> : null;
       })}
       <div className="flex items-center gap-2">
         {textOf(message) && <CopyButton text={textOf(message)} />}

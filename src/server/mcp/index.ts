@@ -120,7 +120,8 @@ function truncateResult(result: unknown) {
 /**
  * Tools MCP para uma chamada de chat: conecta nos servidores habilitados do usuário,
  * prefixa os nomes (`mcp__<servidor>__<tool>`), aplica timeout/truncamento e audita cada uso.
- * Tools sem `readOnlyHint` só entram se o usuário permitiu escrita no servidor.
+ * Tools sem `readOnlyHint` pedem aprovação por chamada (card Permitir/Negar no chat), a menos que o
+ * usuário tenha marcado "Sempre permitir" no servidor (`allowWrite`).
  */
 export async function mcpToolsFor(userId: string, tc: { ctx: AuditContext; conversationId: string }) {
   const servers = await db
@@ -138,12 +139,13 @@ export async function mcpToolsFor(userId: string, tc: { ctx: AuditContext; conve
         const serverTools = await withTimeout(client.tools(), CONNECT_TIMEOUT, "timeout");
         const slug = slugify(server.name);
         for (const [name, t] of Object.entries(serverTools)) {
-          if (!readOnlyOf(t) && !server.allowWrite) continue;
+          const needsApproval = !readOnlyOf(t) && !server.allowWrite;
           const original = t as ToolSet[string] & { execute?: (input: unknown, opts: unknown) => Promise<unknown> };
           const fullName = `mcp__${slug}__${name}`.slice(0, 64);
           tools[fullName] = {
             ...original,
             description: `[MCP ${server.name}] ${original.description ?? ""}`,
+            needsApproval,
             execute: async (input: unknown, opts: unknown) => {
               const started = Date.now();
               try {

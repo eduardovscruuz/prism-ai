@@ -20,6 +20,8 @@ export const AUDIT_LABELS: Record<AuditAction | string, string> = {
   "llm.failed": "Falha no modelo",
   "tool.called": "Tool usada",
   "tool.failed": "Falha na tool",
+  "tool.approved": "Tool aprovada",
+  "tool.denied": "Tool negada",
   "file.uploaded": "Arquivo enviado",
   "file.rejected": "Arquivo recusado",
   "file.generated": "Arquivo gerado",

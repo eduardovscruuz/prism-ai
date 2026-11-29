@@ -13,7 +13,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { TinyUIMessage } from "@/shared/chat";
 import { audit } from "@/server/audit";
-import { appendMessage, getOwnedConversation, loadUIMessages } from "@/server/chat/store";
+import { appendMessage, getOwnedConversation, loadUIMessages, updateAssistantMessage } from "@/server/chat/store";
 import { db } from "@/server/db";
 import { conversations, userSettings as userSettingsTable } from "@/server/db/schema";
 import { eq } from "drizzle-orm";
@@ -58,6 +58,14 @@ export const maxDuration = 300;
 
 const MAX_STEPS = 8;
 
+const approvalsSchema = z.object({
+  conversationId: z.string().uuid(),
+  approvals: z
+    .array(z.object({ id: z.string().min(1).max(200), approved: z.boolean(), reason: z.string().max(300).optional() }))
+    .min(1)
+    .max(10),
+});
+
 const bodySchema = z.object({
   conversationId: z.string().uuid(),
   message: z.object({
@@ -83,9 +91,13 @@ export const POST = handler(async (req: Request) => {
   const { user, ctx } = await requireUser(req);
   rateLimit(`chat:${user.id}`, 30, 60_000);
 
-  const parsed = bodySchema.safeParse(await readJson(req));
-  if (!parsed.success) throw new HttpError(400, "Mensagem inválida");
-  const { conversationId, message } = parsed.data;
+  const body = await readJson(req);
+  // Duas formas: mensagem nova do usuário, ou resposta a pedidos de aprovação de tool (Permitir/Negar).
+  const approvalBody = approvalsSchema.safeParse(body);
+  const parsed = approvalBody.success ? null : bodySchema.safeParse(body);
+  if (!approvalBody.success && !parsed?.success) throw new HttpError(400, "Mensagem inválida");
+  const conversationId = approvalBody.success ? approvalBody.data.conversationId : parsed!.data!.conversationId;
+  const isContinuation = approvalBody.success;
 
   const conversation = await getOwnedConversation(user.id, conversationId);
   let model = await getModel(conversation.modelId);
@@ -126,7 +138,7 @@ export const POST = handler(async (req: Request) => {
     await assertCanSpend(ctx, user.id, conversation.id);
   }
   // Limite diário por modelo (não se aplica à chave do próprio usuário).
-  if (!credential.byok && access.dailyLimit != null && access.usedToday >= access.dailyLimit) {
+  if (!isContinuation && !credential.byok && access.dailyLimit != null && access.usedToday >= access.dailyLimit) {
     await audit(ctx, "model.daily_limit_reached", {
       status: "failure",
       conversationId: conversation.id,
@@ -140,19 +152,6 @@ export const POST = handler(async (req: Request) => {
   }
 
   const history = await loadUIMessages(conversation.id);
-  const isFirstMessage = history.length === 0;
-  const text = message.parts
-    .filter((p) => p.type === "text")
-    .map((p) => p.text)
-    .join("\n");
-  const newMessage: TinyUIMessage = { id: "pending", role: "user", parts: message.parts };
-  const attachmentIds = fileIdsIn([newMessage]);
-  if (attachmentIds.length > 10) throw new HttpError(400, "Máximo de 10 anexos por mensagem.");
-  const owned = await getOwnedFilesMeta(user.id, attachmentIds);
-  if (owned.length !== attachmentIds.length) throw new HttpError(400, "Anexo inválido.");
-  if (!text.trim() && attachmentIds.length === 0) throw new HttpError(400, "Mensagem vazia.");
-
-  if (!credential.byok) await countDailyMessage(user.id, model.id);
   const indexInBackground = (m: { id: string; seq: number; role: string; parts: unknown }) =>
     void indexMessage({
       messageId: m.id,
@@ -163,39 +162,85 @@ export const POST = handler(async (req: Request) => {
       parts: m.parts as TinyUIMessage["parts"],
     }).catch((error) => console.error("[rag] falha ao indexar", error));
 
-  const userRow = await appendMessage({
-    conversationId: conversation.id,
-    role: "user",
-    parts: message.parts,
-  });
-  indexInBackground(userRow);
-  if (attachmentIds.length > 0) {
-    await db
-      .update(filesTable)
-      .set({ conversationId: conversation.id, messageId: userRow.id })
-      .where(inArray(filesTable.id, attachmentIds));
-  }
-  await audit(ctx, "message.sent", {
-    entityType: "message",
-    entityId: userRow.id,
-    conversationId: conversation.id,
-    metadata: { chars: text.length, attachments: attachmentIds.length, modelId: model.id },
-  });
+  let allMessages: TinyUIMessage[];
+  let continuing: TinyUIMessage | null = null;
 
-  if (isFirstMessage) {
-    void generateTitle({
-      ctx,
-      userId: user.id,
+  if (isContinuation) {
+    // Aprovação: a tool e os parâmetros vêm do histórico salvo pelo servidor; o cliente só diz Permitir/Negar.
+    const last = history[history.length - 1];
+    if (!last || last.role !== "assistant") throw new HttpError(400, "Não há pedido de aprovação pendente.");
+    const answers = new Map(approvalBody.data.approvals.map((a) => [a.id, a]));
+    let matched = 0;
+    const parts = await Promise.all(
+      last.parts.map(async (part) => {
+        const p = part as { type: string; toolName?: string; state?: string; input?: unknown; approval?: { id: string } };
+        if (p.state !== "approval-requested" || !p.approval || !answers.has(p.approval.id)) return part;
+        const answer = answers.get(p.approval.id)!;
+        matched++;
+        // Tools MCP chegam como `dynamic-tool` (o nome fica em toolName); as nativas como `tool-<nome>`.
+        const toolName = p.type === "dynamic-tool" ? String(p.toolName) : p.type.replace(/^tool-/, "");
+        await audit(ctx, answer.approved ? "tool.approved" : "tool.denied", {
+          entityType: "tool",
+          entityId: toolName,
+          conversationId: conversation.id,
+          metadata: { tool: toolName, approvalId: p.approval.id, args: JSON.stringify(p.input ?? {}).slice(0, 500), by: user.id, reason: answer.reason ?? null },
+        });
+        return { ...p, state: "approval-responded", approval: { ...p.approval, approved: answer.approved, ...(answer.reason ? { reason: answer.reason } : {}) } };
+      }),
+    );
+    if (matched === 0) throw new HttpError(409, "Esse pedido de aprovação já foi respondido.");
+    continuing = { ...last, parts: parts as TinyUIMessage["parts"] };
+    allMessages = [...history.slice(0, -1), continuing];
+  } else {
+    const message = parsed!.data!.message;
+    const isFirstMessage = history.length === 0;
+    const text = message.parts
+      .filter((p) => p.type === "text")
+      .map((p) => p.text)
+      .join("\n");
+    const newMessage: TinyUIMessage = { id: "pending", role: "user", parts: message.parts };
+    const attachmentIds = fileIdsIn([newMessage]);
+    if (attachmentIds.length > 10) throw new HttpError(400, "Máximo de 10 anexos por mensagem.");
+    const owned = await getOwnedFilesMeta(user.id, attachmentIds);
+    if (owned.length !== attachmentIds.length) throw new HttpError(400, "Anexo inválido.");
+    if (!text.trim() && attachmentIds.length === 0) throw new HttpError(400, "Mensagem vazia.");
+
+    if (!credential.byok) await countDailyMessage(user.id, model.id);
+
+    const userRow = await appendMessage({
       conversationId: conversation.id,
-      chatModel: model,
-      firstMessage: text || owned.map((f) => f.name).join(", "),
+      role: "user",
+      parts: message.parts,
     });
-  }
+    indexInBackground(userRow);
+    if (attachmentIds.length > 0) {
+      await db
+        .update(filesTable)
+        .set({ conversationId: conversation.id, messageId: userRow.id })
+        .where(inArray(filesTable.id, attachmentIds));
+    }
+    await audit(ctx, "message.sent", {
+      entityType: "message",
+      entityId: userRow.id,
+      conversationId: conversation.id,
+      metadata: { chars: text.length, attachments: attachmentIds.length, modelId: model.id },
+    });
 
-  const allMessages: TinyUIMessage[] = [
-    ...history,
-    { id: userRow.id, role: "user", parts: message.parts, metadata: { seq: userRow.seq } },
-  ];
+    if (isFirstMessage) {
+      void generateTitle({
+        ctx,
+        userId: user.id,
+        conversationId: conversation.id,
+        chatModel: model,
+        firstMessage: text || owned.map((f) => f.name).join(", "),
+      });
+    }
+
+    allMessages = [
+      ...history.map(denyUnanswered),
+      { id: userRow.id, role: "user", parts: message.parts, metadata: { seq: userRow.seq } },
+    ];
+  }
 
   const mcp = model.supports.tools
     ? await mcpToolsFor(user.id, { ctx, conversationId: conversation.id })
@@ -233,7 +278,7 @@ export const POST = handler(async (req: Request) => {
     execute: async ({ writer }) => {
       writer.write({
         type: "start",
-        messageId: randomUUID(),
+        messageId: continuing ? continuing.id : randomUUID(),
         messageMetadata: { modelId: model.id, createdAt: Date.now() },
       });
 
@@ -395,14 +440,18 @@ export const POST = handler(async (req: Request) => {
       const calls = (await Promise.all(recordings)).filter((c) => c !== null);
       const parts = responseMessage.parts.filter((p) => !p.type.startsWith("data-"));
       if (parts.length === 0) return;
-      const saved = await appendMessage({
-        id: responseMessage.id,
-        conversationId: conversation.id,
-        role: "assistant",
-        parts,
-        modelId: model.id,
-        status: isAborted || isCancelled ? "aborted" : "complete",
-      });
+      const status = isAborted || isCancelled ? "aborted" : "complete";
+      const saved = continuing
+        ? await updateAssistantMessage({ id: continuing.id, conversationId: conversation.id, parts, status })
+        : await appendMessage({
+            id: responseMessage.id,
+            conversationId: conversation.id,
+            role: "assistant",
+            parts,
+            modelId: model.id,
+            status,
+          });
+      if (!saved) return;
       await linkCallsToMessage(
         calls.map((c) => c.callId),
         saved.id,
@@ -457,6 +506,22 @@ function withPromptCache(
   const last = out[out.length - 1];
   out[out.length - 1] = { ...last, providerOptions: { ...last.providerOptions, ...CACHE } } as ModelMessage;
   return { instructions: { role: "system", content: instructions, providerOptions: CACHE }, messages: out };
+}
+
+/**
+ * Pedido de aprovação que ficou sem resposta (o usuário mandou outra mensagem): vira "negado",
+ * senão o histórico teria uma chamada de tool sem resultado.
+ */
+function denyUnanswered(m: TinyUIMessage): TinyUIMessage {
+  if (m.role !== "assistant") return m;
+  let changed = false;
+  const parts = m.parts.map((part) => {
+    const p = part as { state?: string; approval?: { id: string } };
+    if (p.state !== "approval-requested" || !p.approval) return part;
+    changed = true;
+    return { ...p, state: "approval-responded", approval: { ...p.approval, approved: false, reason: "sem resposta do usuário" } };
+  });
+  return changed ? { ...m, parts: parts as TinyUIMessage["parts"] } : m;
 }
 
 function sortByName(tools: ToolSet): ToolSet {

@@ -2,7 +2,7 @@
 
 import { PrismLogo } from "@/components/brand/prism-logo";
 import { useChat } from "@ai-sdk/react";
-import { DefaultChatTransport } from "ai";
+import { DefaultChatTransport, lastAssistantMessageIsCompleteWithApprovalResponses } from "ai";
 import { ArrowUp, Paperclip, Square } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -66,9 +66,20 @@ export function ChatView({ conversationId, title, initialMessages, initialModelI
         // O id da conversa chega por `sendMessage(..., { body })` (sem ler ref durante o render).
         prepareSendMessagesRequest: ({ messages, body }) => {
           const last = messages[messages.length - 1];
+          const conversationId = (body as { conversationId?: string } | undefined)?.conversationId;
+          // Continuação após Permitir/Negar: só as respostas vão ao servidor (a tool e os parâmetros já estão salvos lá).
+          if (last.role === "assistant") {
+            const approvals = last.parts.flatMap((p) => {
+              const a = p as { state?: string; approval?: { id: string; approved?: boolean; reason?: string } };
+              return a.state === "approval-responded" && a.approval && typeof a.approval.approved === "boolean"
+                ? [{ id: a.approval.id, approved: a.approval.approved, ...(a.approval.reason ? { reason: a.approval.reason } : {}) }]
+                : [];
+            });
+            return { body: { conversationId, approvals } };
+          }
           return {
             body: {
-              conversationId: (body as { conversationId?: string } | undefined)?.conversationId,
+              conversationId,
               message: {
                 role: "user",
                 parts: last.parts
@@ -86,10 +97,12 @@ export function ChatView({ conversationId, title, initialMessages, initialModelI
     [],
   );
 
-  const { messages, sendMessage, status, stop, error } = useChat<TinyUIMessage>({
+  const { messages, sendMessage, status, stop, error, addToolApprovalResponse } = useChat<TinyUIMessage>({
     id: conversationId ?? undefined,
     messages: initialMessages,
     transport,
+    // Depois de Permitir/Negar todas as tools pendentes, a conversa continua sozinha.
+    sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithApprovalResponses,
     onData: (part) => {
       if (part.type === "data-status") setCompacting(part.data.state === "compacting");
       if (part.type === "data-compaction" && conversationRef.current) {
@@ -261,6 +274,9 @@ export function ChatView({ conversationId, title, initialMessages, initialModelI
           </div>
         ) : (
           <MessageList
+            onApproval={(id, approved) =>
+              void addToolApprovalResponse({ id, approved, options: { body: { conversationId: conversationRef.current } } })
+            }
             messages={messages}
             labels={labels}
             status={status}

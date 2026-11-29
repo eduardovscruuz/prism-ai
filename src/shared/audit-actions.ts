@@ -17,6 +17,8 @@ export const AUDIT_ACTIONS = [
   "llm.failed",
   "tool.called",
   "tool.failed",
+  "tool.approved",
+  "tool.denied",
   // Arquivos
   "file.uploaded",
   "file.rejected",

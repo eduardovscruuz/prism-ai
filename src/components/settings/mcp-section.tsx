@@ -106,7 +106,7 @@ export const CONNECTORS: Connector[] = [
     steps: [
       <>No Linear, abra <strong>Settings → Security &amp; access → Personal API keys</strong> e crie uma chave.</>,
       <>Cole a chave no campo <strong>Token</strong> (sem a palavra “Bearer”; o Prism AI adiciona).</>,
-      <>Clique em <strong>Testar conexão</strong>. Tools de escrita ficam bloqueadas até você liberar “Escrita” no servidor.</>,
+      <>Clique em <strong>Testar conexão</strong>. Tools que podem alterar dados pedem sua aprovação a cada chamada (Permitir/Negar no chat).</>,
     ],
   },
   {
@@ -119,7 +119,7 @@ export const CONNECTORS: Connector[] = [
     auth: "none",
     steps: [
       <>Servidor público: não precisa de conta nem de chave. Teste e adicione.</>,
-      <>As tools do DeepWiki só consultam, mas não vêm marcadas como “somente leitura”. Depois de adicionar, ligue <strong>Escrita</strong> no servidor para o modelo poder usá-las.</>,
+      <>As tools do DeepWiki só consultam, mas não vêm marcadas como “somente leitura”: o chat pede <strong>Permitir/Negar</strong> a cada uso. Se preferir, ligue <strong>Sempre permitir</strong> no servidor.</>,
     ],
   },
 ];
@@ -270,8 +270,8 @@ export function McpServers({ preset }: { preset: { connector: Connector; nonce: 
                 <label className="flex items-center gap-2 text-xs text-muted-foreground">
                   Ativo <Switch checked={s.enabled} onCheckedChange={(enabled) => act(() => api(`${MCP_KEY}/${s.id}`, "PATCH", { enabled }))} />
                 </label>
-                <label className="flex items-center gap-2 text-xs text-muted-foreground" title="Permite tools sem readOnlyHint (podem alterar dados no serviço)">
-                  Escrita <Switch checked={s.allowWrite} onCheckedChange={(allowWrite) => act(() => api(`${MCP_KEY}/${s.id}`, "PATCH", { allowWrite }))} />
+                <label className="flex items-center gap-2 text-xs text-muted-foreground" title="Tools que podem alterar dados rodam sem pedir aprovação a cada chamada">
+                  Sempre permitir <Switch checked={s.allowWrite} onCheckedChange={(allowWrite) => act(() => api(`${MCP_KEY}/${s.id}`, "PATCH", { allowWrite }))} />
                 </label>
                 <div className="flex gap-1">
                   <Button size="sm" variant="ghost" onClick={() => act(() => api(`${MCP_KEY}/${s.id}/test`, "POST"))}>

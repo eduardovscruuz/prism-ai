@@ -230,7 +230,7 @@ export function SettingsView({ initialTab }: { initialTab: string }) {
             description={
               <>
                 Conecte servidores MCP remotos (Streamable HTTP). As tools aparecem para o modelo como <code className="text-xs">mcp__servidor__tool</code>. Por segurança,
-                só tools somente leitura ficam liberadas; as de escrita exigem que você permita no servidor.
+                tools somente leitura rodam direto; as que podem alterar dados pedem Permitir/Negar no chat a cada chamada, a menos que você ligue “Sempre permitir” no servidor.
               </>
             }
           >
@@ -282,11 +282,11 @@ function McpTools({ onAdd }: { onAdd: () => void }) {
               {s.tools.length ? (
                 <ul className="flex flex-wrap gap-1.5">
                   {s.tools.map((t) => {
-                    const usable = s.enabled && (t.readOnly || s.allowWrite);
+                    const usable = s.enabled;
                     return (
                       <li
                         key={t.name}
-                        title={t.readOnly ? "Somente leitura" : s.allowWrite ? "Escrita liberada" : "Escrita bloqueada (libere em Servidores MCP)"}
+                        title={t.readOnly ? "Somente leitura" : s.allowWrite ? "Sempre permitida" : "Pede aprovação a cada chamada"}
                         className={cn(
                           "rounded-md border px-2 py-0.5 font-mono text-xs",
                           usable ? "text-foreground" : "text-muted-foreground line-through decoration-muted-foreground/50",
@@ -294,7 +294,7 @@ function McpTools({ onAdd }: { onAdd: () => void }) {
                         )}
                       >
                         {t.name}
-                        {!t.readOnly && <span className="ml-1.5 font-sans text-2xs text-spectrum-orange">escrita</span>}
+                        {!t.readOnly && <span className="ml-1.5 font-sans text-2xs text-spectrum-orange">{s.allowWrite ? "sempre" : "aprovação"}</span>}
                       </li>
                     );
                   })}

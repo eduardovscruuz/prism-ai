@@ -92,3 +92,21 @@ export async function appendMessage(
   };
   return tx ? run(tx) : db.transaction(run);
 }
+
+/**
+ * Continuação após aprovação de tool: a resposta do assistente é a MESMA mensagem
+ * (o stream continua o id), então as partes são atualizadas no lugar. Só toca mensagens do assistente.
+ */
+export async function updateAssistantMessage(input: {
+  id: string;
+  conversationId: string;
+  parts: unknown;
+  status: "complete" | "aborted" | "error";
+}) {
+  const [row] = await db
+    .update(messages)
+    .set({ parts: input.parts, status: input.status })
+    .where(and(eq(messages.id, input.id), eq(messages.conversationId, input.conversationId), eq(messages.role, "assistant")))
+    .returning();
+  return row;
+}

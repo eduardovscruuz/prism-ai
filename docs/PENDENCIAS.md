@@ -5,8 +5,14 @@ Em cada lote, primeiro os bugs funcionais, depois o visual. Sem refatorações g
 
 Legenda: ✅ corrigido (commit) · ⏳ pendente · ➖ não será feito (motivo)
 
-## Lote 1
-_(aguardando)_
+## Lote 1 (29/11)
+
+### A) Segurança e bugs
+1. ✅ Placeholder do convite mostrava códigos reais → "Ex.: ABCD-1234" (cadastro e ativação). Nenhum código no HTML nem nos bundles do build.
+   Obs.: os códigos seguem no README e no seed (repo público), de propósito, para os avaliadores.
+2. ✅ Chrome preenchia e-mail/senha nos campos de BYOK e MCP → `SecretInput` (texto mascarado, não `type=password`), `autocomplete=off`, `name`/`id` próprios e atributos para 1Password/LastPass/Bitwarden ignorarem.
+3. ✅ Login por senha em conta só Google → mesma mensagem genérica + dica ("Continuar com Google" ou criar senha em "Esqueci minha senha"; o reset cria a senha nessas contas).
+4. ✅ Google sempre pedia "Escolha uma conta" → removido `prompt=select_account` (Google e Microsoft).
 
 ---
 

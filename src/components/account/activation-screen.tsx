@@ -58,7 +58,7 @@ export function ActivationScreen({ name, status }: { name: string; status: strin
               <Input
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
-                placeholder="Código de convite (ex.: TESS-PRISM)"
+                placeholder="Código de convite (ex.: ABCD-1234)"
                 autoComplete="off"
                 autoFocus
                 className="uppercase placeholder:normal-case"

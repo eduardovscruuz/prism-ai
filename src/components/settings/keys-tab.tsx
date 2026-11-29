@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import useSWR, { mutate as globalMutate } from "swr";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NO_AUTOFILL, SecretInput } from "@/components/form/secret-input";
 import { Switch } from "@/components/ui/switch";
 import { api, fetcher } from "@/lib/fetcher";
 import { KEYS } from "@/lib/keys";
@@ -104,12 +105,11 @@ function ProviderRow({ provider, credential, onChange }: { provider: (typeof PRO
         )}
       </div>
       {!credential && (
-        <form onSubmit={save} className="mt-3 flex flex-wrap gap-2">
-          <Input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Apelido (opcional)" className="w-40" autoComplete="off" />
-          <Input
-            type="password"
-            autoComplete="off"
-            spellCheck={false}
+        <form onSubmit={save} autoComplete="off" className="mt-3 flex flex-wrap gap-2">
+          <Input id={`key-label-${provider.id}`} name={`prism-key-label-${provider.id}`} {...NO_AUTOFILL} value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Apelido (opcional)" className="w-40" />
+          <SecretInput
+            id={`key-secret-${provider.id}`}
+            name={`prism-api-key-${provider.id}`}
             value={key}
             onChange={(e) => setKey(e.target.value)}
             placeholder={`Cole sua chave (${provider.hint})`}
@@ -194,14 +194,14 @@ function McpServers() {
           })}
         </ul>
       )}
-      <form onSubmit={add} className="space-y-2 rounded-lg border p-4">
+      <form onSubmit={add} autoComplete="off" className="space-y-2 rounded-lg border p-4">
         <div className="flex flex-wrap gap-2">
-          <Input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Nome" className="w-36" />
+          <Input required name="prism-mcp-name" {...NO_AUTOFILL} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Nome" className="w-36" />
           <Input required type="url" value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} placeholder="https://servidor/mcp" className="min-w-64 flex-1" />
         </div>
         <div className="flex flex-wrap gap-2">
-          <Input value={form.header} onChange={(e) => setForm({ ...form, header: e.target.value })} placeholder="Header de auth" className="w-36" />
-          <Input type="password" autoComplete="off" value={form.value} onChange={(e) => setForm({ ...form, value: e.target.value })} placeholder="Valor (opcional, ex.: Bearer …)" className="min-w-64 flex-1" />
+          <Input name="prism-mcp-auth-header" {...NO_AUTOFILL} value={form.header} onChange={(e) => setForm({ ...form, header: e.target.value })} placeholder="Header de auth" className="w-36" />
+          <SecretInput name="prism-mcp-auth-value" value={form.value} onChange={(e) => setForm({ ...form, value: e.target.value })} placeholder="Valor (opcional, ex.: Bearer …)" className="min-w-64 flex-1" />
           <Button type="submit" disabled={busy}>{busy ? "Conectando…" : "Adicionar"}</Button>
         </div>
         <div className="flex flex-wrap gap-2 pt-1 text-xs text-muted-foreground">

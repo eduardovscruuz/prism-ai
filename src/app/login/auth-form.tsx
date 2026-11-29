@@ -129,7 +129,7 @@ export function AuthForm({ social }: { social: { google: boolean; microsoft: boo
               <Label htmlFor="invite">
                 Código de convite <span className="font-normal text-muted-foreground">(opcional)</span>
               </Label>
-              <Input id="invite" name="invite" autoComplete="off" placeholder="ex.: TESS-PRISM" className="uppercase placeholder:normal-case" />
+              <Input id="invite" name="invite" autoComplete="off" placeholder="Ex.: ABCD-1234" className="uppercase placeholder:normal-case" />
             </div>
           )}
         </CardContent>
@@ -152,7 +152,9 @@ export function AuthForm({ social }: { social: { google: boolean; microsoft: boo
 
 function translateError(status: number, message?: string) {
   if (status === 429) return "Muitas tentativas. Aguarde um minuto e tente de novo.";
-  if (status === 401) return "E-mail ou senha incorretos.";
+  // Mesma resposta para senha errada, e-mail inexistente ou conta só com Google (não revela se o e-mail existe).
+  if (status === 401)
+    return "E-mail ou senha incorretos. Se você criou a conta com o Google, use “Continuar com Google” ou crie uma senha em “Esqueci minha senha”.";
   if (message?.toLowerCase().includes("already")) return "Já existe uma conta com esse e-mail.";
   if (message?.toLowerCase().includes("password")) return "A senha precisa ter pelo menos 8 caracteres.";
   return "Não foi possível concluir. Tente de novo.";

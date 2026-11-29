@@ -47,7 +47,7 @@ export function UsersTab() {
   return (
     <>
       <div className="overflow-x-auto rounded-lg border">
-        <table className="w-full text-left text-xs tabular-nums">
+        <table className="w-full text-left text-[13px] whitespace-nowrap tabular-nums">
           <thead className="text-muted-foreground"><tr className="border-b">
             {["Usuário", "Status", "Créditos Prism AI", "Gasto", "Criado em", "Último acesso", ""].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}
           </tr></thead>

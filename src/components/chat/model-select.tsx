@@ -1,6 +1,7 @@
 "use client";
 
 import { Lock } from "lucide-react";
+import { ProviderLogo } from "./provider-logo";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
@@ -25,6 +26,7 @@ export function ModelSelect({ models, value, onChange, disabled }: Props) {
   const router = useRouter();
   const providers = [...new Set(models.map((m) => m.provider))] as Provider[];
   const items = models.map((m) => ({ value: m.id, label: m.label }));
+  const current = models.find((m) => m.id === value);
 
   function select(id: string) {
     const model = models.find((m) => m.id === id);
@@ -48,16 +50,18 @@ export function ModelSelect({ models, value, onChange, disabled }: Props) {
       disabled={disabled || models.length === 0}
     >
       <SelectTrigger size="sm" className="w-auto min-w-40 border-0 bg-transparent text-xs shadow-none">
+        {current && <ProviderLogo provider={current.provider} />}
         <SelectValue placeholder="Modelo" />
       </SelectTrigger>
-      <SelectContent align="end" className="min-w-64">
+      <SelectContent align="end" className="min-w-[25rem]">
         {providers.map((provider) => (
           <SelectGroup key={provider}>
-            <SelectLabel>{PROVIDER_LABEL[provider]}</SelectLabel>
+            <SelectLabel className="flex items-center gap-1.5"><ProviderLogo provider={provider} /> {PROVIDER_LABEL[provider]}</SelectLabel>
             {models
               .filter((m) => m.provider === provider)
               .map((m) => (
                 <SelectItem key={m.id} value={m.id} className={m.usable ? undefined : "opacity-60"}>
+                  <ProviderLogo provider={m.provider} className="mr-1" />
                   <span>{m.label}</span>
                   {m.badge && (
                     <span

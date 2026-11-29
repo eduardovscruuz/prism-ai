@@ -7,6 +7,7 @@ import useSWR from "swr";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { ProviderLogo } from "@/components/chat/provider-logo";
 import { api, fetcher } from "@/lib/fetcher";
 
 type Model = {
@@ -59,18 +60,18 @@ export function ModelsTab() {
   return (
     <div className="space-y-3">
       <div className="flex justify-between">
-        <p className="text-xs text-muted-foreground">Mudanças valem em até 30 s, sem deploy. Preços em US$ por 1M de tokens.</p>
+        <p className="text-xs text-muted-foreground">Preços em US$ por 1 milhão de tokens (entrada / cache / saída).</p>
         <Button size="sm" onClick={() => setEditing({ model: EMPTY, isNew: true })}><Plus className="size-4" /> Novo modelo</Button>
       </div>
       <div className="overflow-x-auto rounded-lg border">
-        <table className="w-full text-left text-xs tabular-nums">
+        <table className="w-full text-left text-[13px] whitespace-nowrap tabular-nums">
           <thead className="text-muted-foreground"><tr className="border-b">
             {["Modelo", "Disponibilidade", "Preço (in/cache/out)", "Janela", "Compacta em", "Limite/dia", ""].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}
           </tr></thead>
           <tbody>
             {data?.models.map((m) => (
               <tr key={m.id} className="border-b last:border-0">
-                <td className="px-3 py-2"><p className="font-medium">{m.label}{m.isDefault && <span className="ml-1.5 rounded bg-primary/15 px-1 text-[10px] text-primary">padrão</span>}</p><p className="font-mono text-muted-foreground">{m.apiModelId}</p></td>
+                <td className="px-3 py-2"><p className="flex items-center gap-1.5 font-medium"><ProviderLogo provider={m.provider} />{m.label}{m.isDefault && <span className="ml-1.5 rounded bg-primary/15 px-1 text-[10px] text-primary">padrão</span>}</p><p className="font-mono text-muted-foreground">{m.apiModelId}</p></td>
                 <td className="px-3">{m.availability}{!m.grantedByDefault && " · sob liberação"}</td>
                 <td className="px-3">{m.priceInput} / {m.priceCachedInput} / {m.priceOutput}{m.longContextThreshold && <span className="text-muted-foreground"> · &gt;{m.longContextThreshold / 1000}k</span>}</td>
                 <td className="px-3">{(m.contextWindow / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 0 })} mil</td>

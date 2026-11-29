@@ -605,3 +605,4 @@ Usuários (foto, nome, e-mail, status, saldo e gasto em US$, criado em, último 
 - **Compactação:** `models.compaction_threshold_tokens` (Haiku 80 mil, demais 150 mil), editável no Admin; modo demo do usuário tem prioridade (75% da janela demo).
 - **Uso:** seções "Créditos Prism AI" e "Minhas chaves" (BYOK por provedor, custo estimado).
 - **pgvector 0.8.7** habilitado no Postgres (base para RAG do histórico).
+- **Visual:** Administração como painel único (indicadores + Usuários, Convites, Orçamento, Catálogo), logos dos provedores, nomes em português e tabelas mais legíveis.

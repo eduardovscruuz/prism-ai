@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
-import useSWR, { mutate } from "swr";
+import useSWR from "swr";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -147,7 +147,7 @@ export function Sidebar({ userName, userEmail, userImage, isAdmin, onNavigate }:
           { href: "/settings", label: "Configurações", Icon: Settings },
           { href: "/usage", label: "Uso", Icon: BarChart3 },
           { href: "/audit", label: "Auditoria", Icon: ScrollText },
-          ...(isAdmin ? [{ href: "/admin", label: "Admin", Icon: Shield }] : []),
+          ...(isAdmin ? [{ href: "/admin", label: "Administração", Icon: Shield }] : []),
         ].map(({ href, label, Icon }) => (
           <Link
             key={href}

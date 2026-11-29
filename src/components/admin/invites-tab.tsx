@@ -58,7 +58,7 @@ export function InvitesTab() {
       </form>
 
       <div className="overflow-x-auto rounded-lg border">
-        <table className="w-full text-left text-xs tabular-nums">
+        <table className="w-full text-left text-[13px] whitespace-nowrap tabular-nums">
           <thead className="text-muted-foreground"><tr className="border-b">
             {["Código", "Concede", "Usos", "Expira", "Ativo", ""].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}
           </tr></thead>
@@ -66,12 +66,12 @@ export function InvitesTab() {
             {data?.invites.map((i) => (
               <tr key={i.id} className="border-b last:border-0">
                 <td className="px-3 py-2 font-mono font-medium">{i.code}</td>
-                <td className="px-3"><span className="font-medium">{formatCreditsAsUsd(i.creditsGrant)}</span> <span className="text-[10px] text-muted-foreground">{formatCredits(i.creditsGrant)}</span></td>
+                <td className="px-3" title={formatCredits(i.creditsGrant)}><span className="font-medium">{formatCreditsAsUsd(i.creditsGrant)}</span></td>
                 <td className="px-3">{i.uses}{i.maxUses != null && ` / ${i.maxUses}`}</td>
                 <td className="px-3">{i.expiresAt ? new Date(i.expiresAt).toLocaleDateString("pt-BR") : "—"}</td>
                 <td className="px-3"><Switch checked={i.active} onCheckedChange={(active) => patch(i.id, { active })} aria-label="Ativo" /></td>
                 <td className="space-x-1 px-3 text-right whitespace-nowrap">
-                  <Button size="sm" variant="ghost" onClick={() => setViewing(i)}>Ver usos</Button>
+                  <Button size="sm" variant="ghost" onClick={() => setViewing(i)}>Usos</Button>
                   <Button size="sm" variant="ghost" onClick={() => setEditing(i)}>Editar</Button>
                 </td>
               </tr>

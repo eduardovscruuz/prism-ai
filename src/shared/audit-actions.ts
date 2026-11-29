@@ -73,8 +73,6 @@ export const AUDIT_ACTIONS = [
   "admin.cap_updated",
   // Exclusão e integridade
   "user.anonymized",
-  "audit.gap",
-  "audit.reconstruction",
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

@@ -38,10 +38,6 @@ export const GET = handler(async (req: Request) => {
     );
   }
   if (q.get("requestId")) filters.push(eq(auditEvents.requestId, q.get("requestId")!));
-  // Eventos reconstruídos após o incidente de 28/11 (metadata.reconstructed = true) ou lacunas.
-  if (q.get("reconstructed") === "1") {
-    filters.push(sql`(${auditEvents.metadata}->>'reconstructed' = 'true' or ${auditEvents.action} in ('audit.gap', 'audit.reconstruction'))`);
-  }
   // Busca livre: ação (código ou nome em português), usuário, detalhe, request_id e conversa.
   const term = q.get("q")?.trim().slice(0, 100);
   if (term) {

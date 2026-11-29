@@ -62,8 +62,6 @@ export const AUDIT_LABELS: Record<AuditAction | string, string> = {
   "admin.model_deleted": "Admin removeu modelo",
   "admin.cap_updated": "Admin alterou orçamento",
   "user.anonymized": "Usuário excluído (anonimizado)",
-  "audit.gap": "Lacuna na auditoria",
-  "audit.reconstruction": "Reconstrução da auditoria",
 };
 
 export const auditLabel = (action: string) => AUDIT_LABELS[action] ?? action;

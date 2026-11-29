@@ -52,6 +52,10 @@ export function PotTab() {
           <ArrowDownRight className="size-4 text-muted-foreground" /> Gasto da plataforma por dia
         </h3>
         <DailyChart days={data?.byDay ?? []} />
+        <p className="text-xs text-muted-foreground">
+          O gasto da plataforma conta a partir do lançamento (29/11). O painel do provedor também inclui o desenvolvimento — essa parte entra aqui
+          como um lançamento único (“testes anteriores ao lançamento”).
+        </p>
       </div>
 
       {data?.viewerIsOwner && <EntryForm onSaved={async () => { await mutate(); await revalidateApi(); }} />}

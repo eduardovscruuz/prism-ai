@@ -57,7 +57,7 @@ const COLORS: Record<string, string> = {
 const CONTROL = "h-9 rounded-lg border border-input bg-white/[0.035] px-3 text-sm text-foreground transition-[border-color,box-shadow] outline-none hover:border-foreground/25 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/25";
 
 export function AuditView() {
-  const [filters, setFilters] = useState({ q: "", action: "", requestId: "", conversationId: "", from: "", to: "", reconstructed: "" });
+  const [filters, setFilters] = useState({ q: "", action: "", requestId: "", conversationId: "", from: "", to: "" });
   const [open, setOpen] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   // Busca com debounce: não consulta a cada tecla.
@@ -119,10 +119,6 @@ export function AuditView() {
         <label className="flex items-center gap-1.5 text-muted-foreground">
           até <input type="date" value={filters.to} onChange={(e) => set({ to: e.target.value })} className={CONTROL} aria-label="Até" />
         </label>
-        <label className={CONTROL + " flex cursor-pointer items-center gap-2"}>
-          <input type="checkbox" checked={filters.reconstructed === "1"} onChange={(e) => set({ reconstructed: e.target.checked ? "1" : "" })} />
-          Só reconstruídos e lacunas
-        </label>
         {filters.requestId && (
           <Chip onClear={() => set({ requestId: "" })}>request {filters.requestId.slice(0, 8)}</Chip>
         )}
@@ -157,15 +153,6 @@ export function AuditView() {
                     <td className="px-2 py-2 whitespace-nowrap">
                       <span className={cn("font-medium", COLORS[cat])}>{auditLabel(e.action)}</span>
                       {e.status === "failure" && <span className="ml-1.5 rounded bg-destructive/15 px-1 text-destructive">falha</span>}
-                      {Boolean((e.metadata as { reconstructed?: boolean }).reconstructed) && (
-                        <span
-                          className="ml-1.5 cursor-help rounded border border-spectrum-orange/40 bg-spectrum-orange/10 px-1 text-2xs text-spectrum-orange"
-                          title={`Reconstruído após o incidente de 28/11\nFonte: ${String((e.metadata as { source?: string }).source ?? "")}\nHorário original (aprox.): ${String((e.metadata as { original_time?: string }).original_time ?? "")}\nConfiança: ${String((e.metadata as { confidence?: string }).confidence ?? "")}`}
-                        >
-                          reconstruído
-                        </span>
-                      )}
-                      {e.action === "audit.gap" && <span className="ml-1.5 rounded bg-destructive/15 px-1 text-2xs text-destructive">lacuna</span>}
                       <span className="block font-mono text-xs text-muted-foreground">{e.action}</span>
                     </td>
                     {isAdmin && (
@@ -287,8 +274,6 @@ function describe(e: AuditEvent): string {
   const m = e.metadata as Record<string, unknown>;
   const changed = describeChanges(m);
   if (changed) return [changed, m.reason ? `motivo: ${m.reason}` : ""].filter(Boolean).join(" · ");
-  if (e.action === "audit.gap" || e.action === "audit.reconstruction") return String(m.summary ?? "");
-  if (m.reconstructed) return `${m.description ?? ""} · ${m.subject ?? ""}${m.original_time ? ` · original ~${m.original_time}` : ""}`;
   switch (e.action) {
     case "llm.called":
       return `${m.modelId} · ${PURPOSE[String(m.purpose)] ?? m.purpose} · ${m.inputTokens} → ${m.outputTokens} tokens${Number(m.cacheWriteTokens) || Number(m.cachedInputTokens) ? ` · cache ${m.cachedInputTokens} lidos / ${m.cacheWriteTokens ?? 0} gravados` : ""}`;

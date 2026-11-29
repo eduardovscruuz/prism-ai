@@ -37,7 +37,7 @@ export function AdminView() {
         <div className="space-y-14 px-4 pt-8 pb-24 md:px-8">
           <Block id="visao-geral" Icon={LayoutDashboard} title="Visão geral" hint="Números da plataforma agora.">
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <Kpi label="Gasto da plataforma" value={spend ? formatUsd(spend.totalUsd) : "—"} hint="chaves da plataforma, desde o início" />
+              <Kpi label="Gasto da plataforma" value={spend ? formatUsd(spend.totalUsd) : "—"} hint="chaves da plataforma, desde o lançamento (29/11)" />
               <Kpi label="Usuários ativos" value={String(active)} hint={pending ? `${pending} aguardando ativação` : "nenhum pendente"} accent={pending ? "warning" : undefined} />
               <Kpi label="Créditos Prism AI em contas" value={formatCreditsAsUsd(circulating)} hint="soma dos saldos disponíveis" />
               {isOwner ? (

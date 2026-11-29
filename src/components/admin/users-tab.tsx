@@ -49,7 +49,7 @@ export function UsersTab() {
       <div className="overflow-x-auto rounded-lg border">
         <table className="w-full text-left text-xs tabular-nums">
           <thead className="text-muted-foreground"><tr className="border-b">
-            {["Usuário", "Status", "Saldo", "Gasto", "Criado em", "Último acesso", ""].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}
+            {["Usuário", "Status", "Créditos Prism AI", "Gasto", "Criado em", "Último acesso", ""].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}
           </tr></thead>
           <tbody>
             {data?.users.map((u) => (
@@ -88,7 +88,7 @@ export function UsersTab() {
                         !u.isOwner && <DropdownMenuItem onClick={() => run(() => api(`/api/admin/users/${u.id}`, "PATCH", { status: "disabled" }), "Conta desativada.")}><PowerOff className="size-4" /> Desativar</DropdownMenuItem>
                       ))}
                       {(!u.isOwner || viewerIsOwner) && (
-                        <DropdownMenuItem onClick={() => setAdjusting(u)}><Coins className="size-4" /> Ajustar saldo</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => setAdjusting(u)}><Coins className="size-4" /> Ajustar créditos Prism AI</DropdownMenuItem>
                       )}
                       {viewerIsOwner && !u.isOwner && (
                         <DropdownMenuItem
@@ -133,12 +133,12 @@ function AdjustDialog({ user, onClose, onDone }: { user: AdminUser | null; onClo
     <Dialog open={!!user} onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Ajustar saldo de {user?.name}</DialogTitle>
+          <DialogTitle>Ajustar créditos Prism AI de {user?.name}</DialogTitle>
           <DialogDescription>{user?.email}</DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-2 gap-3 rounded-lg border p-3 text-sm tabular-nums">
-          <div><p className="text-xs text-muted-foreground">Saldo atual</p><p className="font-medium">{formatUsd(current)}</p></div>
-          <div><p className="text-xs text-muted-foreground">Novo saldo</p><p className="font-medium">{Number.isFinite(delta) ? formatUsd(current + delta) : "—"}</p></div>
+          <div><p className="text-xs text-muted-foreground">Atual</p><p className="font-medium">{formatUsd(current)}</p></div>
+          <div><p className="text-xs text-muted-foreground">Depois do ajuste</p><p className="font-medium">{Number.isFinite(delta) ? formatUsd(current + delta) : "—"}</p></div>
         </div>
         <label className="flex flex-col gap-1 text-xs text-muted-foreground">
           Valor em US$ (use − para retirar)

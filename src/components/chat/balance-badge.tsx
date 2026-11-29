@@ -31,7 +31,7 @@ export function BalanceBadge({ conversationId }: { conversationId: string | null
         )}
       >
         <Coins className="size-3.5" />
-        Saldo {formatCreditsAsUsd(data.creditBalance)}
+        <span className="hidden md:inline">Créditos Prism AI</span> {formatCreditsAsUsd(data.creditBalance)}
       </div>
     </div>
   );

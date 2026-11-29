@@ -12,6 +12,7 @@ export const GET = handler(async (req: Request) => {
   const { user } = await requireUser(req);
   const since = new Date(Date.now() - 30 * 24 * 3600 * 1000);
   const mine = and(eq(llmCalls.userId, user.id), gte(llmCalls.createdAt, since));
+  const platformOnly = and(mine, eq(llmCalls.byok, false));
 
   const totals = {
     calls: sql<number>`count(*)::int`,
@@ -24,14 +25,14 @@ export const GET = handler(async (req: Request) => {
   };
   const day = sql<string>`to_char(date_trunc('day', ${llmCalls.createdAt} at time zone 'America/Sao_Paulo'), 'YYYY-MM-DD')`;
 
-  const [[balance], byDay, byConversation, byModel, ledger, platformSpend] = await Promise.all([
+  const [[balance], byDay, byConversation, byModel, ledger, platformSpend, byokByProvider] = await Promise.all([
     db.select({ creditBalance: userTable.creditBalance }).from(userTable).where(eq(userTable.id, user.id)),
-    db.select({ day, ...totals }).from(llmCalls).where(mine).groupBy(day).orderBy(day),
+    db.select({ day, ...totals }).from(llmCalls).where(platformOnly).groupBy(day).orderBy(day),
     db
       .select({ conversationId: llmCalls.conversationId, title: conversations.title, ...totals })
       .from(llmCalls)
       .leftJoin(conversations, eq(conversations.id, llmCalls.conversationId))
-      .where(mine)
+      .where(platformOnly)
       .groupBy(llmCalls.conversationId, conversations.title)
       .orderBy(desc(sql`sum(${llmCalls.creditsCharged})`))
       .limit(15),
@@ -61,6 +62,12 @@ export const GET = handler(async (req: Request) => {
       .orderBy(desc(creditLedger.createdAt))
       .limit(30),
     user.role === "admin" ? getPlatformSpend() : Promise.resolve(null),
+    // Uso com a chave do próprio usuário (custo estimado pelo preço oficial; não sai dos créditos).
+    db
+      .select({ provider: llmCalls.provider, ...totals })
+      .from(llmCalls)
+      .where(and(mine, eq(llmCalls.byok, true)))
+      .groupBy(llmCalls.provider),
   ]);
 
   return NextResponse.json({
@@ -70,5 +77,6 @@ export const GET = handler(async (req: Request) => {
     byModel,
     ledger,
     platform: platformSpend,
+    byokByProvider,
   });
 });

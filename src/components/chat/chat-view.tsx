@@ -271,7 +271,7 @@ export function ChatView({ conversationId, title, initialMessages, initialModelI
       {blocked && (
         <div className="mx-auto w-full max-w-3xl shrink-0 px-4 pb-2">
           <div className="rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm">
-            <p className="font-medium">Seus créditos acabaram.</p>
+            <p className="font-medium">Seus créditos Prism AI acabaram.</p>
             <p className="mt-0.5 text-muted-foreground">
               O histórico continua disponível. Troque para um modelo gratuito no seletor ou use sua
               própria chave de API.

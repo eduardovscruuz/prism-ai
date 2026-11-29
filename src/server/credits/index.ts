@@ -27,7 +27,7 @@ export async function assertCanSpend(ctx: AuditContext, userId: string, conversa
     });
     throw new HttpError(
       402,
-      "Seus créditos acabaram. Cadastre sua própria chave em Configurações → Minhas chaves para continuar.",
+      "Seus créditos Prism AI acabaram. Use o modelo gratuito ou cadastre sua própria chave em Configurações → Minhas chaves.",
       "no_credits",
     );
   }

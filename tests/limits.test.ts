@@ -15,21 +15,24 @@ beforeAll(async () => {
 });
 
 describe("limites diários e acesso por modelo", () => {
-  it("Gemini gratuito: 20/dia; a 21ª fica acima do limite", async () => {
-    const u = await createUser({ status: "active" });
+  it("Gemini gratuito: 20/dia para a PLATAFORMA inteira (soma de todos os usuários)", async () => {
+    const a = await createUser({ status: "active" });
+    const b = await createUser({ status: "active" });
+    const c = await createUser({ status: "active" });
     const gemini = (await getModel("gemini-3.5-flash-lite"))!;
-    for (let i = 0; i < 20; i++) await countDailyMessage(u.id, gemini.id);
-    const a = (await accessFor(u.id))(gemini);
-    expect(a.dailyLimit).toBe(20);
-    expect(a.usedToday).toBe(20);
-    expect(a.usedToday >= a.dailyLimit!).toBe(true);
+    for (let i = 0; i < 15; i++) await countDailyMessage(a.id, gemini.id);
+    for (let i = 0; i < 5; i++) await countDailyMessage(b.id, gemini.id);
+    // C nunca usou, mas a plataforma já gastou as 20 do dia.
+    const access = (await accessFor(c.id))(gemini);
+    expect(access.dailyLimit).toBe(20);
+    expect(access.usedToday).toBeGreaterThanOrEqual(20);
   });
 
-  it("override do admin muda o limite só daquele usuário", async () => {
+  it("override por usuário não muda o limite (o limite é da plataforma)", async () => {
     const u = await createUser({ status: "active" });
     await db.insert(userModelAccess).values({ userId: u.id, modelId: "gemini-3.5-flash-lite", dailyMessageLimit: 50 });
     const a = (await accessFor(u.id))((await getModel("gemini-3.5-flash-lite"))!);
-    expect(a.dailyLimit).toBe(50);
+    expect(a.dailyLimit).toBe(20);
   });
 
   it("Sonnet fica com cadeado até o admin liberar", async () => {

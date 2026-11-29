@@ -1,6 +1,9 @@
 "use client";
 
-import { Coins, KeyRound, Layers, MoreHorizontal, Power, PowerOff, ShieldCheck, UserX } from "lucide-react";
+import { Coins, Layers, MoreHorizontal, Power, PowerOff, ShieldCheck, UserX } from "lucide-react";
+import { ProviderLogo } from "@/components/chat/provider-logo";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { PROVIDER_LABEL, type Provider } from "@/shared/models";
 import { useState } from "react";
 import { toast } from "sonner";
 import useSWR from "swr";
@@ -17,9 +20,13 @@ import { creditsToUsd, formatCredits, formatCreditsAsUsd, formatUsd } from "@/sh
 type AdminUser = {
   id: string; name: string; email: string; image: string | null; role: string;
   status: "pending" | "active" | "disabled"; emailVerified: boolean; creditBalance: number;
-  lastSeenAt: string | null; createdAt: string; spentUsd: number; isOwner: boolean;
+  lastSeenAt: string | null; createdAt: string; spentUsd: number; isOwner: boolean; creditsReceived: number;
+  providers: { provider: Provider; ownKey: boolean; active: boolean; models: { label: string; usable: boolean; via: string }[] }[];
 };
-type ModelAccess = { id: string; label: string; availability: string; grantedByDefault: boolean; defaultDailyLimit: number | null; enabled: boolean | null; dailyMessageLimit: number | null; usedToday: number };
+
+const when = (iso: string | null) =>
+  iso ? new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—";
+type ModelAccess = { id: string; label: string; provider?: Provider; availability: string; grantedByDefault: boolean; defaultDailyLimit: number | null; enabled: boolean | null; dailyMessageLimit: number | null; usedToday: number };
 
 const STATUS: Record<AdminUser["status"], { label: string; cls: string }> = {
   pending: { label: "pendente", cls: "bg-spectrum-orange/15 text-spectrum-orange" },
@@ -47,10 +54,10 @@ export function UsersTab() {
 
   return (
     <>
-      <div className="overflow-x-auto rounded-lg border">
+      <div className="overflow-x-auto rounded-xl border">
         <table className="w-full text-left text-[13px] whitespace-nowrap tabular-nums">
           <thead className="text-muted-foreground"><tr className="border-b">
-            {["Usuário", "Status", "Créditos Prism AI", "Gasto", "Criado em", "Último acesso", ""].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}
+            {["Usuário", "Status", "Saldo de créditos", "Gasto (créditos)", "Modelos", "Criado em", "Último acesso", ""].map((h) => <th key={h} className="px-3 py-2.5 font-medium">{h}</th>)}
           </tr></thead>
           <tbody>
             {data?.users.map((u) => (
@@ -71,11 +78,18 @@ export function UsersTab() {
                 <td className="px-3"><span className={cn("rounded px-1.5 py-0.5", STATUS[u.status].cls)}>{STATUS[u.status].label}</span></td>
                 <td className="px-3" title={formatCredits(u.creditBalance)}>
                   <span className="font-medium">{formatCreditsAsUsd(u.creditBalance)}</span>
-                  <span className="block text-xs text-muted-foreground">{formatCredits(u.creditBalance)}</span>
+                  <span className="block text-xs text-muted-foreground">disponível</span>
                 </td>
-                <td className="px-3">{formatUsd(u.spentUsd)}</td>
-                <td className="px-3 text-muted-foreground">{new Date(u.createdAt).toLocaleDateString("pt-BR")}</td>
-                <td className="px-3 text-muted-foreground">{u.lastSeenAt ? new Date(u.lastSeenAt).toLocaleString("pt-BR") : "—"}</td>
+                <td className="min-w-44 px-3">
+                  <UsedBar spentUsd={u.spentUsd} receivedCredits={u.creditsReceived} />
+                </td>
+                <td className="px-3">
+                  <button type="button" onClick={() => setAccess(u)} className="cursor-pointer rounded-md p-0.5 hover:bg-muted" aria-label={`Modelos de ${u.name}`}>
+                    <ProviderIcons providers={u.providers} />
+                  </button>
+                </td>
+                <td className="px-3 text-muted-foreground">{when(u.createdAt)}</td>
+                <td className="px-3 text-muted-foreground">{when(u.lastSeenAt)}</td>
                 <td className="px-3 text-right">
                   <DropdownMenu>
                     <DropdownMenuTrigger className="rounded p-1 hover:bg-muted" aria-label="Ações"><MoreHorizontal className="size-4" /></DropdownMenuTrigger>
@@ -98,8 +112,7 @@ export function UsersTab() {
                           <ShieldCheck className="size-4" /> {u.role === "admin" ? "Remover admin" : "Tornar admin"}
                         </DropdownMenuItem>
                       )}
-                      <DropdownMenuItem onClick={() => setAccess(u)}><Layers className="size-4" /> Modelos e limites</DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => run(() => api(`/api/admin/users/${u.id}/reset-password`, "POST"), "E-mail de redefinição enviado.")}><KeyRound className="size-4" /> Redefinir senha (e-mail)</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => setAccess(u)}><Layers className="size-4" /> Acesso a modelos</DropdownMenuItem>
                       {!u.isOwner && !u.email.startsWith("Usuário removido #") && (
                         <DropdownMenuItem variant="destructive" onClick={() => setRemoving(u)}><UserX className="size-4" /> Excluir (anonimizar)</DropdownMenuItem>
                       )}
@@ -187,10 +200,11 @@ function AdjustDialog({ user, onClose, onDone }: { user: AdminUser | null; onClo
 function AccessDialog({ user, onClose }: { user: AdminUser | null; onClose: () => void }) {
   const key = user ? `/api/admin/users/${user.id}/models` : null;
   const { data, mutate } = useSWR<{ models: ModelAccess[] }>(key, fetcher);
-  async function save(m: ModelAccess, patch: Partial<Pick<ModelAccess, "enabled" | "dailyMessageLimit">>) {
+  async function save(m: ModelAccess, enabled: boolean | null) {
     try {
-      await api(key!, "PUT", { modelId: m.id, enabled: patch.enabled !== undefined ? patch.enabled : m.enabled, dailyMessageLimit: patch.dailyMessageLimit !== undefined ? patch.dailyMessageLimit : m.dailyMessageLimit });
+      await api(key!, "PUT", { modelId: m.id, enabled, dailyMessageLimit: null });
       await mutate();
+      await revalidateApi();
       toast.success("Acesso atualizado.");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Falha");
@@ -198,48 +212,106 @@ function AccessDialog({ user, onClose }: { user: AdminUser | null; onClose: () =
   }
   return (
     <Dialog open={!!user} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent className="sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>Modelos de {user?.name}</DialogTitle>
-          <DialogDescription>Acesso “padrão” segue o catálogo. Limite vazio = usa o padrão do modelo.</DialogDescription>
+          <DialogTitle>Acesso a modelos · {user?.name}</DialogTitle>
+          <DialogDescription>
+            “Padrão” segue o catálogo. Limites diários são da plataforma (Administração → Modelos), iguais para todos.
+          </DialogDescription>
         </DialogHeader>
-        <table className="w-full text-left text-xs">
-          <thead className="text-muted-foreground"><tr><th className="py-1">Modelo</th><th>Acesso</th><th>Limite/dia</th><th>Hoje</th></tr></thead>
-          <tbody>
-            {data?.models.map((m) => (
-              <tr key={m.id} className="border-t">
-                <td className="py-2">{m.label}</td>
-                <td>
-                  <select
-                    className="h-7 rounded border bg-background px-1"
-                    value={m.enabled == null ? "default" : m.enabled ? "on" : "off"}
-                    onChange={(e) => save(m, { enabled: e.target.value === "default" ? null : e.target.value === "on" })}
-                  >
-                    <option value="default">padrão ({m.grantedByDefault ? "liberado" : "bloqueado"})</option>
-                    <option value="on">liberado</option>
-                    <option value="off">bloqueado</option>
-                  </select>
-                </td>
-                <td>
-                  <Input
-                    key={`${m.id}-${m.dailyMessageLimit}`}
-                    type="number"
-                    min={0}
-                    className="h-7 w-24"
-                    placeholder={m.defaultDailyLimit == null ? "sem limite" : String(m.defaultDailyLimit)}
-                    defaultValue={m.dailyMessageLimit ?? ""}
-                    onBlur={(e) => {
-                      const v = e.target.value === "" ? null : Number(e.target.value);
-                      if (v !== m.dailyMessageLimit) void save(m, { dailyMessageLimit: v });
-                    }}
-                  />
-                </td>
-                <td className="tabular-nums">{m.usedToday}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <ul className="divide-y rounded-lg border">
+          {data?.models.map((m) => {
+            const value = m.enabled == null ? "default" : m.enabled ? "on" : "off";
+            return (
+              <li key={m.id} className="flex flex-wrap items-center gap-3 px-3 py-2.5 text-sm">
+                <span className="min-w-0 flex-1">
+                  <span className="font-medium">{m.label}</span>
+                  <span className="block text-xs text-muted-foreground">
+                    padrão: {m.grantedByDefault ? "liberado" : "bloqueado"}
+                    {m.defaultDailyLimit != null && ` · ${m.usedToday}/${m.defaultDailyLimit} hoje na plataforma`}
+                  </span>
+                </span>
+                <span role="radiogroup" aria-label={`Acesso ao ${m.label}`} className="inline-flex rounded-lg border p-0.5">
+                  {(
+                    [
+                      ["default", "Padrão"],
+                      ["on", "Liberado"],
+                      ["off", "Bloqueado"],
+                    ] as const
+                  ).map(([v, label]) => (
+                    <button
+                      key={v}
+                      type="button"
+                      role="radio"
+                      aria-checked={value === v}
+                      onClick={() => save(m, v === "default" ? null : v === "on")}
+                      className={cn(
+                        "cursor-pointer rounded-md px-2.5 py-1 text-xs transition-colors",
+                        value === v
+                          ? v === "on"
+                            ? "bg-spectrum-green/15 font-medium text-spectrum-green"
+                            : v === "off"
+                              ? "bg-spectrum-red/15 font-medium text-spectrum-red"
+                              : "bg-secondary font-medium text-foreground"
+                          : "text-muted-foreground hover:text-foreground",
+                      )}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Quanto dos créditos recebidos a conta já gastou (não existe teto fixo: o limite é o saldo de cada um). */
+function UsedBar({ spentUsd, receivedCredits }: { spentUsd: number; receivedCredits: number }) {
+  const received = creditsToUsd(receivedCredits);
+  const pct = received > 0 ? Math.min(100, (spentUsd / received) * 100) : 0;
+  return (
+    <div title={`Gastou ${formatUsd(spentUsd)} de ${formatUsd(received)} recebidos`}>
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="font-medium">{formatUsd(spentUsd)}</span>
+        <span className="text-xs text-muted-foreground">{received > 0 ? `${pct.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}% de ${formatUsd(received)}` : "sem créditos recebidos"}</span>
+      </div>
+      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted">
+        <div
+          className={cn("h-full rounded-full", pct >= 90 ? "bg-spectrum-red" : pct >= 60 ? "bg-spectrum-orange" : "bg-spectrum-green")}
+          style={{ width: `${pct > 0 ? Math.max(2, pct) : 0}%` }}
+        />
+      </div>
+    </div>
+  );
+}
+
+/** Ícones dos provedores: acesos quando a conta pode usar algum modelo dele; tooltip com o detalhe. */
+function ProviderIcons({ providers }: { providers: AdminUser["providers"] }) {
+  return (
+    <TooltipProvider delay={120}>
+      <span className="flex items-center gap-1.5">
+        {providers.map((p) => (
+          <Tooltip key={p.provider}>
+            <TooltipTrigger render={<span />} className={cn("grid size-6 place-items-center rounded-md border transition-opacity", p.active ? "opacity-100" : "opacity-25 grayscale")}>
+              <ProviderLogo provider={p.provider} />
+            </TooltipTrigger>
+            <TooltipContent className="block max-w-64 text-left text-[13px] leading-snug">
+              <span className="block font-medium">{PROVIDER_LABEL[p.provider]}</span>
+              {p.models.map((m) => (
+                <span key={m.label} className="block">
+                  {m.usable ? "●" : "○"} {m.label} — {m.via}
+                </span>
+              ))}
+              {p.ownKey && <span className="block">Tem chave própria cadastrada.</span>}
+              <span className="mt-1 block opacity-70">Clique para editar o acesso.</span>
+            </TooltipContent>
+          </Tooltip>
+        ))}
+      </span>
+    </TooltipProvider>
   );
 }

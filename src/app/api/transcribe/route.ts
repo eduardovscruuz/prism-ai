@@ -43,7 +43,7 @@ export const POST = handler(async (req: Request) => {
       status: "failure",
       metadata: { modelId: model.id, limit: access.dailyLimit, used: access.usedToday, via: "voice" },
     });
-    throw new HttpError(429, `Você usou ${access.usedToday} de ${access.dailyLimit} mensagens hoje neste modelo.`, "daily_limit");
+    throw new HttpError(429, `${model.label} atingiu o limite da plataforma de ${access.dailyLimit} mensagens hoje (nível gratuito do provedor, compartilhado por todos). Use o Claude Haiku ou sua própria chave.`, "daily_limit");
   }
   if (!credential.byok) await countDailyMessage(user.id, model.id);
 

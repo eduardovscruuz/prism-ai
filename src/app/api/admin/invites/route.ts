@@ -11,12 +11,12 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export const GET = handler(async (req: Request) => {
-  await requireUser(req, { admin: true });
+  await requireUser(req, { owner: true });
   return NextResponse.json({ invites: await db.select().from(inviteCodes).orderBy(desc(inviteCodes.createdAt)) });
 });
 
 export const POST = handler(async (req: Request) => {
-  const { user, ctx } = await requireUser(req, { admin: true });
+  const { user, ctx } = await requireUser(req, { owner: true });
   const body = inviteSchema.safeParse(await readJson(req));
   if (!body.success) throw new HttpError(400, body.error.issues[0]?.message ?? "Dados inválidos");
   const code = normalizeCode(body.data.code);

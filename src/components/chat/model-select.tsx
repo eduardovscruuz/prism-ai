@@ -82,7 +82,7 @@ export function ModelSelect({ models, value, onChange, disabled }: Props) {
                   {m.viaByok && <span className="ml-2 text-xs text-muted-foreground">sua chave</span>}
                   {m.dailyLimit != null && (
                     <span className="ml-2 text-xs tabular-nums text-muted-foreground">
-                      {m.usedToday}/{m.dailyLimit} hoje
+                      {m.usedToday}/{m.dailyLimit} hoje na plataforma
                     </span>
                   )}
                   {m.longContextAbove != null && (

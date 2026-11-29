@@ -15,8 +15,10 @@ type SpendData = { totalUsd: number };
 
 /** Painel único de administração: visão geral no topo e seções na mesma página. */
 export function AdminView() {
-  const { data: users } = useSWR<UsersData>("/api/admin/users", fetcher);
-  const { data: invites } = useSWR<InvitesData>("/api/admin/invites", fetcher);
+  const { data: users } = useSWR<UsersData & { viewerIsOwner?: boolean }>("/api/admin/users", fetcher);
+  const isOwner = users?.viewerIsOwner ?? false;
+  // Códigos de convite: só o dono vê (a API também recusa para outros admins).
+  const { data: invites } = useSWR<InvitesData>(isOwner ? "/api/admin/invites" : null, fetcher);
   const { data: spend } = useSWR<SpendData>("/api/admin/pot", fetcher);
 
   const active = users?.users.filter((u) => u.status === "active").length ?? 0;
@@ -32,13 +34,17 @@ export function AdminView() {
         <h1 className="text-sm font-medium">Administração</h1>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-6xl space-y-14 px-4 pt-8 pb-24">
+        <div className="space-y-14 px-4 pt-8 pb-24 md:px-8">
           <Block id="visao-geral" Icon={LayoutDashboard} title="Visão geral" hint="Números da plataforma agora.">
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               <Kpi label="Gasto da plataforma" value={spend ? formatUsd(spend.totalUsd) : "—"} hint="chaves da plataforma, desde o início" />
               <Kpi label="Usuários ativos" value={String(active)} hint={pending ? `${pending} aguardando ativação` : "nenhum pendente"} accent={pending ? "warning" : undefined} />
               <Kpi label="Créditos Prism AI em contas" value={formatCreditsAsUsd(circulating)} hint="soma dos saldos disponíveis" />
-              <Kpi label="Convites ativos" value={String(activeInvites)} hint={`${redemptions} resgates no total`} />
+              {isOwner ? (
+                <Kpi label="Convites ativos" value={String(activeInvites)} hint={`${redemptions} resgates no total`} />
+              ) : (
+                <Kpi label="Contas no total" value={String(users?.users.length ?? 0)} hint="inclui pendentes e desativadas" />
+              )}
             </div>
           </Block>
 
@@ -46,9 +52,6 @@ export function AdminView() {
             <UsersTab />
           </Block>
 
-          <Block id="convites" Icon={Ticket} title="Códigos de convite" hint="Códigos que ativam contas e concedem créditos.">
-            <InvitesTab />
-          </Block>
 
           <Block id="modelos" Icon={Layers} title="Modelos" hint="Preços oficiais, disponibilidade, limites e compactação. Vale em até 30 s, sem deploy.">
             <ModelsTab />
@@ -57,6 +60,12 @@ export function AdminView() {
           <Block id="orcamento" Icon={Wallet} title="Orçamento da plataforma" hint="O limite real é o saldo pré-pago em cada provedor; aqui fica o gasto registrado.">
             <PotTab />
           </Block>
+
+          {isOwner && (
+          <Block id="convites" Icon={Ticket} title="Códigos de convite" hint="Só o dono vê esta seção. Os códigos ativam contas e concedem créditos; envie-os só por e-mail.">
+            <InvitesTab />
+          </Block>
+          )}
         </div>
       </div>
     </div>

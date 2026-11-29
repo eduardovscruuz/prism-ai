@@ -35,15 +35,6 @@ export function PotTab() {
         </ul>
         <p className="mt-3 text-xs text-muted-foreground">Compare com o painel de cada provedor (ex.: console da Anthropic → Usage).</p>
       </div>
-      <div className="rounded-lg border p-5 text-sm text-muted-foreground">
-        <p className="font-medium text-foreground">Como funciona o limite</p>
-        <p className="mt-1">
-          O orçamento da plataforma é o saldo pré-pago na conta de cada provedor (ex.: créditos da Anthropic, sem recarga automática).
-          Não há teto editável no app: quando o saldo do provedor acaba, as respostas com a chave da plataforma param e o usuário
-          vê “O orçamento da plataforma para este modelo acabou”. Chaves próprias (BYOK) e o Gemini gratuito não entram nesse gasto.
-        </p>
-        <p className="mt-2">Por usuário, o limite é o saldo de créditos de cada conta (definido por convite ou ajuste do admin).</p>
-      </div>
     </div>
   );
 }

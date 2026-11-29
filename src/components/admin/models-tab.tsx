@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import useSWR from "swr";
@@ -63,10 +63,10 @@ export function ModelsTab() {
         <p className="text-xs text-muted-foreground">Preços em US$ por 1 milhão de tokens (entrada / cache / saída).</p>
         <Button size="sm" onClick={() => setEditing({ model: EMPTY, isNew: true })}><Plus className="size-4" /> Novo modelo</Button>
       </div>
-      <div className="overflow-x-auto rounded-lg border">
+      <div className="overflow-x-auto rounded-xl border">
         <table className="w-full text-left text-[13px] whitespace-nowrap tabular-nums">
           <thead className="text-muted-foreground"><tr className="border-b">
-            {["Modelo", "Disponibilidade", "Preço (in/cache/out)", "Janela", "Compacta em", "Limite/dia", ""].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}
+            {["Modelo", "Disponibilidade", "Preço (in/cache/out)", "Janela", "Compacta em", "Limite (plataforma)", ""].map((h) => <th key={h} className="px-3 py-2.5 font-medium">{h}</th>)}
           </tr></thead>
           <tbody>
             {data?.models.map((m) => (
@@ -76,10 +76,20 @@ export function ModelsTab() {
                 <td className="px-3">{m.priceInput} / {m.priceCachedInput} / {m.priceOutput}{m.longContextThreshold && <span className="text-muted-foreground"> · &gt;{m.longContextThreshold / 1000}k</span>}</td>
                 <td className="px-3">{(m.contextWindow / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 0 })} mil</td>
                 <td className="px-3">{(m.compactionThresholdTokens / 1000).toLocaleString("pt-BR")} mil</td>
-                <td className="px-3">{m.dailyMessageLimit ?? "—"}</td>
+                <td className="px-3">
+                  {m.dailyMessageLimit != null ? (
+                    <span><span className="font-medium">{m.dailyMessageLimit}</span> <span className="text-muted-foreground">mensagens/dia</span></span>
+                  ) : m.availability === "byok" ? (
+                    <span className="text-muted-foreground">chave do usuário</span>
+                  ) : (
+                    <span className="text-muted-foreground" title="Sem limite por mensagens: vale o saldo pré-pago no provedor (Orçamento) e o saldo de créditos de cada conta.">saldo no provedor</span>
+                  )}
+                </td>
                 <td className="px-3 text-right whitespace-nowrap">
-                  <Button size="sm" variant="ghost" onClick={() => setEditing({ model: m, isNew: false })}>Editar</Button>
-                  <Button size="sm" variant="ghost" onClick={() => remove(m)}>Remover</Button>
+                  <div className="inline-flex gap-1.5">
+                    <Button size="sm" variant="outline" onClick={() => setEditing({ model: m, isNew: false })}><Pencil /> Editar</Button>
+                    <Button size="sm" variant="destructive" onClick={() => remove(m)}><Trash2 /> Remover</Button>
+                  </div>
                 </td>
               </tr>
             ))}

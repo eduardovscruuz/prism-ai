@@ -144,3 +144,21 @@ Checklist no dia:
 - ✅ Cabeçalhos de seção no padrão da Administração (ícone + título + subtítulo).
 - ✅ Barra fixa só com as abas; a busca foi para o corpo, antes de tudo.
 - ✅ Modo demo de compactação com texto claro: simula uma janela pequena (ex.: 3.000 tokens) só para demonstrar; no uso normal o Haiku compacta perto de 80 mil.
+
+### Administração
+- ✅ Tela cheia (sem largura máxima).
+- ✅ Usuários: dono sempre primeiro; colunas "Saldo de créditos" e "Gasto (créditos)" com barra de % gasto dos créditos recebidos
+  (não existe teto fixo por conta: o limite é o saldo de cada uma); "Criado em" e "Último acesso" no mesmo formato dd/mm/aaaa, hh:mm.
+- ✅ Coluna **Modelos** com os ícones dos provedores (Anthropic, OpenAI, Google): acesos quando a conta pode usar algum modelo daquele provedor,
+  apagados quando não; tooltip lista cada modelo (plataforma / chave própria / bloqueado); clique abre "Acesso a modelos".
+- ✅ "Acesso a modelos" refeito (Padrão / Liberado / Bloqueado por modelo, sem limite por usuário).
+- ✅ Limite diário agora é **da plataforma** (soma de todos os usuários — é o nível gratuito do Gemini, por chave), definido só em Modelos.
+  Mensagem: "Gemini atingiu o limite da plataforma de 20 mensagens hoje (…compartilhado por todos)". Teste atualizado.
+- ✅ Removido "Redefinir senha" do admin (o dono não redefine senha de ninguém; a pessoa usa "Esqueci minha senha"). Rota apagada.
+- ✅ Menus de ações sem quebra de linha (largura do menu não segue mais o botão "⋯").
+- ✅ Códigos de convite: seção e API **só para o dono**, no fim da página.
+- ✅ Modelos: coluna "Limite (plataforma)" explícita ("20 mensagens/dia", "saldo no provedor", "chave do usuário"); Editar/Remover estilizados.
+- ✅ "Como funciona o limite" saiu do Orçamento (foi para Seu uso).
+- ⏳ Saldo da Anthropic no app: a Anthropic não expõe o saldo pré-pago por API (o console mostra; a Admin API dá relatórios de uso/custo).
+  Alternativa possível: o dono informa o saldo em Orçamento (valor + data) e o app desconta o gasto registrado desde então.
+- ➖ Filtro "Só reconstruídos e lacunas" da Auditoria: sai no go-live, junto com a reconstrução.

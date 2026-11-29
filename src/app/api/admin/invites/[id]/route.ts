@@ -14,7 +14,7 @@ type Params = { params: Promise<{ id: string }> };
 
 /** Usos do código (quem resgatou e quando). */
 export const GET = handler(async (req: Request, { params }: Params) => {
-  await requireUser(req, { admin: true });
+  await requireUser(req, { owner: true });
   const { id } = await params;
   const rows = await db
     .select({
@@ -32,7 +32,7 @@ export const GET = handler(async (req: Request, { params }: Params) => {
 });
 
 export const PATCH = handler(async (req: Request, { params }: Params) => {
-  const { ctx } = await requireUser(req, { admin: true });
+  const { ctx } = await requireUser(req, { owner: true });
   const { id } = await params;
   const body = inviteSchema.omit({ code: true }).partial().safeParse(await readJson(req));
   if (!body.success) throw new HttpError(400, "Dados inválidos");

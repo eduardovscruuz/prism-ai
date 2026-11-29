@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq, sql } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
 import type { ModelInfo, PublicModel } from "@/shared/models";
 import { db } from "@/server/db";
 import { dailyUsage, models, userModelAccess, userSettings } from "@/server/db/schema";
@@ -94,10 +94,12 @@ export async function accessFor(userId: string) {
   const [own, overrides, usage] = await Promise.all([
     byokProviders(userId),
     db.select().from(userModelAccess).where(eq(userModelAccess.userId, userId)),
+    // Limite diário é da PLATAFORMA (ex.: nível gratuito do Gemini vale para a chave inteira): soma de todos os usuários hoje.
     db
-      .select({ modelId: dailyUsage.modelId, messages: dailyUsage.messages })
+      .select({ modelId: dailyUsage.modelId, messages: sql<number>`coalesce(sum(${dailyUsage.messages}),0)::int` })
       .from(dailyUsage)
-      .where(and(eq(dailyUsage.userId, userId), eq(dailyUsage.day, todaySaoPaulo()))),
+      .where(eq(dailyUsage.day, todaySaoPaulo()))
+      .groupBy(dailyUsage.modelId),
   ]);
   const byModel = new Map(overrides.map((o) => [o.modelId, o]));
   const used = new Map(usage.map((u) => [u.modelId, u.messages]));
@@ -127,7 +129,7 @@ export async function accessFor(userId: string) {
       viaByok: false,
       platformAllowed: true,
       usedToday,
-      dailyLimit: override?.dailyMessageLimit ?? m.dailyMessageLimit,
+      dailyLimit: m.dailyMessageLimit,
     };
   };
 }

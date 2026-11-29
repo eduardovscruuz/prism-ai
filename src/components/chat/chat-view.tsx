@@ -347,6 +347,7 @@ export function ChatView({ conversationId, title, initialMessages, initialModelI
               type="button"
               size="icon"
               variant="ghost"
+              className="text-spectrum-blue hover:bg-spectrum-blue/10 hover:text-spectrum-blue"
               aria-label="Anexar imagem ou PDF"
               title="Anexar imagem ou PDF"
               disabled={blocked || busy}
@@ -363,8 +364,15 @@ export function ChatView({ conversationId, title, initialMessages, initialModelI
             {currentModel?.supports.reasoning && <EffortSelect value={effort} onChange={changeEffort} disabled={busy} />}
             <ModelSelect models={models} value={modelId} onChange={changeModel} disabled={busy} />
             {busy ? (
-              <Button type="button" size="icon" variant="secondary" onClick={() => stop()} aria-label="Parar">
-                <Square className="size-4" />
+              <Button
+                type="button"
+                size="icon"
+                onClick={() => stop()}
+                aria-label="Parar"
+                title="Parar resposta"
+                className="bg-spectrum-red text-white shadow-[0_0_18px_-4px_var(--spectrum-red)] hover:bg-spectrum-red/85"
+              >
+                <Square className="size-3.5 fill-current" />
               </Button>
             ) : (
               <Button
@@ -372,6 +380,8 @@ export function ChatView({ conversationId, title, initialMessages, initialModelI
                 size="icon"
                 disabled={(!input.trim() && attachments.length === 0) || blocked || pending.length > 0}
                 aria-label="Enviar"
+                title="Enviar (Enter)"
+                className="bg-spectrum-green text-black shadow-[0_0_18px_-4px_var(--spectrum-green)] hover:bg-spectrum-green/85 disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none disabled:opacity-100"
               >
                 <ArrowUp className="size-4" />
               </Button>

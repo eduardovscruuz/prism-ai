@@ -117,3 +117,9 @@ Checklist no dia:
    ⏳ Endereço e foto do remetente: o Gmail SMTP só envia como a conta autenticada, e a foto é a da conta Google que envia.
    Para não aparecer o seu e-mail/foto: criar uma conta Gmail do app (ex.: "Prism AI", com a logo como foto), gerar senha de app e trocar
    `SMTP_USER`/`SMTP_PASS` no Railway (e `SMTP_FROM` se estiver definido). Endereço inventado (ex.: @prism.ai.com) seria rejeitado/spam (SPF/DMARC).
+7. ✅ "Sair" volta para a linha do usuário: ícone pequeno em vermelho vibrante, com brilho no hover.
+8. ✅ Pontos de cor: anexar = azul, ditar = violeta, enviar = verde (com brilho; cinza quando desabilitado), parar = vermelho;
+   na sidebar, o ícone da página ativa ganha a cor dela (Uso verde, Auditoria azul, Configurações violeta, Administração laranja).
+9. ✅ Transição entre páginas de verdade: `<ViewTransition>` do React 19.3 no `(chat)/template.tsx` (View Transitions API do navegador):
+   a página que sai faz fade-out (140 ms) e a nova entra com fade-in + leve subida (240 ms). Sidebar parada. Testado: 3 navegações = 3 transições.
+   Sem suporte do navegador, navega normal; com reduced-motion, instantâneo.

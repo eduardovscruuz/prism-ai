@@ -95,6 +95,7 @@ export function VoiceButton({ onText, disabled }: { onText: (text: string) => vo
       type="button"
       size="icon"
       variant="ghost"
+      className="text-spectrum-violet hover:bg-spectrum-violet/10 hover:text-spectrum-violet"
       aria-label="Ditar por voz"
       title="Ditar por voz (até 60 s)"
       disabled={disabled || state === "transcribing"}

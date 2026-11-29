@@ -172,3 +172,22 @@
 @media (prefers-reduced-motion: reduce) {
   .settings-section[data-flash] { animation: none; outline: 2px solid var(--spectrum-blue); outline-offset: 8px; }
 }
+
+/* Transição entre páginas (View Transitions API via <ViewTransition> do React). */
+@keyframes page-fade-out {
+  to { opacity: 0; }
+}
+@keyframes page-fade-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+::view-transition-old(.page) {
+  animation: page-fade-out 140ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+::view-transition-new(.page) {
+  animation: page-fade-in 240ms cubic-bezier(0.23, 1, 0.32, 1) 90ms both;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(.page),
+  ::view-transition-new(.page) { animation-duration: 1ms; animation-delay: 0ms; }
+}

@@ -594,3 +594,14 @@ Usuários (foto, nome, e-mail, status, saldo e gasto em US$, criado em, último 
 - [x] Prompt injection: conteúdo de tools é tratado como dado; tools MCP de escrita só com opt-in.
 - [x] Erros sem stack trace para o cliente; contas pending/disabled bloqueadas em toda a API; rotas admin exigem `role = admin`.
 - [x] Ledger e auditoria append-only por trigger (teste).
+
+### 18.7 Rodada de 28/11 à noite (implementada)
+- **Reconciliação:** `platform_spend_adjustments` — lançamentos manuais para o gasto do app bater com o painel do provedor.
+- **Auditoria com antes → depois:** toda alteração grava `metadata.changes` (`{ campo: { from, to } }`); a tela mostra "campo: A → B".
+- **Dono × admin:** `OWNER_EMAILS` (fallback `ADMIN_EMAILS`) define o dono protegido; só ele torna/remove admin (`admin.role_changed`). Sem conta admin compartilhada.
+- **Esforço por conversa:** `conversations.reasoning_effort` (low/medium/high) → Anthropic `effort`, Gemini `thinkingLevel`, OpenAI `reasoningEffort`; oculto sem `models.supports_reasoning`; raciocínio cobrado como saída; `llm.called` registra `effort`.
+- **Arquivos:** tool `gerar_arquivo` (md/txt/csv/json ≤ 200 KB) → `files.kind = document`, card com Baixar, `file.generated`, funciona no link compartilhado. Botão Copiar em mensagens e blocos de código.
+- **Cache:** system prompt só com a data; tools em ordem determinística (nativas, depois MCP, por nome); Uso mostra cache lido/gravado. Medido em produção: 2ª mensagem no Haiku leu 1.217 tokens do cache.
+- **Compactação:** `models.compaction_threshold_tokens` (Haiku 80 mil, demais 150 mil), editável no Admin; modo demo do usuário tem prioridade (75% da janela demo).
+- **Uso:** seções "Créditos Prism AI" e "Minhas chaves" (BYOK por provedor, custo estimado).
+- **pgvector 0.8.7** habilitado no Postgres (base para RAG do histórico).

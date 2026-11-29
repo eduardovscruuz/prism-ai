@@ -58,6 +58,13 @@ Navegador ── HTTPS ──▶ Railway: Next.js 16 (telas + /api/**), servidor
 - **Contas:** ativação por convite (transação com `SELECT … FOR UPDATE`). O dono (`OWNER_EMAILS`) é admin protegido — não pode ser rebaixado, desativado nem ter o saldo alterado por outro admin — e é o único que promove/rebaixa admins.
 - **Segurança:** chaves (BYOK e MCP) cifradas com AES-256-GCM e AAD por usuário; token de compartilhamento só como hash; IDOR coberto por teste; SSRF bloqueado nas URLs de MCP; markdown sanitizado; upload validado por magic bytes; rate limits; cabeçalhos de segurança.
 
+## Banco: pgvector disponível (base para o próximo passo)
+
+Verificado em 28/11/2026 no Postgres do Railway (PostgreSQL 18.7): a extensão **pgvector 0.8.7** está disponível e foi
+habilitada com `CREATE EXTENSION IF NOT EXISTS vector` (teste de distância cosseno OK). Nenhuma tabela usa vetores ainda.
+Próximo passo planejado: a tool `buscar_no_historico` — RAG híbrido (pgvector + full-text do Postgres) sobre as mensagens
+de cada conversa, para recuperar detalhes exatos depois de uma compactação.
+
 ## Limitações conhecidas e próximos passos
 
 - **Login com Microsoft pendente:** implementado, mas atrás de variáveis (`MICROSOFT_CLIENT_ID`/`SECRET`) — o botão só aparece quando forem configuradas.

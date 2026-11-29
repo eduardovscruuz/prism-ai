@@ -354,7 +354,7 @@ export const POST = handler(async (req: Request) => {
       const cached = withPromptCache(
         model.provider,
         context.instructions,
-        await convertToModelMessages(context.resolved.messages, { tools }),
+        await convertToModelMessages(withoutOldReasoning(context.resolved.messages, continuing?.id ?? null), { tools }),
       );
       const effort = conversation.reasoningEffort;
       const result = streamText({
@@ -506,6 +506,20 @@ function withPromptCache(
   const last = out[out.length - 1];
   out[out.length - 1] = { ...last, providerOptions: { ...last.providerOptions, ...CACHE } } as ModelMessage;
   return { instructions: { role: "system", content: instructions, providerOptions: CACHE }, messages: out };
+}
+
+/**
+ * Não reenvia o "pensamento" (reasoning) de respostas antigas. Na Anthropic ele vem assinado e preso ao
+ * prefixo exato da conversa; depois de compactação, troca de modelo ou resumo, a assinatura não bate e a API
+ * recusa ("Invalid signature in thinking block"). O modelo não precisa dele: só a resposta em andamento
+ * (continuação após Permitir/Negar) mantém o próprio pensamento, como a API exige no uso de tools.
+ */
+function withoutOldReasoning<M extends { id: string; role: string; parts: unknown[] }>(messages: M[], keepId: string | null): M[] {
+  return messages.map((m) =>
+    m.role !== "assistant" || m.id === keepId
+      ? m
+      : { ...m, parts: m.parts.filter((p) => (p as { type?: string }).type !== "reasoning") },
+  );
 }
 
 /**

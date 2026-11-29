@@ -40,9 +40,6 @@ export const env = {
       .map((e) => e.trim().toLowerCase())
       .filter(Boolean);
   },
-  get COMPACTION_THRESHOLD() {
-    return number("COMPACTION_THRESHOLD", 0.75);
-  },
   get DEFAULT_MODEL_ID() {
     return process.env.DEFAULT_MODEL_ID;
   },

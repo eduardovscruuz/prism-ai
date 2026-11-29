@@ -43,6 +43,7 @@ function toModelInfo(r: Row): ModelInfo {
     sortOrder: r.sortOrder,
     grantedByDefault: r.grantedByDefault,
     dailyMessageLimit: r.dailyMessageLimit,
+    compactionThresholdTokens: r.compactionThresholdTokens,
   };
 }
 

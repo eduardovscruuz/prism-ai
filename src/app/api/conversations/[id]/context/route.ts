@@ -32,7 +32,7 @@ export const GET = handler(async (req: Request, { params }: { params: Promise<{ 
   const data: ContextPanelData = {
     modelId: model.id,
     window,
-    trigger: compactionTrigger(window),
+    trigger: compactionTrigger(model, demoLimit),
     demo: demoLimit != null,
     windowReason:
       demoLimit != null && window === demoLimit

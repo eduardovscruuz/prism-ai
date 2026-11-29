@@ -17,6 +17,7 @@ type Model = {
   priceInputLong: number | null; priceCachedInputLong: number | null; priceOutputLong: number | null;
   priceCacheWriteLong: number | null; availability: "included" | "free" | "byok" | "disabled";
   grantedByDefault: boolean; dailyMessageLimit: number | null; isDefault: boolean; badge: string | null; sortOrder: number;
+  supportsReasoning: boolean; compactionThresholdTokens: number;
 };
 
 const EMPTY: Model = {
@@ -25,17 +26,19 @@ const EMPTY: Model = {
   priceCachedInput: 0, priceOutput: 0, priceCacheWrite: null, longContextThreshold: null, priceInputLong: null,
   priceCachedInputLong: null, priceOutputLong: null, priceCacheWriteLong: null, availability: "byok",
   grantedByDefault: true, dailyMessageLimit: null, isDefault: false, badge: null, sortOrder: 100,
+  supportsReasoning: false, compactionThresholdTokens: 150_000,
 };
 
-const NUM: (keyof Model)[] = ["contextWindow", "maxOutputTokens", "priceInput", "priceCachedInput", "priceOutput", "priceCacheWrite", "longContextThreshold", "priceInputLong", "priceCachedInputLong", "priceOutputLong", "priceCacheWriteLong", "dailyMessageLimit", "sortOrder"];
+const NUM: (keyof Model)[] = ["contextWindow", "maxOutputTokens", "priceInput", "priceCachedInput", "priceOutput", "priceCacheWrite", "longContextThreshold", "priceInputLong", "priceCachedInputLong", "priceOutputLong", "priceCacheWriteLong", "dailyMessageLimit", "compactionThresholdTokens", "sortOrder"];
 const NULLABLE = new Set<keyof Model>(["priceCacheWrite", "longContextThreshold", "priceInputLong", "priceCachedInputLong", "priceOutputLong", "priceCacheWriteLong", "dailyMessageLimit", "badge"]);
-const BOOL: (keyof Model)[] = ["supportsVision", "supportsPdf", "supportsTools", "supportsAudioInput", "grantedByDefault", "isDefault"];
+const BOOL: (keyof Model)[] = ["supportsVision", "supportsPdf", "supportsTools", "supportsAudioInput", "supportsReasoning", "grantedByDefault", "isDefault"];
 const LABELS: Partial<Record<keyof Model, string>> = {
   id: "id interno", apiModelId: "id na API", label: "Nome", contextWindow: "Janela (tokens)", maxOutputTokens: "Saída máx.",
   priceInput: "Entrada $/MTok", priceCachedInput: "Cache leitura", priceOutput: "Saída", priceCacheWrite: "Cache escrita",
   longContextThreshold: "Faixa longa acima de", priceInputLong: "Entrada (longa)", priceCachedInputLong: "Cache leitura (longa)",
   priceOutputLong: "Saída (longa)", priceCacheWriteLong: "Cache escrita (longa)", dailyMessageLimit: "Limite/dia", sortOrder: "Ordem", badge: "Selo",
-  supportsVision: "Vision", supportsPdf: "PDF", supportsTools: "Tools", supportsAudioInput: "Áudio", grantedByDefault: "Liberado por padrão", isDefault: "Padrão",
+  supportsVision: "Vision", supportsPdf: "PDF", supportsTools: "Tools", supportsAudioInput: "Áudio", supportsReasoning: "Esforço/raciocínio", grantedByDefault: "Liberado por padrão", isDefault: "Padrão",
+  compactionThresholdTokens: "Compactar ao passar de (tokens)",
 };
 
 export function ModelsTab() {
@@ -62,7 +65,7 @@ export function ModelsTab() {
       <div className="overflow-x-auto rounded-lg border">
         <table className="w-full text-left text-xs tabular-nums">
           <thead className="text-muted-foreground"><tr className="border-b">
-            {["Modelo", "Disponibilidade", "Preço (in/cache/out)", "Janela", "Limite/dia", ""].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}
+            {["Modelo", "Disponibilidade", "Preço (in/cache/out)", "Janela", "Compacta em", "Limite/dia", ""].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}
           </tr></thead>
           <tbody>
             {data?.models.map((m) => (
@@ -70,7 +73,8 @@ export function ModelsTab() {
                 <td className="px-3 py-2"><p className="font-medium">{m.label}{m.isDefault && <span className="ml-1.5 rounded bg-primary/15 px-1 text-[10px] text-primary">padrão</span>}</p><p className="font-mono text-muted-foreground">{m.apiModelId}</p></td>
                 <td className="px-3">{m.availability}{!m.grantedByDefault && " · sob liberação"}</td>
                 <td className="px-3">{m.priceInput} / {m.priceCachedInput} / {m.priceOutput}{m.longContextThreshold && <span className="text-muted-foreground"> · &gt;{m.longContextThreshold / 1000}k</span>}</td>
-                <td className="px-3">{(m.contextWindow / 1000).toLocaleString("pt-BR")}k</td>
+                <td className="px-3">{(m.contextWindow / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 0 })} mil</td>
+                <td className="px-3">{(m.compactionThresholdTokens / 1000).toLocaleString("pt-BR")} mil</td>
                 <td className="px-3">{m.dailyMessageLimit ?? "—"}</td>
                 <td className="px-3 text-right whitespace-nowrap">
                   <Button size="sm" variant="ghost" onClick={() => setEditing({ model: m, isNew: false })}>Editar</Button>

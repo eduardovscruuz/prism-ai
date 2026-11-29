@@ -7,7 +7,6 @@ import { audit, type AuditContext } from "@/server/audit";
 import { recordLlmCall, usageFrom } from "@/server/credits";
 import { db } from "@/server/db";
 import { conversationSummaries, messages as messagesTable } from "@/server/db/schema";
-import { env } from "@/server/env";
 import { languageModel } from "@/server/llm/provider";
 import { estimateTokens } from "@/server/tokens";
 
@@ -27,8 +26,17 @@ export function effectiveWindow(model: ModelInfo, demoLimit: number | null) {
   );
 }
 
-export function compactionTrigger(window: number) {
-  return Math.floor(window * env.COMPACTION_THRESHOLD);
+/** No modo demo a janela encolhida manda; fora dele, o gatilho é o do modelo no catálogo. */
+const DEMO_TRIGGER_RATIO = 0.75;
+
+/**
+ * Gatilho da compactação (tokens de entrada): modo demo do usuário tem prioridade
+ * (75% da janela demo); senão, `models.compaction_threshold_tokens`, nunca acima da janela.
+ */
+export function compactionTrigger(model: ModelInfo, demoLimit: number | null) {
+  const window = effectiveWindow(model, demoLimit);
+  if (demoLimit != null) return Math.floor(window * DEMO_TRIGGER_RATIO);
+  return Math.min(model.compactionThresholdTokens, Math.floor(window * 0.95));
 }
 
 export type Breakdown = {

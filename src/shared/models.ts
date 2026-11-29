@@ -20,6 +20,8 @@ export type ModelInfo = {
   cacheWritePrice?: number | null;
   grantedByDefault: boolean;
   dailyMessageLimit: number | null;
+  /** Gatilho da compactação automática (tokens de entrada). */
+  compactionThresholdTokens: number;
   availability: Availability;
   isDefault: boolean;
   badge: string | null;

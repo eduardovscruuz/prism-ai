@@ -201,7 +201,7 @@ export const POST = handler(async (req: Request) => {
   });
   const demoLimit = settings?.demoContextLimit ?? null;
   const window = effectiveWindow(model, demoLimit);
-  const trigger = compactionTrigger(window);
+  const trigger = compactionTrigger(model, demoLimit);
 
   // Cada etapa do agent loop vira uma linha em llm_calls (+ débito, se não for BYOK).
   const recordings: Promise<{ callId: string } | null>[] = [];

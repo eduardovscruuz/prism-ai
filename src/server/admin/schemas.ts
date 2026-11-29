@@ -36,6 +36,8 @@ export const modelSchema = z.object({
   availability: z.enum(["included", "free", "byok", "disabled"]),
   grantedByDefault: z.boolean(),
   dailyMessageLimit: z.number().int().min(0).nullable(),
+  supportsReasoning: z.boolean(),
+  compactionThresholdTokens: z.number().int().min(2_000).max(2_000_000),
   isDefault: z.boolean(),
   badge: z.string().trim().max(40).nullable(),
   sortOrder: z.number().int(),

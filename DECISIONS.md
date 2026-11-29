@@ -121,3 +121,13 @@ Uma linha por decisão tomada durante a implementação (o que o ARQUITETURA.md 
 - A Anthropic não expõe o saldo pré-pago por API. O app estima: depósitos registrados pelo dono (`provider_deposits`) − gastos lançados
   (`platform_spend_adjustments`, ex.: testes anteriores ao go-live) − gasto rastreado (`llm_calls` com a chave da plataforma). As duas tabelas de
   lançamento são append-only; corrigir = lançar outro. No go-live, o histórico detalhado some, mas o gasto anterior entra como um lançamento explicado.
+
+## Lançamento (29/11/2026, 09h41)
+
+- Banco recriado em 29/11 às 09h41 para o lançamento; o histórico anterior era de desenvolvimento. `scripts/go-live.ts --confirm`:
+  DROP/CREATE do banco (mesmo nome, `DATABASE_URL` igual), migrations (pgvector, 10 triggers append-only, 2 event triggers), seed de
+  catálogo (7 modelos, 6 tools); nenhuma conta, nenhum código de convite; nenhuma trava desligada. Verificação OK.
+- Removidos com o lançamento: o script e o JSON da reconstrução da auditoria, o filtro "Só reconstruídos e lacunas" e os selos.
+  A regra nascida do incidente fica (excluir = anonimizar; banco recusa apagar auditoria, extrato e custos).
+- O gasto anterior ao lançamento na Anthropic (US$ 0,027149 = gasto rastreado + reconciliação de 28/11) entra no Orçamento como um lançamento
+  único "Gastos em testes anteriores ao lançamento"; a recarga de US$ 10 (28/11 18h37) é relançada com a data real.

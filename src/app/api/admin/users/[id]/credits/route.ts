@@ -37,7 +37,13 @@ export const POST = handler(async (req: Request, { params }: { params: Promise<{
   await audit(ctx, "admin.credits_adjusted", {
     entityType: "user",
     entityId: id,
-    metadata: { delta, deltaUsd: body.data.deltaUsd, balanceAfter, reason: body.data.reason, email: target.email },
+    metadata: {
+      delta,
+      deltaUsd: body.data.deltaUsd,
+      reason: body.data.reason,
+      email: target.email,
+      changes: { creditBalance: { from: target.creditBalance, to: balanceAfter } },
+    },
   });
   return NextResponse.json({ userId: id, balanceAfter });
 });

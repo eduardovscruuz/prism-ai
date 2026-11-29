@@ -75,6 +75,20 @@ export function ModelSelect({ models, value, onChange, disabled }: Props) {
                   {m.lock === "unavailable" && (
                     <span className="ml-2 text-[10px] text-muted-foreground">indisponível</span>
                   )}
+                  {m.viaByok && <span className="ml-2 text-[10px] text-muted-foreground">sua chave</span>}
+                  {m.dailyLimit != null && (
+                    <span className="ml-2 text-[10px] tabular-nums text-muted-foreground">
+                      {m.usedToday}/{m.dailyLimit} hoje
+                    </span>
+                  )}
+                  {m.longContextAbove != null && (
+                    <span
+                      title={`Janela efetiva: acima de ${(m.longContextAbove / 1000).toLocaleString("pt-BR")} mil tokens o preço é 5× — a compactação mantém a conversa abaixo disso.`}
+                      className="ml-2 rounded border px-1 text-[10px] text-muted-foreground"
+                    >
+                      janela {(m.longContextAbove / 1000).toLocaleString("pt-BR")} mil
+                    </span>
+                  )}
                 </SelectItem>
               ))}
           </SelectGroup>

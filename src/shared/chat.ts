@@ -23,6 +23,8 @@ export type ContextPanelData = {
   window: number;
   trigger: number;
   demo: boolean;
+  /** Por que a janela tem esse tamanho: limite do modelo, faixa de preço longo ou modo demo. */
+  windowReason: "model" | "long_context_price" | "demo";
   total: number | null;
   breakdown: {
     system: number;

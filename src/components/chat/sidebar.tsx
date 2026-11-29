@@ -26,6 +26,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { authClient } from "@/lib/auth-client";
 import { api, fetcher } from "@/lib/fetcher";
+import { revalidateApi } from "@/lib/revalidate";
 import { KEYS } from "@/lib/keys";
 import { cn } from "@/lib/utils";
 import type { ConversationSummary } from "@/shared/chat";
@@ -53,7 +54,7 @@ export function Sidebar({ userName, userEmail, userImage, isAdmin, onNavigate }:
   async function rename(id: string, title: string) {
     try {
       await api(`/api/conversations/${id}`, "PATCH", { title });
-      await mutate(KEYS.conversations);
+      await revalidateApi();
       setRenaming(null);
     } catch {
       toast.error("Não foi possível renomear.");
@@ -63,7 +64,7 @@ export function Sidebar({ userName, userEmail, userImage, isAdmin, onNavigate }:
   async function remove(id: string) {
     try {
       await api(`/api/conversations/${id}`, "DELETE");
-      await mutate(KEYS.conversations);
+      await revalidateApi();
       setDeleting(null);
       if (pathname === `/c/${id}`) router.push("/");
     } catch {

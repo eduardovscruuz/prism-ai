@@ -12,6 +12,7 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { authClient } from "@/lib/auth-client";
 import { api, fetcher } from "@/lib/fetcher";
+import { revalidateApi } from "@/lib/revalidate";
 
 export type SettingsData = {
   defaultModelId: string;
@@ -32,6 +33,7 @@ export function SettingsView({ initialTab }: { initialTab: string }) {
     try {
       const next = await api<SettingsData>(SETTINGS_KEY, "PUT", patch);
       await mutate(next, { revalidate: false });
+      void revalidateApi();
       toast.success("Configuração salva.");
     } catch {
       toast.error("Não foi possível salvar.");

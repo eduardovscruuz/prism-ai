@@ -14,10 +14,16 @@ const CATEGORIES = [
 ] as const;
 
 export function formatTokens(n: number) {
-  if (n >= 1_000_000) return `${(n / 1_000_000).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}M`;
-  if (n >= 1_000) return `${(n / 1_000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}k`;
+  if (n >= 1_000_000) return `${(n / 1_000_000).toLocaleString("pt-BR", { maximumFractionDigits: 2 })} mi`;
+  if (n >= 1_000) return `${(n / 1_000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mil`;
   return String(n);
 }
+
+const WINDOW_NOTE: Record<string, string> = {
+  long_context_price: "Janela efetiva: acima de 100 mil tokens o preço deste modelo é 5×, então a conversa é mantida abaixo disso.",
+  demo: "Modo demo: a janela foi reduzida para mostrar a compactação.",
+  model: "Janela do modelo, descontada a reserva para a resposta.",
+};
 
 export function ContextPanel({ data }: { data: ContextPanelData | undefined }) {
   if (!data) return null;
@@ -35,6 +41,7 @@ export function ContextPanel({ data }: { data: ContextPanelData | undefined }) {
           nearLimit && "text-amber-500",
         )}
         aria-label="Uso do contexto"
+        title={WINDOW_NOTE[data.windowReason]}
       >
         <span className="relative h-1.5 w-10 overflow-hidden rounded-full bg-muted">
           <span className="absolute inset-y-0 left-0 bg-current" style={{ width: `${used}%` }} />
@@ -97,7 +104,8 @@ export function ContextPanel({ data }: { data: ContextPanelData | undefined }) {
             </li>
           </ul>
 
-          <p className="border-t pt-2 text-muted-foreground">
+          <p className="border-t pt-2 text-muted-foreground">{WINDOW_NOTE[data.windowReason]}</p>
+          <p className="text-muted-foreground">
             Ao passar de {formatTokens(data.trigger)} tokens, o histórico antigo é resumido
             automaticamente. {data.demo && "Modo demo ativo: a janela foi reduzida para testar a compactação."}
           </p>

@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { audit } from "@/server/audit";
@@ -48,6 +48,10 @@ export const POST = handler(async (req: Request) => {
     throw new HttpError(400, "Chave recusada pelo provedor. Confira se copiou a chave inteira.", "byok_invalid");
   }
 
+  const previous = await db.query.providerCredentials.findFirst({
+    where: and(eq(providerCredentials.userId, user.id), eq(providerCredentials.provider, provider)),
+    columns: { last4: true, label: true },
+  });
   const sealed = seal(apiKey, credentialAad(user.id, provider));
   const values = { ...sealed, label: label || null, last4: apiKey.slice(-4) };
   const [row] = await db
@@ -61,7 +65,14 @@ export const POST = handler(async (req: Request) => {
   await audit(ctx, "byok.key_added", {
     entityType: "provider_credential",
     entityId: row.id,
-    metadata: { provider, label: label || null, last4: values.last4 },
+    metadata: {
+      provider,
+      // Só os 4 últimos caracteres (nunca a chave).
+      changes: {
+        key: { from: previous ? `…${previous.last4}` : null, to: `…${values.last4}` },
+        ...(previous?.label !== (label || null) && { label: { from: previous?.label ?? null, to: label || null } }),
+      },
+    },
   });
   return NextResponse.json({ ok: true, last4: values.last4 }, { status: 201 });
 });

@@ -29,7 +29,7 @@ export const PATCH = handler(async (req: Request, { params }: { params: Promise<
   await audit(ctx, body.data.status === "active" ? "admin.user_activated" : "admin.user_disabled", {
     entityType: "user",
     entityId: id,
-    metadata: { email: target.email, from: target.status, to: body.data.status },
+    metadata: { email: target.email, changes: { status: { from: target.status, to: body.data.status } } },
   });
   return NextResponse.json({ ok: true });
 });

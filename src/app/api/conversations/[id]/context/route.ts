@@ -34,6 +34,12 @@ export const GET = handler(async (req: Request, { params }: { params: Promise<{ 
     window,
     trigger: compactionTrigger(window),
     demo: demoLimit != null,
+    windowReason:
+      demoLimit != null && window === demoLimit
+        ? "demo"
+        : model.longContextPrice && window === model.longContextPrice.aboveInputTokens
+          ? "long_context_price"
+          : "model",
     total: last?.input ?? null,
     breakdown: b
       ? {

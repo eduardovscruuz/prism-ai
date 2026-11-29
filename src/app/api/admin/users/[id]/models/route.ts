@@ -6,7 +6,8 @@ import { db } from "@/server/db";
 import { userModelAccess } from "@/server/db/schema";
 import { handler, HttpError, readJson, requireUser } from "@/server/http";
 import { listModels, todaySaoPaulo } from "@/server/llm/models";
-import { dailyUsage } from "@/server/db/schema";
+import { dailyUsage, user as userTable } from "@/server/db/schema";
+import { diff } from "@/server/audit/diff";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -52,6 +53,11 @@ export const PUT = handler(async (req: Request, { params }: Params) => {
   const body = schema.safeParse(await readJson(req));
   if (!body.success) throw new HttpError(400, "Dados inválidos");
   const { modelId, enabled, dailyMessageLimit } = body.data;
+  const [before] = await db
+    .select({ enabled: userModelAccess.enabled, dailyMessageLimit: userModelAccess.dailyMessageLimit })
+    .from(userModelAccess)
+    .where(and(eq(userModelAccess.userId, id), eq(userModelAccess.modelId, modelId)));
+  const target = await db.query.user.findFirst({ where: eq(userTable.id, id), columns: { email: true } });
   await db
     .insert(userModelAccess)
     .values({ userId: id, modelId, enabled, dailyMessageLimit })
@@ -62,7 +68,11 @@ export const PUT = handler(async (req: Request, { params }: Params) => {
   await audit(ctx, "admin.model_access_updated", {
     entityType: "user",
     entityId: id,
-    metadata: { modelId, enabled, dailyMessageLimit },
+    metadata: {
+      modelId,
+      email: target?.email,
+      changes: diff(before ?? { enabled: null, dailyMessageLimit: null }, { enabled, dailyMessageLimit }),
+    },
   });
   return NextResponse.json({ ok: true });
 });

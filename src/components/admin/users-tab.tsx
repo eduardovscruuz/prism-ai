@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { api, fetcher } from "@/lib/fetcher";
+import { revalidateApi } from "@/lib/revalidate";
 import { cn } from "@/lib/utils";
 import { creditsToUsd, formatCredits, formatCreditsAsUsd, formatUsd } from "@/shared/money";
 
@@ -35,6 +36,7 @@ export function UsersTab() {
     try {
       await fn();
       await mutate();
+      await revalidateApi();
       toast.success(ok);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Falha");

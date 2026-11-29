@@ -227,8 +227,33 @@ function cost(e: AuditEvent) {
   return null;
 }
 
+const FIELD: Record<string, string> = {
+  title: "título", modelId: "modelo", reasoningEffort: "esforço", status: "status", creditBalance: "saldo",
+  enabled: "acesso", dailyMessageLimit: "limite/dia", defaultModelId: "modelo padrão", demoContextLimit: "modo demo",
+  allowWrite: "escrita MCP", key: "chave", label: "apelido", role: "papel", creditsGrant: "valor", maxUses: "máx. usos",
+  expiresAt: "expira", active: "ativo", priceInput: "preço entrada", priceOutput: "preço saída", priceCachedInput: "preço cache",
+  availability: "disponibilidade", grantedByDefault: "liberado por padrão", compactionThresholdTokens: "compactação em",
+};
+
+function show(field: string, v: unknown) {
+  if (v === null || v === undefined || v === "") return "—";
+  if (field === "creditBalance" || field === "creditsGrant") return formatCreditsAsUsd(Number(v));
+  if (typeof v === "boolean") return v ? "sim" : "não";
+  return String(v);
+}
+
+function describeChanges(m: Record<string, unknown>) {
+  const changes = m.changes as Record<string, { from: unknown; to: unknown }> | undefined;
+  if (!changes || Object.keys(changes).length === 0) return null;
+  return Object.entries(changes)
+    .map(([k, c]) => `${FIELD[k] ?? k}: ${show(k, c.from)} → ${show(k, c.to)}`)
+    .join(" · ");
+}
+
 function describe(e: AuditEvent): string {
   const m = e.metadata as Record<string, unknown>;
+  const changed = describeChanges(m);
+  if (changed) return [changed, m.reason ? `motivo: ${m.reason}` : ""].filter(Boolean).join(" · ");
   switch (e.action) {
     case "llm.called":
       return `${m.modelId} · ${PURPOSE[String(m.purpose)] ?? m.purpose} · ${m.inputTokens} → ${m.outputTokens} tokens${Number(m.cacheWriteTokens) || Number(m.cachedInputTokens) ? ` · cache ${m.cachedInputTokens} lidos / ${m.cacheWriteTokens ?? 0} gravados` : ""}`;

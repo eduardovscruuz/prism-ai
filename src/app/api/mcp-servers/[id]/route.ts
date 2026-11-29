@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { audit } from "@/server/audit";
+import { diff } from "@/server/audit/diff";
 import { db } from "@/server/db";
 import { mcpServers } from "@/server/db/schema";
 import { handler, HttpError, readJson, requireUser } from "@/server/http";
@@ -16,6 +17,10 @@ export const PATCH = handler(async (req: Request, { params }: Params) => {
   const { id } = await params;
   const body = z.object({ enabled: z.boolean().optional(), allowWrite: z.boolean().optional() }).safeParse(await readJson(req));
   if (!body.success) throw new HttpError(400, "Dados inválidos");
+  const before = await db.query.mcpServers.findFirst({
+    where: and(eq(mcpServers.id, id), eq(mcpServers.userId, user.id)),
+    columns: { enabled: true, allowWrite: true },
+  });
   const [row] = await db
     .update(mcpServers)
     .set(body.data)
@@ -25,7 +30,7 @@ export const PATCH = handler(async (req: Request, { params }: Params) => {
   await audit(ctx, body.data.allowWrite !== undefined ? "mcp.tool_approval" : "settings.updated", {
     entityType: "mcp_server",
     entityId: id,
-    metadata: { name: row.name, ...body.data },
+    metadata: { name: row.name, changes: diff(before ?? {}, body.data) },
   });
   return NextResponse.json({ ok: true });
 });

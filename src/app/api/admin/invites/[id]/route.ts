@@ -5,6 +5,7 @@ import { db } from "@/server/db";
 import { inviteCodes, inviteRedemptions, user } from "@/server/db/schema";
 import { handler, HttpError, readJson, requireUser } from "@/server/http";
 import { inviteSchema } from "@/server/admin/schemas";
+import { diff } from "@/server/audit/diff";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -36,12 +37,24 @@ export const PATCH = handler(async (req: Request, { params }: Params) => {
   const body = inviteSchema.omit({ code: true }).partial().safeParse(await readJson(req));
   if (!body.success) throw new HttpError(400, "Dados inválidos");
   const { expiresAt, ...rest } = body.data;
+  const before = await db.query.inviteCodes.findFirst({ where: eq(inviteCodes.id, id) });
+  if (!before) throw new HttpError(404, "Código não encontrado");
   const [row] = await db
     .update(inviteCodes)
     .set({ ...rest, ...(expiresAt !== undefined && { expiresAt: expiresAt ? new Date(expiresAt) : null }) })
     .where(eq(inviteCodes.id, id))
     .returning();
   if (!row) throw new HttpError(404, "Código não encontrado");
-  await audit(ctx, "admin.invite_updated", { entityType: "invite_code", entityId: id, metadata: { code: row.code, ...body.data } });
+  await audit(ctx, "admin.invite_updated", {
+    entityType: "invite_code",
+    entityId: id,
+    metadata: {
+      code: row.code,
+      changes: diff(
+        { ...before, expiresAt: before.expiresAt?.toISOString() ?? null } as Record<string, unknown>,
+        { ...rest, ...(expiresAt !== undefined && { expiresAt }) },
+      ),
+    },
+  });
   return NextResponse.json({ invite: row });
 });

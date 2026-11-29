@@ -5,7 +5,11 @@ import { fetcher } from "@/lib/fetcher";
 import { PROVIDER_LABEL, type Provider } from "@/shared/models";
 import { formatUsd } from "@/shared/money";
 
-type Spend = { totalUsd: number; byProvider: { provider: Provider; usd: number; calls: number }[] };
+type Spend = {
+  totalUsd: number;
+  byProvider: { provider: Provider; usd: number; calls: number }[];
+  adjustments: { provider: string; amountUsd: number; reason: string; createdAt: string }[];
+};
 
 /** Orçamento da plataforma: o limite é o saldo pré-pago em cada provedor; aqui só o gasto. */
 export function PotTab() {
@@ -22,7 +26,14 @@ export function PotTab() {
               <span>{formatUsd(p.usd)}</span>
             </li>
           ))}
+          {data?.adjustments.map((a, i) => (
+            <li key={i} className="flex justify-between gap-3 tabular-nums" title={new Date(a.createdAt).toLocaleString("pt-BR")}>
+              <span className="text-muted-foreground">Lançamento · {a.reason}</span>
+              <span>{formatUsd(a.amountUsd)}</span>
+            </li>
+          ))}
         </ul>
+        <p className="mt-3 text-xs text-muted-foreground">Compare com o painel de cada provedor (ex.: console da Anthropic → Usage).</p>
       </div>
       <div className="rounded-lg border p-5 text-sm text-muted-foreground">
         <p className="font-medium text-foreground">Como funciona o limite</p>

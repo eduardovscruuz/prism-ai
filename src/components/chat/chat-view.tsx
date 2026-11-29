@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { api, chatErrorMessage, fetcher } from "@/lib/fetcher";
 import { KEYS } from "@/lib/keys";
+import { revalidateApi } from "@/lib/revalidate";
 import type { ContextPanelData, ConversationSummary, TinyUIMessage } from "@/shared/chat";
 import type { PublicModel } from "@/shared/models";
 import { ComposerAttachments, type PendingUpload, type UploadedFile } from "./attachments";
@@ -93,6 +94,7 @@ export function ChatView({ conversationId, title, initialMessages, initialModelI
     },
     onFinish: () => {
       setCompacting(false);
+      void revalidateApi();
       if (conversationRef.current) void mutate(KEYS.context(conversationRef.current));
       void mutate(KEYS.me);
       if (conversationRef.current) void mutate(KEYS.usage(conversationRef.current));

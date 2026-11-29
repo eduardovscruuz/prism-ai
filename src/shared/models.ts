@@ -46,6 +46,8 @@ export type PublicModel = Pick<
   lock: "byok_required" | "unavailable" | null;
   /** Uso via chave própria do usuário. */
   viaByok: boolean;
+  /** Faixa de preço longo (ex.: Haiku acima de 100 mil tokens custa 5×) — vira a janela efetiva. */
+  longContextAbove: number | null;
   /** Limite diário efetivo (null = sem limite) e mensagens usadas hoje. */
   dailyLimit: number | null;
   usedToday: number;

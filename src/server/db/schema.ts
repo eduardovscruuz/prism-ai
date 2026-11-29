@@ -124,6 +124,10 @@ export const models = pgTable("models", {
   grantedByDefault: boolean().notNull().default(true),
   // Mensagens por dia (fuso America/Sao_Paulo). Null = sem limite.
   dailyMessageLimit: integer(),
+  // Aceita controle de esforço/raciocínio (Anthropic effort, Gemini thinkingLevel, OpenAI reasoningEffort).
+  supportsReasoning: boolean().notNull().default(false),
+  // Gatilho da compactação automática, em tokens de entrada (o modo demo do usuário tem prioridade).
+  compactionThresholdTokens: integer().notNull().default(150_000),
   isDefault: boolean().notNull().default(false),
   badge: text(),
   sortOrder: integer().notNull().default(100),
@@ -153,6 +157,7 @@ export const conversations = pgTable(
     userId: userId(),
     title: text().notNull().default("Nova conversa"),
     modelId: text().notNull(),
+    reasoningEffort: text({ enum: ["low", "medium", "high"] }).notNull().default("medium"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
     deletedAt: timestamp({ withTimezone: true }),
@@ -457,3 +462,13 @@ export const dailyUsage = pgTable(
   },
   (t) => [primaryKey({ columns: [t.userId, t.modelId, t.day] })],
 );
+
+// Lançamentos manuais no gasto da plataforma (reconciliação com o painel do provedor).
+export const platformSpendAdjustments = pgTable("platform_spend_adjustments", {
+  id: uuid().primaryKey().defaultRandom(),
+  provider: text().notNull(),
+  amountUsd: numeric({ precision: 12, scale: 6, mode: "number" }).notNull(),
+  reason: text().notNull(),
+  createdBy: text(),
+  createdAt: createdAt(),
+});

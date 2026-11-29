@@ -153,6 +153,7 @@ export async function listModelsForUser(userId: string): Promise<PublicModel[]> 
         supports: m.supports,
         availability: m.availability,
         badge: m.badge,
+        longContextAbove: m.longContextPrice?.aboveInputTokens ?? null,
         usable: a.usable,
         lock: a.lock,
         viaByok: a.viaByok,

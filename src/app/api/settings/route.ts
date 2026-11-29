@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { audit } from "@/server/audit";
+import { diff } from "@/server/audit/diff";
 import { db } from "@/server/db";
 import { tools as toolsTable, userSettings, userToolSettings } from "@/server/db/schema";
 import { handler, HttpError, readJson, requireUser } from "@/server/http";
@@ -37,6 +38,7 @@ export const PUT = handler(async (req: Request) => {
   if (!body.success) throw new HttpError(400, "Dados inválidos");
   const { defaultModelId, demoContextLimit, tools } = body.data;
 
+  const before = await load(user.id);
   if (defaultModelId !== undefined || demoContextLimit !== undefined) {
     if (defaultModelId && !(await getModel(defaultModelId))) throw new HttpError(400, "Modelo desconhecido");
     const values = {
@@ -47,7 +49,11 @@ export const PUT = handler(async (req: Request) => {
       .insert(userSettings)
       .values({ userId: user.id, ...values })
       .onConflictDoUpdate({ target: userSettings.userId, set: values });
-    await audit(ctx, "settings.updated", { entityType: "user_settings", entityId: user.id, metadata: values });
+    await audit(ctx, "settings.updated", {
+      entityType: "user_settings",
+      entityId: user.id,
+      metadata: { changes: diff(before, values) },
+    });
   }
 
   if (tools?.length) {
@@ -61,10 +67,11 @@ export const PUT = handler(async (req: Request) => {
           target: [userToolSettings.userId, userToolSettings.toolId],
           set: { enabled: t.enabled },
         });
+      const was = before.tools.find((x) => x.id === t.id)?.enabled ?? null;
       await audit(ctx, "tool.toggled", {
         entityType: "tool",
         entityId: t.id,
-        metadata: { enabled: t.enabled },
+        metadata: { changes: was === t.enabled ? {} : { enabled: { from: was, to: t.enabled } } },
       });
     }
   }

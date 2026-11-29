@@ -74,3 +74,42 @@ describe("busca híbrida no histórico (pgvector + full-text)", () => {
     expect(hits).toHaveLength(0);
   });
 });
+
+describe("memória entre conversas (escopo todas)", () => {
+  let aId = "";
+  let otherConv = "";
+  let deletedConv = "";
+
+  beforeAll(async () => {
+    const a = await createUser({ status: "active" });
+    const b = await createUser({ status: "active" });
+    aId = a.id;
+    const add = async (userId: string, title: string, text: string, deleted = false) => {
+      const [c] = await db
+        .insert(conversations)
+        .values({ userId, modelId: "claude-haiku-5-5", title, deletedAt: deleted ? new Date() : null })
+        .returning();
+      const [m] = await db.insert(messages).values({ conversationId: c.id, seq: 1, role: "user", parts: [{ type: "text", text }] }).returning();
+      await indexMessage({ messageId: m.id, conversationId: c.id, userId, seq: 1, role: "user", parts: [{ type: "text", text }] }, fakeEmbedder);
+      return c.id;
+    };
+    otherConv = await add(a.id, "Planejamento da viagem", "A viagem para o Japão será em março, voo JL-4521.");
+    deletedConv = await add(a.id, "Conversa apagada", "Viagem secreta para a Islândia, código ISL-999.", true);
+    await add(b.id, "Viagem do outro usuário", "Viagem de B para o Chile, código CHL-777.");
+  });
+
+  it("acha trechos de OUTRA conversa do mesmo usuário, com título", async () => {
+    const hits = await searchHistory({ userId: aId }, "viagem voo", 5, fakeEmbedder);
+    const hit = hits.find((h) => h.content.includes("JL-4521"));
+    expect(hit?.conversationId).toBe(otherConv);
+    expect(hit?.title).toBe("Planejamento da viagem");
+  });
+
+  it("nunca retorna trechos de outros usuários nem de conversas apagadas", async () => {
+    const hits = await searchHistory({ userId: aId }, "viagem código", 10, fakeEmbedder);
+    expect(hits.some((h) => h.content.includes("CHL-777"))).toBe(false);
+    expect(hits.some((h) => h.conversationId === deletedConv)).toBe(false);
+    const exact = await searchHistory({ userId: aId }, "CHL-777", 10, fakeEmbedder);
+    expect(exact.some((h) => h.content.includes("CHL-777"))).toBe(false);
+  });
+});

@@ -1,10 +1,10 @@
 import "server-only";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { embed, embedMany } from "ai";
-import { and, eq, notInArray, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, notInArray, sql, type SQL } from "drizzle-orm";
 import type { TinyUIMessage } from "@/shared/chat";
 import { db } from "@/server/db";
-import { messageChunks, messages } from "@/server/db/schema";
+import { conversations, messageChunks, messages } from "@/server/db/schema";
 import { platformKey } from "@/server/llm/credentials";
 import { chunkText, reciprocalRankFusion } from "./fusion";
 
@@ -82,21 +82,56 @@ export async function ensureIndexed(conversationId: string, userId: string, embe
   return missing.length;
 }
 
-export type HistoryHit = { id: string; seq: number; role: string; content: string; score: number; via: string[] };
+/** "todas": indexa sob demanda as conversas mais recentes do usuário (só dele, não apagadas). */
+export async function ensureIndexedForUser(userId: string, embedder: Embedder = geminiEmbedder, maxConversations = 15) {
+  const recent = await db
+    .select({ id: conversations.id })
+    .from(conversations)
+    .where(and(eq(conversations.userId, userId), isNull(conversations.deletedAt)))
+    .orderBy(desc(conversations.updatedAt))
+    .limit(maxConversations);
+  let total = 0;
+  for (const c of recent) total += await ensureIndexed(c.id, userId, embedder);
+  return total;
+}
+
+export type HistoryHit = { id: string; seq: number; role: string; content: string; score: number; via: string[]; conversationId: string; title: string | null };
+
+/** Escopo da busca: uma conversa, ou todas as conversas (não apagadas) de UM usuário — nunca de outros. */
+export type HistoryScope = { conversationId: string } | { userId: string };
 
 /**
- * Busca híbrida no histórico de UMA conversa: similaridade de cosseno (pgvector) + full-text em
- * português (tsvector/websearch_to_tsquery), fundidas por RRF. Acha tanto o assunto quanto termos exatos.
+ * Busca híbrida no histórico: similaridade de cosseno (pgvector) + full-text em português
+ * (tsvector/websearch_to_tsquery), fundidas por RRF. Acha tanto o assunto quanto termos exatos.
+ * Escopo: uma conversa, ou todas as conversas do mesmo usuário (filtro por user_id + conversa não apagada).
  */
-export async function searchHistory(conversationId: string, query: string, limit = 5, embedder: Embedder = geminiEmbedder): Promise<HistoryHit[]> {
+export async function searchHistory(
+  scope: HistoryScope | string,
+  query: string,
+  limit = 5,
+  embedder: Embedder = geminiEmbedder,
+): Promise<HistoryHit[]> {
+  const sc: HistoryScope = typeof scope === "string" ? { conversationId: scope } : scope;
+  const where: SQL =
+    "conversationId" in sc
+      ? eq(messageChunks.conversationId, sc.conversationId)
+      : and(eq(messageChunks.userId, sc.userId), isNull(conversations.deletedAt), eq(conversations.userId, sc.userId))!;
   const [qvec] = await embedder([query], "RETRIEVAL_QUERY");
-  const base = { id: messageChunks.id, seq: messageChunks.seq, role: messageChunks.role, content: messageChunks.content };
+  const base = {
+    id: messageChunks.id,
+    seq: messageChunks.seq,
+    role: messageChunks.role,
+    content: messageChunks.content,
+    conversationId: messageChunks.conversationId,
+    title: conversations.title,
+  };
 
   const semantic = qvec
     ? await db
         .select(base)
         .from(messageChunks)
-        .where(and(eq(messageChunks.conversationId, conversationId), sql`${messageChunks.embedding} is not null`))
+        .innerJoin(conversations, eq(conversations.id, messageChunks.conversationId))
+        .where(and(where, sql`${messageChunks.embedding} is not null`))
         .orderBy(sql`${messageChunks.embedding} <=> ${JSON.stringify(qvec)}::vector`)
         .limit(10)
     : [];
@@ -104,7 +139,8 @@ export async function searchHistory(conversationId: string, query: string, limit
   const lexical = await db
     .select(base)
     .from(messageChunks)
-    .where(and(eq(messageChunks.conversationId, conversationId), sql`${messageChunks.tsv} @@ ${tsq}`))
+    .innerJoin(conversations, eq(conversations.id, messageChunks.conversationId))
+    .where(and(where, sql`${messageChunks.tsv} @@ ${tsq}`))
     .orderBy(sql`ts_rank(${messageChunks.tsv}, ${tsq}) desc`)
     .limit(10);
 

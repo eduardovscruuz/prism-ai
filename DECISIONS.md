@@ -108,3 +108,10 @@ Uma linha por decisão tomada durante a implementação (o que o ARQUITETURA.md 
   nenhum código e o README não cita nenhum; o dono cria os códigos no painel admin depois do go-live e os envia só no e-mail de entrega.
 - Os códigos antigos (`TESS-PRISM`, `DEMO-LIMITE`) continuam no histórico do git, mas deixam de existir quando o banco é recriado no go-live:
   o vazamento morre ali. Até o go-live, dá para desativá-los no painel (Admin → Códigos de convite → Ativo).
+
+## Lote 2 (29/11)
+
+- Aprovação humana por chamada (AI SDK 7 `needsApproval`): tools MCP sem `readOnlyHint` pedem Permitir/Negar no chat; o cliente envia só o id da
+  aprovação e a decisão, a tool e os parâmetros vêm do histórico salvo pelo servidor. Auditado `tool.approved`/`tool.denied`. "Sempre permitir" por servidor.
+- Memória entre conversas: `buscar_no_historico` com escopo "todas" filtra por `user_id` (nunca outro usuário) e ignora conversas apagadas.
+- E-mail: o endereço/foto do remetente são os da conta SMTP (o Gmail não permite enviar como outro endereço); trocar por uma conta Gmail do app.

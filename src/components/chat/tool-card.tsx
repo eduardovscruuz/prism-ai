@@ -22,7 +22,8 @@ function summary(toolName: string, input: unknown) {
   const i = (input ?? {}) as Record<string, unknown>;
   if (toolName === "web_search" && typeof i.query === "string") return `“${i.query}”`;
   if (toolName === "web_fetch" && typeof i.url === "string") return i.url;
-  if (toolName === "buscar_no_historico" && typeof i.consulta === "string") return `“${i.consulta}”`;
+  if (toolName === "buscar_no_historico" && typeof i.consulta === "string")
+    return `“${i.consulta}”${i.escopo === "todas" ? " · todas as conversas" : ""}`;
   if (toolName === "calculadora" && typeof i.expressao === "string") return i.expressao;
   if (toolName === "data_hora") return typeof i.fuso === "string" ? i.fuso : "America/Sao_Paulo";
   return "";

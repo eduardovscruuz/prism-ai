@@ -123,3 +123,7 @@ Checklist no dia:
 9. ✅ Transição entre páginas de verdade: `<ViewTransition>` do React 19.3 no `(chat)/template.tsx` (View Transitions API do navegador):
    a página que sai faz fade-out (140 ms) e a nova entra com fade-in + leve subida (240 ms). Sidebar parada. Testado: 3 navegações = 3 transições.
    Sem suporte do navegador, navega normal; com reduced-motion, instantâneo.
+5. ✅ Memória entre conversas: `buscar_no_historico` ganhou `escopo` ("conversa" padrão | "todas"). "todas" busca em todas as conversas
+   não apagadas do MESMO usuário (filtro por `user_id` + `deleted_at is null`), indexa sob demanda as 15 mais recentes, e cada trecho volta com
+   o título e o link da conversa. Teste automatizado de isolamento (outro usuário e conversa apagada nunca aparecem). Testado ao vivo:
+   numa conversa nova, "em outra conversa eu te pedi para guardar um código" → o modelo usou "todas" e achou o código na conversa certa.

@@ -8,7 +8,7 @@ import { files as filesTable, tools as toolsTable, userToolSettings } from "@/se
 import { createHash } from "node:crypto";
 import { tavilyExtract, tavilySearch } from "./tavily";
 import { CalcError, calculate, nowIn } from "./calc";
-import { ensureIndexed, searchHistory } from "@/server/rag";
+import { ensureIndexed, ensureIndexedForUser, searchHistory } from "@/server/rag";
 
 /** ~15 mil tokens (≈ 4 caracteres por token). */
 const FETCH_MAX_CHARS = 60_000;
@@ -87,14 +87,28 @@ export function nativeTools(tc: ToolCtx) {
   return {
     buscar_no_historico: tool({
       description:
-        "Busca trechos exatos de mensagens anteriores DESTA conversa (busca híbrida: por significado e por termos exatos). Use quando precisar de um detalhe antigo — principalmente depois que o histórico foi resumido (números, nomes, códigos, decisões).",
-      inputSchema: z.object({ consulta: z.string().min(2).max(300).describe("O que procurar no histórico") }),
-      execute: audited("buscar_no_historico", tc, async ({ consulta }: { consulta: string }) => {
-        if (!tc.ctx.actorUserId) throw new ToolError("Usuário não identificado.");
-        await ensureIndexed(tc.conversationId, tc.ctx.actorUserId);
-        const hits = await searchHistory(tc.conversationId, consulta);
+        "Busca trechos exatos de mensagens anteriores (busca híbrida: por significado e por termos exatos). Escopo \"conversa\" (padrão): só esta conversa — use para detalhes antigos, principalmente depois que o histórico foi resumido. Escopo \"todas\": todas as conversas do usuário — use quando ele se referir a algo dito em OUTRA conversa (\"como eu te falei aquele dia\", \"naquela outra conversa\"). Cite de qual conversa veio o trecho.",
+      inputSchema: z.object({
+        consulta: z.string().min(2).max(300).describe("O que procurar no histórico"),
+        escopo: z.enum(["conversa", "todas"]).optional().describe("conversa (padrão) ou todas as conversas do usuário"),
+      }),
+      execute: audited("buscar_no_historico", tc, async ({ consulta, escopo = "conversa" }: { consulta: string; escopo?: "conversa" | "todas" }) => {
+        const userId = tc.ctx.actorUserId;
+        if (!userId) throw new ToolError("Usuário não identificado.");
+        if (escopo === "todas") await ensureIndexedForUser(userId);
+        else await ensureIndexed(tc.conversationId, userId);
+        // "todas" filtra por user_id: nunca retorna trechos de outros usuários.
+        const hits = await searchHistory(escopo === "todas" ? { userId } : { conversationId: tc.conversationId }, consulta);
         return {
-          results: hits.map((h) => ({ mensagem: h.seq, autor: h.role === "user" ? "usuário" : "assistente", trecho: h.content, encontrado_por: h.via })),
+          escopo,
+          results: hits.map((h) => ({
+            conversa: h.conversationId === tc.conversationId ? "esta conversa" : (h.title ?? "Conversa sem título"),
+            link: `/c/${h.conversationId}`,
+            mensagem: h.seq,
+            autor: h.role === "user" ? "usuário" : "assistente",
+            trecho: h.content,
+            encontrado_por: h.via,
+          })),
         };
       }),
     }),

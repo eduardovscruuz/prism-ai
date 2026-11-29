@@ -6,9 +6,5 @@ export const dynamic = "force-dynamic";
 
 export default async function LoginPage() {
   if (await getSession()) redirect("/");
-  return (
-    <main className="flex flex-1 items-center justify-center p-4">
-      <AuthForm social={socialEnabled()} />
-    </main>
-  );
+  return <AuthForm social={socialEnabled()} />;
 }

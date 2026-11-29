@@ -21,6 +21,16 @@ Legenda: ✅ corrigido (commit) · ⏳ pendente · ➖ não será feito (motivo)
 6. ✅ Paleta em tokens (`globals.css`): base neutra (croma 0) preto/cinzas/branco; `--spectrum-{red,orange,yellow,green,blue,violet}` só como acento
    (foco = azul, destrutivo = vermelho, gráficos = espectro, `success`/`warning`/`info`). Cores avulsas do Tailwind trocadas pelos tokens. "Sair" em vermelho.
 
+### C) Login e cadastro
+7. ✅ Ordem: logo → título → e-mail/senha → botão principal → "ou" → Google/Microsoft → link de cadastro.
+8. ✅ "Esqueci minha senha" abaixo do campo, à direita.
+9. ✅ Validação de e-mail inline (no blur e no envio), mostrar/ocultar senha, "Confirmar senha" no cadastro (e na redefinição).
+10. ✅ Botões: primário branco com relevo, `xl` (44px) nas telas de auth, hover, foco azul visível, `cursor-pointer`, `scale(.97)` ao pressionar, spinner no carregamento. Inputs com mais padding, hover e foco.
+11. ✅ Troca Entrar ↔ Cadastrar: altura do card anima (ResizeObserver + transição de altura, 300 ms ease-out) e o conteúdo entra com fade.
+    A largura é fixa (400 px) nos dois modos, então não anima.
+12. ✅ Fundo do login: canvas 2D com um feixe de luz que se abre em seis faixas atrás do card e acompanha o mouse com amortecimento; pausa com a aba oculta; estático com `prefers-reduced-motion`.
+    Mesma moldura em "Esqueci minha senha" e "Nova senha".
+
 ---
 
 ## Go-live (só quando o Eduardo escrever "vamos fazer o go-live")

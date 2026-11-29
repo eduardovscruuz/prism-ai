@@ -1,152 +1,223 @@
 "use client";
 
+import { Loader2 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
+import { AuthShell } from "@/components/brand/auth-shell";
+import { PasswordInput } from "@/components/form/password-input";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { authClient } from "@/lib/auth-client";
 import { formatCreditsAsUsd } from "@/shared/money";
 
 type Mode = "signin" | "signup";
+type Errors = Partial<Record<"email" | "password" | "confirm", string>>;
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+function validate(mode: Mode, v: { email: string; password: string; confirm: string }, only?: keyof Errors): Errors {
+  const e: Errors = {};
+  if (!v.email) e.email = "Informe seu e-mail.";
+  else if (!EMAIL_RE.test(v.email)) e.email = "E-mail inválido. Confira o formato (ex.: nome@empresa.com).";
+  if (!v.password) e.password = "Informe sua senha.";
+  else if (mode === "signup" && v.password.length < 8) e.password = "A senha precisa ter pelo menos 8 caracteres.";
+  if (mode === "signup") {
+    if (!v.confirm) e.confirm = "Repita a senha.";
+    else if (v.confirm !== v.password) e.confirm = "As senhas não coincidem.";
+  }
+  return only ? { [only]: e[only] } : e;
+}
 
 export function AuthForm({ social }: { social: { google: boolean; microsoft: boolean } }) {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>("signin");
-  const [pending, setPending] = useState(false);
+  const [pending, setPending] = useState<null | "form" | "google" | "microsoft">(null);
+  const [values, setValues] = useState({ name: "", email: "", password: "", confirm: "", invite: "" });
+  const [errors, setErrors] = useState<Errors>({});
+  const isSignup = mode === "signup";
+
+  const set = (k: keyof typeof values) => (e: React.ChangeEvent<HTMLInputElement>) => {
+    setValues((v) => ({ ...v, [k]: e.target.value }));
+    // Corrige a mensagem assim que o campo fica válido (sem "brigar" enquanto digita).
+    if (errors[k as keyof Errors]) setErrors((x) => ({ ...x, ...validate(mode, { ...values, [k]: e.target.value }, k as keyof Errors) }));
+  };
+  const blur = (k: keyof Errors) => () => {
+    if (values[k]) setErrors((x) => ({ ...x, ...validate(mode, values, k) }));
+  };
+
+  function switchMode() {
+    setMode(isSignup ? "signin" : "signup");
+    setErrors({});
+    setValues((v) => ({ ...v, password: "", confirm: "" }));
+  }
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const email = String(form.get("email") ?? "").trim();
-    const password = String(form.get("password") ?? "");
-    const name = String(form.get("name") ?? "").trim() || email.split("@")[0];
-    const invite = String(form.get("invite") ?? "").trim();
+    const email = values.email.trim();
+    const found = validate(mode, { ...values, email });
+    setErrors(found);
+    if (Object.values(found).some(Boolean)) return;
 
-    setPending(true);
-    const { error } =
-      mode === "signin"
-        ? await authClient.signIn.email({ email, password })
-        : await authClient.signUp.email({ email, password, name });
-    setPending(false);
-
+    setPending("form");
+    const name = values.name.trim() || email.split("@")[0];
+    const { error } = isSignup
+      ? await authClient.signUp.email({ email, password: values.password, name })
+      : await authClient.signIn.email({ email, password: values.password });
     if (error) {
+      setPending(null);
       toast.error(translateError(error.status, error.message));
       return;
     }
     // Código de convite opcional no cadastro: ativa a conta logo após criar.
-    if (mode === "signup" && invite) {
+    const invite = values.invite.trim();
+    if (isSignup && invite) {
       const res = await fetch("/api/invites/redeem", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ code: invite }),
       });
       const data = await res.json().catch(() => ({}));
-      if (res.ok) toast.success(`Conta ativada com ${formatCreditsAsUsd(Number(data.creditsGranted))} em créditos!`);
+      if (res.ok) toast.success(`Conta ativada com ${formatCreditsAsUsd(Number(data.creditsGranted))} em créditos.`);
       else toast.error(data.error ?? "Código de convite inválido. Você pode tentar de novo na próxima tela.");
     }
     router.replace("/");
     router.refresh();
   }
 
-  const isSignup = mode === "signup";
-
   async function socialSignIn(provider: "google" | "microsoft") {
-    setPending(true);
+    setPending(provider);
     const { error } = await authClient.signIn.social({ provider, callbackURL: "/" });
     if (error) {
-      setPending(false);
+      setPending(null);
       toast.error("Não foi possível entrar com essa conta.");
     }
   }
 
+  const busy = pending !== null;
+
   return (
-    <Card className="w-full max-w-sm">
-      <CardHeader>
-        <CardTitle className="text-2xl">Prism AI</CardTitle>
-        <CardDescription>
-          {isSignup ? "Crie sua conta para começar." : "Entre para continuar suas conversas."}
-        </CardDescription>
-      </CardHeader>
-      {(social.google || social.microsoft) && (
-        <CardContent className="flex flex-col gap-2 pb-4">
-          {social.google && (
-            <Button type="button" variant="outline" disabled={pending} onClick={() => socialSignIn("google")}>
-              <GoogleIcon /> Continuar com Google
-            </Button>
-          )}
-          {social.microsoft && (
-            <Button type="button" variant="outline" disabled={pending} onClick={() => socialSignIn("microsoft")}>
-              <MicrosoftIcon /> Continuar com Microsoft
-            </Button>
-          )}
-          <div className="flex items-center gap-3 pt-2 text-xs text-muted-foreground">
-            <div className="h-px flex-1 bg-border" /> ou com e-mail <div className="h-px flex-1 bg-border" />
-          </div>
-        </CardContent>
-      )}
-      <form onSubmit={onSubmit}>
-        <CardContent className="flex flex-col gap-4">
+    <AuthShell
+      title={isSignup ? "Criar sua conta" : "Entrar no Prism AI"}
+      description={isSignup ? "Com um código de convite, a conta já começa ativa e com créditos." : "Continue suas conversas de onde parou."}
+    >
+      <div key={mode} className="animate-in fade-in-0 duration-300 motion-reduce:animate-none">
+        <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
           {isSignup && (
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="name">Nome</Label>
-              <Input id="name" name="name" autoComplete="name" placeholder="Seu nome" />
-            </div>
+            <Field id="name" label="Nome">
+              <Input id="name" name="name" autoComplete="name" placeholder="Como quer ser chamado" className="h-11" value={values.name} onChange={set("name")} />
+            </Field>
           )}
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="email">E-mail</Label>
-            <Input id="email" name="email" type="email" autoComplete="email" required />
-          </div>
-          <div className="flex flex-col gap-2">
-            <div className="flex items-center justify-between">
-              <Label htmlFor="password">Senha</Label>
-              {!isSignup && (
-                <a href="/forgot-password" className="text-xs text-muted-foreground hover:text-foreground">
-                  Esqueci minha senha
-                </a>
-              )}
-            </div>
+          <Field id="email" label="E-mail" error={errors.email}>
             <Input
+              id="email"
+              name="email"
+              type="email"
+              inputMode="email"
+              autoComplete={isSignup ? "email" : "username"}
+              placeholder="nome@empresa.com"
+              className="h-11"
+              value={values.email}
+              onChange={set("email")}
+              onBlur={blur("email")}
+              aria-invalid={!!errors.email}
+              aria-describedby={errors.email ? "email-error" : undefined}
+            />
+          </Field>
+          <Field id="password" label="Senha" error={errors.password} hint={isSignup ? "Pelo menos 8 caracteres." : undefined}>
+            <PasswordInput
               id="password"
               name="password"
-              type="password"
-              minLength={8}
               autoComplete={isSignup ? "new-password" : "current-password"}
-              required
+              className="h-11"
+              value={values.password}
+              onChange={set("password")}
+              onBlur={blur("password")}
+              aria-invalid={!!errors.password}
+              aria-describedby={errors.password ? "password-error" : undefined}
             />
-          </div>
+            {!isSignup && (
+              <div className="flex justify-end">
+                <Link href="/forgot-password" className="rounded text-[13px] text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring">
+                  Esqueci minha senha
+                </Link>
+              </div>
+            )}
+          </Field>
           {isSignup && (
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="invite">
-                Código de convite <span className="font-normal text-muted-foreground">(opcional)</span>
-              </Label>
-              <Input id="invite" name="invite" autoComplete="off" placeholder="Ex.: ABCD-1234" className="uppercase placeholder:normal-case" />
-            </div>
+            <>
+              <Field id="confirm" label="Confirmar senha" error={errors.confirm}>
+                <PasswordInput
+                  id="confirm"
+                  name="confirm"
+                  autoComplete="new-password"
+                  className="h-11"
+                  value={values.confirm}
+                  onChange={set("confirm")}
+                  onBlur={blur("confirm")}
+                  aria-invalid={!!errors.confirm}
+                  aria-describedby={errors.confirm ? "confirm-error" : undefined}
+                />
+              </Field>
+              <Field id="invite" label="Código de convite" optional>
+                <Input id="invite" name="invite" autoComplete="off" placeholder="Ex.: ABCD-1234" className="h-11 uppercase placeholder:normal-case" value={values.invite} onChange={set("invite")} />
+              </Field>
+            </>
           )}
-        </CardContent>
-        <CardFooter className="mt-6 flex flex-col gap-3">
-          <Button type="submit" className="w-full" disabled={pending}>
-            {pending ? "Aguarde…" : isSignup ? "Criar conta" : "Entrar"}
+          <Button type="submit" size="xl" className="mt-1 w-full" disabled={busy}>
+            {pending === "form" && <Loader2 className="animate-spin" />}
+            {pending === "form" ? (isSignup ? "Criando conta…" : "Entrando…") : isSignup ? "Criar conta" : "Entrar"}
           </Button>
-          <button
-            type="button"
-            className="text-sm text-muted-foreground hover:text-foreground"
-            onClick={() => setMode(isSignup ? "signin" : "signup")}
-          >
-            {isSignup ? "Já tenho conta · Entrar" : "Não tem conta? Cadastre-se"}
+        </form>
+
+        {(social.google || social.microsoft) && (
+          <>
+            <div className="my-5 flex items-center gap-3 text-[13px] text-muted-foreground">
+              <div className="h-px flex-1 bg-border" /> ou <div className="h-px flex-1 bg-border" />
+            </div>
+            <div className="flex flex-col gap-2.5">
+              {social.google && (
+                <Button type="button" variant="outline" size="xl" disabled={busy} onClick={() => socialSignIn("google")}>
+                  {pending === "google" ? <Loader2 className="animate-spin" /> : <GoogleIcon />} Continuar com Google
+                </Button>
+              )}
+              {social.microsoft && (
+                <Button type="button" variant="outline" size="xl" disabled={busy} onClick={() => socialSignIn("microsoft")}>
+                  {pending === "microsoft" ? <Loader2 className="animate-spin" /> : <MicrosoftIcon />} Continuar com Microsoft
+                </Button>
+              )}
+            </div>
+          </>
+        )}
+
+        <p className="mt-6 text-center text-sm text-muted-foreground">
+          {isSignup ? "Já tem conta? " : "Não tem conta? "}
+          <button type="button" onClick={switchMode} className="cursor-pointer rounded font-medium text-foreground underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring">
+            {isSignup ? "Entrar" : "Criar conta"}
           </button>
-        </CardFooter>
-      </form>
-    </Card>
+        </p>
+      </div>
+    </AuthShell>
+  );
+}
+
+function Field({ id, label, error, hint, optional, children }: { id: string; label: string; error?: string; hint?: string; optional?: boolean; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <Label htmlFor={id} className="text-[13px]">
+        {label} {optional && <span className="font-normal text-muted-foreground">(opcional)</span>}
+      </Label>
+      {children}
+      {error ? (
+        <p id={`${id}-error`} role="alert" className="animate-in fade-in-0 slide-in-from-top-1 text-[13px] text-destructive duration-200">
+          {error}
+        </p>
+      ) : (
+        hint && <p className="text-[13px] text-muted-foreground">{hint}</p>
+      )}
+    </div>
   );
 }
 
@@ -155,7 +226,7 @@ function translateError(status: number, message?: string) {
   // Mesma resposta para senha errada, e-mail inexistente ou conta só com Google (não revela se o e-mail existe).
   if (status === 401)
     return "E-mail ou senha incorretos. Se você criou a conta com o Google, use “Continuar com Google” ou crie uma senha em “Esqueci minha senha”.";
-  if (message?.toLowerCase().includes("already")) return "Já existe uma conta com esse e-mail.";
+  if (message?.toLowerCase().includes("already")) return "Já existe uma conta com esse e-mail. Entre com ela ou recupere a senha.";
   if (message?.toLowerCase().includes("password")) return "A senha precisa ter pelo menos 8 caracteres.";
   return "Não foi possível concluir. Tente de novo.";
 }

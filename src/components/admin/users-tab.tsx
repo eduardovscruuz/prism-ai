@@ -155,43 +155,171 @@ export function UsersTab() {
   );
 }
 
+/** Lê valores em dólar como o usuário digita: "0,0025", "0.0025", "1.234,56", "US$ 5". */
+function parseUsd(raw: string): number {
+  let v = raw.replace(/[^\d,.-]/g, "");
+  if (v.includes(",") && v.includes(".")) v = v.replace(/\./g, "").replace(",", ".");
+  else v = v.replace(",", ".");
+  const n = Number(v);
+  return Number.isFinite(n) ? n : NaN;
+}
+
+const STEPS = [0.01, 0.1, 1, 5];
+
 function AdjustDialog({ user, onClose, onDone }: { user: AdminUser | null; onClose: () => void; onDone: () => void }) {
+  const [mode, setMode] = useState<"add" | "remove">("add");
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
-  const delta = Number(amount.replace(",", "."));
-  const valid = Number.isFinite(delta) && delta !== 0 && reason.trim().length >= 3;
-  const current = user ? creditsToUsd(user.creditBalance) : 0;
-  async function submit() {
+  const [busy, setBusy] = useState(false);
+  const value = parseUsd(amount);
+  const credits = Number.isFinite(value) ? Math.round(Math.abs(value) * 10_000) : 0;
+  const delta = (mode === "add" ? 1 : -1) * credits; // em créditos
+  const current = user?.creditBalance ?? 0;
+  const after = current + delta;
+  const valid = credits > 0 && credits <= 1_000_000 && after >= 0;
+
+  const bump = (usd: number) => {
+    const base = Number.isFinite(value) ? Math.abs(value) : 0;
+    const next = Math.max(0, Math.round((base + usd) * 10_000) / 10_000);
+    setAmount(next.toLocaleString("pt-BR", { maximumFractionDigits: 4 }));
+  };
+  const reset = () => {
+    setAmount("");
+    setReason("");
+    setMode("add");
+  };
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
     if (!user || !valid) return;
+    setBusy(true);
     try {
-      const r = await api<{ balanceAfter: number }>(`/api/admin/users/${user.id}/credits`, "POST", { deltaUsd: delta, reason });
+      const r = await api<{ balanceAfter: number }>(`/api/admin/users/${user.id}/credits`, "POST", {
+        deltaUsd: delta / 10_000,
+        reason: reason.trim() || undefined,
+      });
       toast.success(`Novo saldo de ${user.name}: ${formatCreditsAsUsd(r.balanceAfter)}`);
-      setAmount(""); setReason(""); onClose(); onDone();
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Falha");
+      reset();
+      onClose();
+      onDone();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Falha");
+    } finally {
+      setBusy(false);
     }
   }
+
   return (
-    <Dialog open={!!user} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Ajustar créditos Prism AI de {user?.name}</DialogTitle>
-          <DialogDescription>{user?.email}</DialogDescription>
-        </DialogHeader>
-        <div className="grid grid-cols-2 gap-3 rounded-lg border p-3 text-sm tabular-nums">
-          <div><p className="text-xs text-muted-foreground">Atual</p><p className="font-medium">{formatUsd(current)}</p></div>
-          <div><p className="text-xs text-muted-foreground">Depois do ajuste</p><p className="font-medium">{Number.isFinite(delta) ? formatUsd(current + delta) : "—"}</p></div>
-        </div>
-        <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-          Valor em US$ (use − para retirar)
-          <Input inputMode="decimal" placeholder="ex.: 5 ou -2,50" value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus />
-          {Number.isFinite(delta) && delta !== 0 && <span>= {formatCredits(Math.round(delta * 10_000))}</span>}
-        </label>
-        <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-          Motivo (obrigatório, vai para a auditoria)
-          <Input placeholder="ex.: liberar teste do avaliador" value={reason} onChange={(e) => setReason(e.target.value)} />
-        </label>
-        <DialogFooter><Button variant="outline" onClick={onClose}>Cancelar</Button><Button onClick={submit} disabled={!valid}>Aplicar</Button></DialogFooter>
+    <Dialog open={!!user} onOpenChange={(o) => !o && (reset(), onClose())}>
+      <DialogContent className="sm:max-w-lg">
+        <form onSubmit={submit} className="space-y-5">
+          <DialogHeader className="pr-8">
+            <DialogTitle className="text-lg">Ajustar créditos Prism AI</DialogTitle>
+            <DialogDescription>
+              {user?.name} · {user?.email}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 rounded-xl border bg-muted/30 p-4 tabular-nums">
+            <div>
+              <p className="text-xs text-muted-foreground">Saldo atual</p>
+              <p className="text-lg font-semibold">{formatCreditsAsUsd(current)}</p>
+              <p className="text-xs text-muted-foreground">{formatCredits(current)}</p>
+            </div>
+            <span className="text-muted-foreground">→</span>
+            <div className="text-right">
+              <p className="text-xs text-muted-foreground">Depois do ajuste</p>
+              <p className={cn("text-lg font-semibold", after < 0 ? "text-destructive" : delta > 0 ? "text-spectrum-green" : delta < 0 ? "text-spectrum-orange" : "")}>
+                {formatCreditsAsUsd(Math.max(after, 0))}
+              </p>
+              <p className="text-xs text-muted-foreground">{formatCredits(Math.max(after, 0))}</p>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <div role="radiogroup" aria-label="Tipo de ajuste" className="inline-flex rounded-lg border p-0.5">
+              {(
+                [
+                  ["add", "Adicionar"],
+                  ["remove", "Retirar"],
+                ] as const
+              ).map(([v, label]) => (
+                <button
+                  key={v}
+                  type="button"
+                  role="radio"
+                  aria-checked={mode === v}
+                  onClick={() => setMode(v)}
+                  className={cn(
+                    "cursor-pointer rounded-md px-3.5 py-1.5 text-sm transition-colors",
+                    mode === v
+                      ? v === "add"
+                        ? "bg-spectrum-green/15 font-medium text-spectrum-green"
+                        : "bg-spectrum-orange/15 font-medium text-spectrum-orange"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center gap-2">
+              <Button type="button" variant="outline" size="icon-lg" aria-label="Diminuir US$ 0,01" onClick={() => bump(-0.01)}>
+                −
+              </Button>
+              <div className="relative flex-1">
+                <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm text-muted-foreground">US$</span>
+                <Input
+                  inputMode="decimal"
+                  autoFocus
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value.replace(/[^\d,.]/g, ""))}
+                  placeholder="0,00"
+                  aria-label="Valor do ajuste em US$"
+                  className="h-11 pl-11 text-base tabular-nums"
+                />
+              </div>
+              <Button type="button" variant="outline" size="icon-lg" aria-label="Aumentar US$ 0,01" onClick={() => bump(0.01)}>
+                +
+              </Button>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {STEPS.map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  onClick={() => bump(v)}
+                  className="cursor-pointer rounded-full border px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground"
+                >
+                  +US$ {v.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                </button>
+              ))}
+            </div>
+            <p className={cn("text-xs", after < 0 ? "text-destructive" : "text-muted-foreground")}>
+              {after < 0
+                ? "O saldo não pode ficar negativo."
+                : credits > 0
+                  ? `${mode === "add" ? "+" : "−"}${formatCredits(credits)} (${mode === "add" ? "+" : "−"}${formatCreditsAsUsd(credits)}). 1 crédito = US$ 0,0001.`
+                  : "Digite o valor (aceita 0,0025 ou 0.0025) ou use os botões."}
+            </p>
+          </div>
+
+          <label className="flex flex-col gap-1.5 text-sm">
+            <span>
+              Motivo <span className="text-muted-foreground">(opcional · aparece no extrato e na auditoria)</span>
+            </span>
+            <Input placeholder="Ex.: liberar teste do avaliador" value={reason} onChange={(e) => setReason(e.target.value)} />
+          </label>
+
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => (reset(), onClose())}>
+              Cancelar
+            </Button>
+            <Button type="submit" disabled={!valid || busy}>
+              {busy ? "Aplicando…" : mode === "add" ? "Adicionar créditos" : "Retirar créditos"}
+            </Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   );
@@ -200,7 +328,7 @@ function AdjustDialog({ user, onClose, onDone }: { user: AdminUser | null; onClo
 function AccessDialog({ user, onClose }: { user: AdminUser | null; onClose: () => void }) {
   const key = user ? `/api/admin/users/${user.id}/models` : null;
   const { data, mutate } = useSWR<{ models: ModelAccess[] }>(key, fetcher);
-  async function save(m: ModelAccess, enabled: boolean | null) {
+  async function save(m: ModelAccess, enabled: boolean) {
     try {
       await api(key!, "PUT", { modelId: m.id, enabled, dailyMessageLimit: null });
       await mutate();
@@ -214,45 +342,41 @@ function AccessDialog({ user, onClose }: { user: AdminUser | null; onClose: () =
     <Dialog open={!!user} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>Acesso a modelos · {user?.name}</DialogTitle>
+          <DialogTitle className="pr-8">Acesso a modelos · {user?.name}</DialogTitle>
           <DialogDescription>
-            “Padrão” segue o catálogo. Limites diários são da plataforma (Administração → Modelos), iguais para todos.
+            Libere ou bloqueie cada modelo para esta conta. Limites diários são da plataforma (Administração → Modelos), iguais para todos.
           </DialogDescription>
         </DialogHeader>
         <ul className="divide-y rounded-lg border">
           {data?.models.map((m) => {
-            const value = m.enabled == null ? "default" : m.enabled ? "on" : "off";
+            const allowed = m.enabled ?? m.grantedByDefault;
             return (
               <li key={m.id} className="flex flex-wrap items-center gap-3 px-3 py-2.5 text-sm">
                 <span className="min-w-0 flex-1">
                   <span className="font-medium">{m.label}</span>
-                  <span className="block text-xs text-muted-foreground">
-                    padrão: {m.grantedByDefault ? "liberado" : "bloqueado"}
-                    {m.defaultDailyLimit != null && ` · ${m.usedToday}/${m.defaultDailyLimit} hoje na plataforma`}
-                  </span>
+                  {m.defaultDailyLimit != null && (
+                    <span className="block text-xs text-muted-foreground">{m.usedToday}/{m.defaultDailyLimit} hoje na plataforma</span>
+                  )}
                 </span>
                 <span role="radiogroup" aria-label={`Acesso ao ${m.label}`} className="inline-flex rounded-lg border p-0.5">
                   {(
                     [
-                      ["default", "Padrão"],
-                      ["on", "Liberado"],
-                      ["off", "Bloqueado"],
+                      [true, "Liberado"],
+                      [false, "Bloqueado"],
                     ] as const
                   ).map(([v, label]) => (
                     <button
-                      key={v}
+                      key={label}
                       type="button"
                       role="radio"
-                      aria-checked={value === v}
-                      onClick={() => save(m, v === "default" ? null : v === "on")}
+                      aria-checked={allowed === v}
+                      onClick={() => allowed !== v && save(m, v)}
                       className={cn(
-                        "cursor-pointer rounded-md px-2.5 py-1 text-xs transition-colors",
-                        value === v
-                          ? v === "on"
+                        "cursor-pointer rounded-md px-3 py-1 text-xs transition-colors",
+                        allowed === v
+                          ? v
                             ? "bg-spectrum-green/15 font-medium text-spectrum-green"
-                            : v === "off"
-                              ? "bg-spectrum-red/15 font-medium text-spectrum-red"
-                              : "bg-secondary font-medium text-foreground"
+                            : "bg-spectrum-red/15 font-medium text-spectrum-red"
                           : "text-muted-foreground hover:text-foreground",
                       )}
                     >

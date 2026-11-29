@@ -176,3 +176,6 @@ Checklist no dia:
 - ✅ Trocado por uma grade de pontos (referência: React Bits "Dot Grid"), feita em canvas 2D sem bibliotecas: perto do cursor os pontos acendem
   nas cores do prisma (cor pelo ângulo em volta do cursor) com brilho; mouse rápido empurra os pontos (voltam com mola); clique solta uma onda;
   sem mouse, a luz passeia sozinha. Pausa com aba oculta; estático com reduced-motion. Se não agradar: alternativa "Floating Lines" com uma linha por cor.
+- ✅ (29/11, durante a gravação) Ajustar créditos refeito: modal maior (título não encosta no X), saldo atual → depois, Adicionar/Retirar,
+  contador −/+ e atalhos (+0,01/+0,10/+1/+5), leitura correta de "0,0025" e "0.0025" (= 25 créditos), aviso se o saldo ficaria negativo;
+  motivo opcional (sem motivo, grava "Ajuste manual do administrador"). Acesso a modelos só com Liberado / Bloqueado (sem "Padrão").

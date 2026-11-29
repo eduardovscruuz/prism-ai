@@ -328,6 +328,9 @@ function AdjustDialog({ user, onClose, onDone }: { user: AdminUser | null; onClo
 function AccessDialog({ user, onClose }: { user: AdminUser | null; onClose: () => void }) {
   const key = user ? `/api/admin/users/${user.id}/models` : null;
   const { data, mutate } = useSWR<{ models: ModelAccess[] }>(key, fetcher);
+  // Orçamento da plataforma por provedor (saldo estimado em Administração → Orçamento).
+  const { data: budget } = useSWR<{ providers: { provider: Provider; balanceUsd: number | null }[] }>(user ? "/api/admin/pot" : null, fetcher);
+  const balanceOf = (p?: Provider) => budget?.providers.find((x) => x.provider === p)?.balanceUsd;
   async function save(m: ModelAccess, enabled: boolean) {
     try {
       await api(key!, "PUT", { modelId: m.id, enabled, dailyMessageLimit: null });
@@ -354,9 +357,15 @@ function AccessDialog({ user, onClose }: { user: AdminUser | null; onClose: () =
               <li key={m.id} className="flex flex-wrap items-center gap-3 px-3 py-2.5 text-sm">
                 <span className="min-w-0 flex-1">
                   <span className="font-medium">{m.label}</span>
-                  {m.defaultDailyLimit != null && (
-                    <span className="block text-xs text-muted-foreground">{m.usedToday}/{m.defaultDailyLimit} hoje na plataforma</span>
-                  )}
+                  {m.defaultDailyLimit != null ? (
+                    <span className="block text-xs text-muted-foreground">{m.usedToday}/{m.defaultDailyLimit} mensagens hoje na plataforma</span>
+                  ) : m.availability === "included" ? (
+                    <span className="block text-xs text-muted-foreground">
+                      {balanceOf(m.provider) != null
+                        ? `orçamento da plataforma: ${formatUsd(balanceOf(m.provider)!)} restantes em ${PROVIDER_LABEL[m.provider!]}`
+                        : `orçamento da plataforma: sem depósito registrado em ${m.provider ? PROVIDER_LABEL[m.provider] : "provedor"}`}
+                    </span>
+                  ) : null}
                 </span>
                 <span role="radiogroup" aria-label={`Acesso ao ${m.label}`} className="inline-flex rounded-lg border p-0.5">
                   {(

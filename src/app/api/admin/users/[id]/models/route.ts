@@ -30,6 +30,7 @@ export const GET = handler(async (req: Request, { params }: Params) => {
         return {
           id: m.id,
           label: m.label,
+          provider: m.provider,
           availability: m.availability,
           grantedByDefault: m.grantedByDefault,
           defaultDailyLimit: m.dailyMessageLimit,

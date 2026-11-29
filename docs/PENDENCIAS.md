@@ -179,3 +179,6 @@ Checklist no dia:
 - ✅ (29/11, durante a gravação) Ajustar créditos refeito: modal maior (título não encosta no X), saldo atual → depois, Adicionar/Retirar,
   contador −/+ e atalhos (+0,01/+0,10/+1/+5), leitura correta de "0,0025" e "0.0025" (= 25 créditos), aviso se o saldo ficaria negativo;
   motivo opcional (sem motivo, grava "Ajuste manual do administrador"). Acesso a modelos só com Liberado / Bloqueado (sem "Padrão").
+- ✅ Gráficos por dia (Seu uso e Orçamento) começam no primeiro dia com movimento, sem dias zerados antes; barras com largura máxima.
+- ✅ Acesso a modelos: modelos pagos incluídos (Haiku, Sonnet) mostram o orçamento restante da plataforma no provedor; Gemini mostra x/20 do dia.
+- ✅ Orçamento: "Saldo restante (estimado pelo app)" e textos explicando que o provedor não informa o saldo por API (por isso o registro das recargas).

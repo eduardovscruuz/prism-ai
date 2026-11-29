@@ -84,7 +84,7 @@ export function PotTab() {
           </div>
         ) : (
           <p className="rounded-xl border border-dashed p-6 text-center text-[13px] text-muted-foreground">
-            Nenhum lançamento ainda. Registre o depósito feito no console do provedor para o app estimar o saldo.
+            Nenhum lançamento ainda. Registre as recargas feitas no console do provedor para o app calcular o saldo restante.
           </p>
         )}
       </div>
@@ -100,10 +100,10 @@ function ProviderCard({ p }: { p: ProviderBudget }) {
       <div className="flex items-center justify-between gap-2">
         <p className="flex items-center gap-2 font-medium"><ProviderLogo provider={p.provider} /> {PROVIDER_LABEL[p.provider]}</p>
         <InfoTip>
-          Estimativa do app: depósitos registrados − gastos lançados − gasto rastreado pela plataforma. O número oficial está em {CONSOLES[p.provider]}.
+          A {PROVIDER_LABEL[p.provider]} não informa o saldo por API, então o app calcula: o que foi depositado − tudo que o app registrou de gasto. O número oficial fica em {CONSOLES[p.provider]}.
         </InfoTip>
       </div>
-      <p className="mt-3 text-[13px] text-muted-foreground">Saldo estimado</p>
+      <p className="mt-3 text-[13px] text-muted-foreground">Saldo restante (estimado pelo app)</p>
       <p className={cn("text-3xl font-semibold tracking-tight tabular-nums", low && "text-destructive")}>
         {p.balanceUsd == null ? "—" : formatUsd(p.balanceUsd)}
       </p>
@@ -122,7 +122,9 @@ function ProviderCard({ p }: { p: ProviderBudget }) {
       </dl>
       {p.balanceUsd == null && (
         <p className="mt-3 text-xs text-muted-foreground">
-          {p.provider === "google" ? "Nível gratuito do Gemini: sem custo para a plataforma." : "Registre o depósito feito no console para estimar o saldo."}
+          {p.provider === "google"
+            ? "Nível gratuito do Gemini: sem custo para a plataforma."
+            : `O provedor não informa o saldo por API: registre abaixo cada recarga feita no console da ${PROVIDER_LABEL[p.provider]}, e o app desconta o que gastar.`}
         </p>
       )}
     </div>

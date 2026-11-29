@@ -42,7 +42,6 @@ const SOURCES: { id: Source; label: string; Icon: typeof Layers }[] = [
   { id: "credits", label: "Créditos Prism AI", Icon: Sparkles },
   { id: "byok", label: "Com suas chaves", Icon: KeyRound },
 ];
-const DAYS = 14;
 
 const dateTime = (iso: string) =>
   new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -234,24 +233,26 @@ function sumTotals(list: Totals[]): Totals {
 /** Últimos 14 dias (inclusive os sem uso), com escala pelo maior dia e valor no hover. */
 export function DailyChart({ days }: { days: { day: string; costUsd: number; calls: number }[] }) {
   const byKey = new Map(days.map((d) => [d.day, d]));
-  const today = new Date();
-  const series = Array.from({ length: DAYS }, (_, i) => {
-    const d = new Date(today);
-    d.setDate(today.getDate() - (DAYS - 1 - i));
-    const key = d.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
-    return { key, label: `${key.slice(8)}/${key.slice(5, 7)}`, cost: byKey.get(key)?.costUsd ?? 0, calls: byKey.get(key)?.calls ?? 0 };
-  });
-  const max = Math.max(...series.map((s) => s.cost));
-  if (max === 0) return <Empty>Sem consumo nos últimos {DAYS} dias.</Empty>;
+  // Começa no primeiro dia com movimento (nada de dias zerados antes dele) e vai até hoje.
+  const used = days.filter((d) => d.costUsd > 0 || d.calls > 0).map((d) => d.day).sort();
+  if (used.length === 0) return <Empty>Sem consumo no período.</Empty>;
+  const todayKey = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+  const series: { key: string; label: string; cost: number; calls: number }[] = [];
+  for (let d = new Date(`${used[0]}T12:00:00Z`); series.length < 31; d.setUTCDate(d.getUTCDate() + 1)) {
+    const key = d.toISOString().slice(0, 10);
+    series.push({ key, label: `${key.slice(8)}/${key.slice(5, 7)}`, cost: byKey.get(key)?.costUsd ?? 0, calls: byKey.get(key)?.calls ?? 0 });
+    if (key >= todayKey) break;
+  }
+  const max = Math.max(...series.map((s) => s.cost), 1e-9);
   return (
     <div className="rounded-xl border p-4">
       <div className="mb-2 flex justify-between text-xs text-muted-foreground tabular-nums">
         <span>US$ por dia</span>
         <span>máx. {formatUsd(max)}</span>
       </div>
-      <div className="flex h-44 items-stretch gap-1.5 border-b border-border/70">
+      <div className="flex h-44 items-stretch justify-center gap-1.5 border-b border-border/70">
         {series.map((s) => (
-          <div key={s.key} className="group relative flex flex-1 flex-col justify-end" title={`${s.label}: ${formatUsd(s.cost)} · ${n(s.calls)} chamadas`}>
+          <div key={s.key} className="group relative flex max-w-24 flex-1 flex-col justify-end" title={`${s.label}: ${formatUsd(s.cost)} · ${n(s.calls)} chamadas`}>
             <div
               className={cn(
                 "w-full rounded-t-md transition-[background-color,height] duration-300",
@@ -262,9 +263,9 @@ export function DailyChart({ days }: { days: { day: string; costUsd: number; cal
           </div>
         ))}
       </div>
-      <div className="mt-1.5 flex h-4 gap-1.5 overflow-hidden text-2xs text-muted-foreground tabular-nums">
+      <div className="mt-1.5 flex h-4 justify-center gap-1.5 overflow-hidden text-2xs text-muted-foreground tabular-nums">
         {series.map((s, i) => (
-          <span key={s.key} className={cn("relative min-w-0 flex-1", i % 2 === 1 && "max-sm:invisible")}>
+          <span key={s.key} className={cn("relative min-w-0 max-w-24 flex-1", series.length > 8 && i % 2 === 1 && "max-sm:invisible")}>
             <span className="absolute left-1/2 -translate-x-1/2 whitespace-nowrap">{s.label}</span>
           </span>
         ))}

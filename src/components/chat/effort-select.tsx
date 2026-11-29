@@ -23,7 +23,7 @@ export function EffortSelect({ value, onChange, disabled }: { value: ReasoningEf
         {(Object.keys(EFFORT_LABEL) as ReasoningEffort[]).map((v) => (
           <SelectItem key={v} value={v}>
             <span>{EFFORT_LABEL[v]}</span>
-            <span className="ml-2 text-[10px] text-muted-foreground">{HINT[v]}</span>
+            <span className="ml-2 text-xs text-muted-foreground">{HINT[v]}</span>
           </SelectItem>
         ))}
       </SelectContent>

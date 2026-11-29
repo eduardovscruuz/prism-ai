@@ -84,10 +84,10 @@ function GenericToolCard({ part }: { part: ToolPartView }) {
         {!running && !failed && (
           <span className="text-muted-foreground">ok{duration && ` · ${duration}`}</span>
         )}
-        <ChevronRight className={cn("size-3.5 transition-transform", open && "rotate-90")} />
+        <ChevronRight className={cn("size-3.5 transition-transform duration-200 ease-out", open && "rotate-90")} />
       </button>
       {open && (
-        <div className="space-y-2 border-t px-3 py-2">
+        <div className="space-y-2 border-t px-3 py-2 animate-in fade-in-0 slide-in-from-top-1 duration-200 motion-reduce:animate-none">
           <Section label="Entrada" value={part.input} />
           {failed ? (
             <Section label="Erro" value={part.errorText} />
@@ -105,7 +105,7 @@ function Section({ label, value }: { label: string; value: unknown }) {
   return (
     <div>
       <p className="mb-1 font-medium text-muted-foreground">{label}</p>
-      <pre className="max-h-64 overflow-auto rounded bg-background p-2 font-mono text-[11px] whitespace-pre-wrap break-all">
+      <pre className="max-h-64 overflow-auto rounded bg-background p-2 font-mono text-xs whitespace-pre-wrap break-all">
         {text && text.length > 4000 ? `${text.slice(0, 4000)}\n…` : text}
       </pre>
     </div>

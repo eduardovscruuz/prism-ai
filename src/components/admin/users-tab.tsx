@@ -60,9 +60,9 @@ export function UsersTab() {
                     <Avatar name={u.name} image={u.image} className="size-7" />
                     <div className="min-w-0">
                       <p className="truncate font-medium">{u.name}{u.isOwner ? (
-                        <span className="ml-1.5 rounded bg-spectrum-orange/15 px-1 text-[10px] text-spectrum-orange">dono</span>
+                        <span className="ml-1.5 rounded bg-spectrum-orange/15 px-1 text-2xs text-spectrum-orange">dono</span>
                       ) : (
-                        u.role === "admin" && <span className="ml-1.5 rounded bg-primary/15 px-1 text-[10px] text-primary">admin</span>
+                        u.role === "admin" && <span className="ml-1.5 rounded bg-primary/15 px-1 text-2xs text-primary">admin</span>
                       )}</p>
                       <p className="truncate text-muted-foreground">{u.email}{u.emailVerified && " ✓"}</p>
                     </div>
@@ -71,7 +71,7 @@ export function UsersTab() {
                 <td className="px-3"><span className={cn("rounded px-1.5 py-0.5", STATUS[u.status].cls)}>{STATUS[u.status].label}</span></td>
                 <td className="px-3" title={formatCredits(u.creditBalance)}>
                   <span className="font-medium">{formatCreditsAsUsd(u.creditBalance)}</span>
-                  <span className="block text-[10px] text-muted-foreground">{formatCredits(u.creditBalance)}</span>
+                  <span className="block text-xs text-muted-foreground">{formatCredits(u.creditBalance)}</span>
                 </td>
                 <td className="px-3">{formatUsd(u.spentUsd)}</td>
                 <td className="px-3 text-muted-foreground">{new Date(u.createdAt).toLocaleDateString("pt-BR")}</td>

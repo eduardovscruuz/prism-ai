@@ -31,6 +31,15 @@ Legenda: ✅ corrigido (commit) · ⏳ pendente · ➖ não será feito (motivo)
 12. ✅ Fundo do login: canvas 2D com um feixe de luz que se abre em seis faixas atrás do card e acompanha o mouse com amortecimento; pausa com a aba oculta; estático com `prefers-reduced-motion`.
     Mesma moldura em "Esqueci minha senha" e "Nova senha".
 
+### D) Navegação e geral
+13. ✅ Marca "PRISM AI" (ícone + Unbounded) no topo da sidebar.
+14. ✅ Ordem: Uso, Auditoria, Configurações, Administração; depois o usuário e "Sair" (vermelho) por último.
+15. ✅ Topo do chat: "Seus créditos Prism AI: US$ X" (saldo do usuário), com cara de botão e clicável → leva a Uso. No celular mostra só o valor.
+16. ✅ Transições: entrada suave das páginas (`(chat)/template.tsx`, 200 ms), modais 200 ms com ease-out forte e overlay escuro,
+    linhas expansíveis (Auditoria, cards de tool) com fade + leve deslize e chevron girando. Tudo desligado com `prefers-reduced-motion`.
+17. ✅ Escala de texto: `text-xs` passou a 13 px (menor texto de apoio); 12 px (`text-2xs`) só em selos. Nada de 10–11 px.
+    Suavização de fonte (antialiased/grayscale) global. Cabeçalhos e filtros da Auditoria revistos no grupo E.
+
 ---
 
 ## Go-live (só quando o Eduardo escrever "vamos fazer o go-live")

@@ -145,46 +145,48 @@ export function Sidebar({ userName, userEmail, userImage, isAdmin, onNavigate }:
 
       <div className="flex flex-col gap-0.5 border-t p-2">
         {[
-          { href: "/settings", label: "Configurações", Icon: Settings },
           { href: "/usage", label: "Uso", Icon: BarChart3 },
           { href: "/audit", label: "Auditoria", Icon: ScrollText },
+          { href: "/settings", label: "Configurações", Icon: Settings },
           ...(isAdmin ? [{ href: "/admin", label: "Administração", Icon: Shield }] : []),
-        ].map(({ href, label, Icon }) => (
-          <Link
-            key={href}
-            href={href}
-            onClick={onNavigate}
-            className={cn(
-              "flex items-center gap-2 rounded-md px-2 py-2 text-sm hover:bg-sidebar-accent",
-              (pathname === href || (href === "/admin" && pathname.startsWith("/admin"))) &&
-                "bg-sidebar-accent font-medium",
-            )}
-          >
-            <Icon className="size-4 opacity-70" /> {label}
-          </Link>
-        ))}
+        ].map(({ href, label, Icon }) => {
+          const active = pathname === href || (href === "/admin" && pathname.startsWith("/admin"));
+          return (
+            <Link
+              key={href}
+              href={href}
+              onClick={onNavigate}
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                "flex items-center gap-2.5 rounded-md px-2 py-2 text-sm transition-colors hover:bg-sidebar-accent",
+                active && "bg-sidebar-accent font-medium",
+              )}
+            >
+              <Icon className="size-4 opacity-70" /> {label}
+            </Link>
+          );
+        })}
       </div>
 
-      <div className="flex items-center gap-2 border-t p-3">
-        <Avatar name={userName} image={userImage} />
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium">{userName}</p>
-          <p className="truncate text-xs text-muted-foreground">{userEmail}</p>
+      <div className="border-t p-2">
+        <div className="flex items-center gap-2.5 px-2 py-2">
+          <Avatar name={userName} image={userImage} />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-medium">{userName}</p>
+            <p className="truncate text-xs text-muted-foreground">{userEmail}</p>
+          </div>
         </div>
-        <Button
-          size="icon"
-          variant="ghost"
-          aria-label="Sair"
-          title="Sair"
-          className="text-spectrum-red hover:bg-spectrum-red/10 hover:text-spectrum-red"
+        <button
+          type="button"
           onClick={async () => {
             await authClient.signOut();
             router.replace("/login");
             router.refresh();
           }}
+          className="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2 py-2 text-sm text-spectrum-red transition-colors hover:bg-spectrum-red/10 focus-visible:outline-2 focus-visible:outline-ring"
         >
-          <LogOut className="size-4" />
-        </Button>
+          <LogOut className="size-4" /> Sair
+        </button>
       </div>
 
       <RenameDialog

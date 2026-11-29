@@ -161,7 +161,7 @@ function AssistantMessage({ message, modelLabel }: { message: TinyUIMessage; mod
       <div className="flex items-center gap-2">
         {textOf(message) && <CopyButton text={textOf(message)} />}
         {modelLabel && (
-          <Badge variant="outline" className="text-[10px] font-normal text-muted-foreground">
+          <Badge variant="outline" className="text-xs font-normal text-muted-foreground">
             {modelLabel}
           </Badge>
         )}

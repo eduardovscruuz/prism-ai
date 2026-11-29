@@ -141,19 +141,19 @@ export function AuditView() {
                       {e.status === "failure" && <span className="ml-1.5 rounded bg-destructive/15 px-1 text-destructive">falha</span>}
                       {Boolean((e.metadata as { reconstructed?: boolean }).reconstructed) && (
                         <span
-                          className="ml-1.5 cursor-help rounded border border-spectrum-orange/40 bg-spectrum-orange/10 px-1 text-[10px] text-spectrum-orange"
+                          className="ml-1.5 cursor-help rounded border border-spectrum-orange/40 bg-spectrum-orange/10 px-1 text-2xs text-spectrum-orange"
                           title={`Reconstruído após o incidente de 28/11\nFonte: ${String((e.metadata as { source?: string }).source ?? "")}\nHorário original (aprox.): ${String((e.metadata as { original_time?: string }).original_time ?? "")}\nConfiança: ${String((e.metadata as { confidence?: string }).confidence ?? "")}`}
                         >
                           reconstruído
                         </span>
                       )}
-                      {e.action === "audit.gap" && <span className="ml-1.5 rounded bg-destructive/15 px-1 text-[10px] text-destructive">lacuna</span>}
-                      <span className="block font-mono text-[10px] text-muted-foreground">{e.action}</span>
+                      {e.action === "audit.gap" && <span className="ml-1.5 rounded bg-destructive/15 px-1 text-2xs text-destructive">lacuna</span>}
+                      <span className="block font-mono text-xs text-muted-foreground">{e.action}</span>
                     </td>
                     {isAdmin && (
                       <td className="px-2 py-2 whitespace-nowrap">
                         {e.actorEmail ?? <span className="text-muted-foreground">{e.actorType === "anonymous" ? "visitante" : "sistema"}</span>}
-                        {target(e) && <span className="block text-[10px] text-muted-foreground">→ {target(e)}</span>}
+                        {target(e) && <span className="block text-xs text-muted-foreground">→ {target(e)}</span>}
                       </td>
                     )}
                     <td className="px-2 py-2 whitespace-nowrap tabular-nums">{cost(e)}</td>
@@ -174,13 +174,14 @@ export function AuditView() {
                     </td>
                     <td className="pr-3">
                       <button type="button" aria-label="Detalhes" onClick={() => setOpen(expanded ? null : e.id)} className="rounded p-1 hover:bg-muted">
-                        <ChevronRight className={cn("size-3.5 transition-transform", expanded && "rotate-90")} />
+                        <ChevronRight className={cn("size-4 transition-transform duration-200 ease-out", expanded && "rotate-90")} />
                       </button>
                     </td>
                   </tr>
                   {expanded && (
                     <tr className="border-b bg-muted/20">
                       <td colSpan={isAdmin ? 7 : 6} className="px-4 py-3">
+                        <div className="animate-in fade-in-0 slide-in-from-top-1 duration-200 motion-reduce:animate-none">
                         <div className="flex flex-wrap gap-4 text-muted-foreground">
                           <span>entidade: {e.entityType ?? "—"} {e.entityId?.slice(0, 8)}</span>
                           {e.conversationId && (
@@ -193,9 +194,10 @@ export function AuditView() {
                           )}
                           {e.ip && <span title="IP mascarado (dado pessoal)">ip: {e.ip}</span>}
                         </div>
-                        <pre className="mt-2 max-h-64 overflow-auto rounded bg-background p-2 font-mono text-[11px]">
+                        <pre className="mt-2 max-h-64 overflow-auto rounded bg-background p-2 font-mono text-xs">
                           {JSON.stringify(e.metadata, null, 2)}
                         </pre>
+                        </div>
                       </td>
                     </tr>
                   )}

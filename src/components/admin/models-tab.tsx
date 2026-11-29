@@ -71,7 +71,7 @@ export function ModelsTab() {
           <tbody>
             {data?.models.map((m) => (
               <tr key={m.id} className="border-b last:border-0">
-                <td className="px-3 py-2"><p className="flex items-center gap-1.5 font-medium"><ProviderLogo provider={m.provider} />{m.label}{m.isDefault && <span className="ml-1.5 rounded bg-primary/15 px-1 text-[10px] text-primary">padrão</span>}</p><p className="font-mono text-muted-foreground">{m.apiModelId}</p></td>
+                <td className="px-3 py-2"><p className="flex items-center gap-1.5 font-medium"><ProviderLogo provider={m.provider} />{m.label}{m.isDefault && <span className="ml-1.5 rounded bg-primary/15 px-1 text-2xs text-primary">padrão</span>}</p><p className="font-mono text-muted-foreground">{m.apiModelId}</p></td>
                 <td className="px-3">{m.availability}{!m.grantedByDefault && " · sob liberação"}</td>
                 <td className="px-3">{m.priceInput} / {m.priceCachedInput} / {m.priceOutput}{m.longContextThreshold && <span className="text-muted-foreground"> · &gt;{m.longContextThreshold / 1000}k</span>}</td>
                 <td className="px-3">{(m.contextWindow / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 0 })} mil</td>

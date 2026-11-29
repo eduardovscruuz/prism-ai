@@ -66,7 +66,7 @@ export function UsageView() {
                   {data.byDay.map((d) => (
                     <div key={d.day} className="group flex flex-1 flex-col items-center gap-1" title={`${d.day}: ${formatUsd(d.costUsd)} · ${n(d.calls)} chamadas`}>
                       <div className="w-full rounded-t bg-primary/70 group-hover:bg-primary" style={{ height: `${Math.max(2, (d.costUsd / maxDay) * 100)}%` }} />
-                      <span className="text-[10px] text-muted-foreground">{d.day.slice(8)}/{d.day.slice(5, 7)}</span>
+                      <span className="text-xs text-muted-foreground">{d.day.slice(8)}/{d.day.slice(5, 7)}</span>
                     </div>
                   ))}
                 </div>
@@ -172,7 +172,7 @@ function Stat({ label, value, hint }: { label: string; value: string; hint: stri
     <div className="rounded-lg border p-4">
       <p className="text-xs text-muted-foreground">{label}</p>
       <p className="mt-1 text-xl font-semibold tabular-nums">{value}</p>
-      <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{hint}</p>
+      <p className="mt-0.5 truncate text-xs text-muted-foreground">{hint}</p>
     </div>
   );
 }
@@ -200,7 +200,7 @@ function Table({ head, children }: { head: string[]; children: React.ReactNode }
 }
 
 function Tag({ children }: { children: React.ReactNode }) {
-  return <span className="ml-1.5 rounded border px-1 text-[10px] text-muted-foreground">{children}</span>;
+  return <span className="ml-1.5 rounded border px-1 text-2xs text-muted-foreground">{children}</span>;
 }
 
 function Empty() {

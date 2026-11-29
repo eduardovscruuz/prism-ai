@@ -66,29 +66,29 @@ export function ModelSelect({ models, value, onChange, disabled }: Props) {
                   {m.badge && (
                     <span
                       title={m.availability === "free" ? FREE_TIER_TOOLTIP : undefined}
-                      className="ml-2 rounded-full border px-1.5 py-px text-[10px] text-muted-foreground"
+                      className="ml-2 rounded-full border px-1.5 py-px text-2xs text-muted-foreground"
                     >
                       {m.badge}
                     </span>
                   )}
                   {m.lock === "byok_required" && (
-                    <span className="ml-2 flex items-center gap-1 text-[10px] text-muted-foreground">
+                    <span className="ml-2 flex items-center gap-1 text-xs text-muted-foreground">
                       <Lock className="size-3" /> requer sua chave
                     </span>
                   )}
                   {m.lock === "unavailable" && (
-                    <span className="ml-2 text-[10px] text-muted-foreground">indisponível</span>
+                    <span className="ml-2 text-xs text-muted-foreground">indisponível</span>
                   )}
-                  {m.viaByok && <span className="ml-2 text-[10px] text-muted-foreground">sua chave</span>}
+                  {m.viaByok && <span className="ml-2 text-xs text-muted-foreground">sua chave</span>}
                   {m.dailyLimit != null && (
-                    <span className="ml-2 text-[10px] tabular-nums text-muted-foreground">
+                    <span className="ml-2 text-xs tabular-nums text-muted-foreground">
                       {m.usedToday}/{m.dailyLimit} hoje
                     </span>
                   )}
                   {m.longContextAbove != null && (
                     <span
                       title={`Janela efetiva: acima de ${(m.longContextAbove / 1000).toLocaleString("pt-BR")} mil tokens o preço é 5× — a compactação mantém a conversa abaixo disso.`}
-                      className="ml-2 rounded border px-1 text-[10px] text-muted-foreground"
+                      className="ml-2 rounded border px-1 text-2xs text-muted-foreground"
                     >
                       janela {(m.longContextAbove / 1000).toLocaleString("pt-BR")} mil
                     </span>

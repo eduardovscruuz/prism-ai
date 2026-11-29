@@ -47,7 +47,7 @@ export function ContextPanel({ data }: { data: ContextPanelData | undefined }) {
           <span className="absolute inset-y-0 left-0 bg-current" style={{ width: `${used}%` }} />
         </span>
         {formatTokens(total)} / {formatTokens(data.window)}
-        {data.demo && <span className="rounded bg-spectrum-orange/15 px-1 text-[10px] text-spectrum-orange">demo</span>}
+        {data.demo && <span className="rounded bg-spectrum-orange/15 px-1 text-2xs text-spectrum-orange">demo</span>}
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80">
         <div className="space-y-3 text-xs">
@@ -109,7 +109,7 @@ export function ContextPanel({ data }: { data: ContextPanelData | undefined }) {
             Ao passar de {formatTokens(data.trigger)} tokens, o histórico antigo é resumido
             automaticamente. {data.demo && "Modo demo ativo: a janela foi reduzida para testar a compactação."}
           </p>
-          <p className="text-[10px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {data.total == null
               ? "Ainda sem resposta nesta conversa."
               : "Estimado a partir da última resposta (total exato do provedor; divisão por categoria estimada)."}

@@ -1,6 +1,7 @@
 "use client";
 
-import { Coins } from "lucide-react";
+import { Wallet } from "lucide-react";
+import Link from "next/link";
 import useSWR from "swr";
 import { fetcher } from "@/lib/fetcher";
 import { KEYS } from "@/lib/keys";
@@ -23,16 +24,19 @@ export function BalanceBadge({ conversationId }: { conversationId: string | null
           Esta conversa: {formatUsd(usage.costUsd)}
         </span>
       )}
-      <div
-        title={`${formatCredits(data.creditBalance)} (1 crédito = US$ 0,0001)`}
+      <Link
+        href="/usage"
+        title={`${formatCredits(data.creditBalance)} (1 crédito = US$ 0,0001). Ver uso detalhado.`}
+        aria-label={`Seus créditos Prism AI: ${formatCreditsAsUsd(data.creditBalance)}. Ver uso.`}
         className={cn(
-          "flex items-center gap-1.5 rounded-full border px-2.5 py-1",
+          "flex items-center gap-1.5 rounded-full border px-3 py-1.5 transition-colors hover:border-foreground/25 hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
           low && "border-destructive/50 text-destructive",
         )}
       >
-        <Coins className="size-3.5" />
-        <span className="hidden md:inline">Créditos Prism AI</span> {formatCreditsAsUsd(data.creditBalance)}
-      </div>
+        <Wallet className="size-3.5" />
+        <span className="hidden md:inline">Seus créditos Prism AI:</span>
+        <span className={cn("font-medium", !low && "text-foreground")}>{formatCreditsAsUsd(data.creditBalance)}</span>
+      </Link>
     </div>
   );
 }

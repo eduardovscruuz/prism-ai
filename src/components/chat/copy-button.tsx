@@ -11,7 +11,7 @@ export function CopyButton({ text, label = "Copiar", className }: { text: string
       type="button"
       aria-label={label}
       title={done ? "Copiado" : label}
-      className={cn("inline-flex items-center gap-1 rounded px-1.5 py-1 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground", className)}
+      className={cn("inline-flex items-center gap-1 rounded px-1.5 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground", className)}
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(text);

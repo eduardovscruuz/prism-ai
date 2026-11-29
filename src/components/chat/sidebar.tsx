@@ -1,6 +1,7 @@
 "use client";
 
 import { BarChart3, LogOut, MessageSquare, MoreHorizontal, Pencil, Plus, ScrollText, Settings, Shield, Trash2 } from "lucide-react";
+import { PrismWordmark } from "@/components/brand/prism-logo";
 import { Avatar } from "@/components/account/avatar";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -75,8 +76,8 @@ export function Sidebar({ userName, userEmail, userImage, isAdmin, onNavigate }:
   return (
     <aside className="flex h-full w-72 shrink-0 flex-col border-r bg-sidebar text-sidebar-foreground">
       <div className="flex items-center justify-between gap-2 p-3">
-        <Link href="/" className="px-1 text-lg font-semibold tracking-tight" onClick={onNavigate}>
-          Prism AI
+        <Link href="/" aria-label="Prism AI — início" className="rounded-md px-1 focus-visible:outline-2 focus-visible:outline-ring" onClick={onNavigate}>
+          <PrismWordmark size="sm" />
         </Link>
         <Button
           size="sm"
@@ -174,6 +175,8 @@ export function Sidebar({ userName, userEmail, userImage, isAdmin, onNavigate }:
           size="icon"
           variant="ghost"
           aria-label="Sair"
+          title="Sair"
+          className="text-spectrum-red hover:bg-spectrum-red/10 hover:text-spectrum-red"
           onClick={async () => {
             await authClient.signOut();
             router.replace("/login");

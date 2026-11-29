@@ -11,6 +11,17 @@
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
+  --font-display: var(--font-unbounded);
+  /* Espectro: só acentos pontuais (foco, badges, gráficos, estados). A base é preto, branco e cinzas. */
+  --color-spectrum-red: var(--spectrum-red);
+  --color-spectrum-orange: var(--spectrum-orange);
+  --color-spectrum-yellow: var(--spectrum-yellow);
+  --color-spectrum-green: var(--spectrum-green);
+  --color-spectrum-blue: var(--spectrum-blue);
+  --color-spectrum-violet: var(--spectrum-violet);
+  --color-success: var(--spectrum-green);
+  --color-warning: var(--spectrum-yellow);
+  --color-info: var(--spectrum-blue);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -50,6 +61,13 @@
 }
 
 :root {
+  --spectrum-red: oklch(0.68 0.2 22);
+  --spectrum-orange: oklch(0.76 0.16 55);
+  --spectrum-yellow: oklch(0.87 0.16 95);
+  --spectrum-green: oklch(0.78 0.17 152);
+  --spectrum-blue: oklch(0.72 0.14 245);
+  --spectrum-violet: oklch(0.7 0.16 295);
+  --spectrum-gradient: linear-gradient(90deg, var(--spectrum-red), var(--spectrum-orange), var(--spectrum-yellow), var(--spectrum-green), var(--spectrum-blue), var(--spectrum-violet));
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
@@ -85,37 +103,38 @@
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
+  /* Base neutra (croma 0): preto, cinzas e branco. */
+  --background: oklch(0.11 0 0);
+  --foreground: oklch(0.97 0 0);
+  --card: oklch(0.155 0 0);
+  --card-foreground: oklch(0.97 0 0);
+  --popover: oklch(0.175 0 0);
+  --popover-foreground: oklch(0.97 0 0);
+  --primary: oklch(0.97 0 0);
+  --primary-foreground: oklch(0.13 0 0);
+  --secondary: oklch(0.22 0 0);
+  --secondary-foreground: oklch(0.97 0 0);
+  --muted: oklch(0.2 0 0);
+  --muted-foreground: oklch(0.74 0 0);
+  --accent: oklch(0.23 0 0);
+  --accent-foreground: oklch(0.97 0 0);
+  --destructive: var(--spectrum-red);
   --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --input: oklch(1 0 0 / 14%);
+  --ring: var(--spectrum-blue);
+  --chart-1: var(--spectrum-blue);
+  --chart-2: var(--spectrum-violet);
+  --chart-3: var(--spectrum-green);
+  --chart-4: var(--spectrum-yellow);
+  --chart-5: var(--spectrum-orange);
+  --sidebar: oklch(0.135 0 0);
+  --sidebar-foreground: oklch(0.97 0 0);
+  --sidebar-primary: oklch(0.97 0 0);
+  --sidebar-primary-foreground: oklch(0.13 0 0);
+  --sidebar-accent: oklch(0.21 0 0);
+  --sidebar-accent-foreground: oklch(0.97 0 0);
+  --sidebar-border: oklch(1 0 0 / 9%);
+  --sidebar-ring: var(--spectrum-blue);
 }
 
 @layer base {
@@ -127,5 +146,23 @@
   }
   html {
     @apply font-sans;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
   }
+  ::selection {
+    background: color-mix(in oklch, var(--spectrum-blue) 35%, transparent);
+  }
+}
+/* Faixas da marca "acendem" uma vez (respeita prefers-reduced-motion). */
+@keyframes prism-ray-in {
+  from { stroke-dashoffset: 1; opacity: 0; }
+  to { stroke-dashoffset: 0; opacity: 1; }
+}
+.prism-ray {
+  stroke-dasharray: 1;
+  animation: prism-ray-in 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .prism-ray { animation: none; }
 }

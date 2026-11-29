@@ -22,8 +22,8 @@ type AdminUser = {
 type ModelAccess = { id: string; label: string; availability: string; grantedByDefault: boolean; defaultDailyLimit: number | null; enabled: boolean | null; dailyMessageLimit: number | null; usedToday: number };
 
 const STATUS: Record<AdminUser["status"], { label: string; cls: string }> = {
-  pending: { label: "pendente", cls: "bg-amber-500/15 text-amber-500" },
-  active: { label: "ativo", cls: "bg-emerald-500/15 text-emerald-500" },
+  pending: { label: "pendente", cls: "bg-spectrum-orange/15 text-spectrum-orange" },
+  active: { label: "ativo", cls: "bg-spectrum-green/15 text-spectrum-green" },
   disabled: { label: "desativado", cls: "bg-muted text-muted-foreground" },
 };
 
@@ -60,7 +60,7 @@ export function UsersTab() {
                     <Avatar name={u.name} image={u.image} className="size-7" />
                     <div className="min-w-0">
                       <p className="truncate font-medium">{u.name}{u.isOwner ? (
-                        <span className="ml-1.5 rounded bg-amber-500/15 px-1 text-[10px] text-amber-500">dono</span>
+                        <span className="ml-1.5 rounded bg-spectrum-orange/15 px-1 text-[10px] text-spectrum-orange">dono</span>
                       ) : (
                         u.role === "admin" && <span className="ml-1.5 rounded bg-primary/15 px-1 text-[10px] text-primary">admin</span>
                       )}</p>

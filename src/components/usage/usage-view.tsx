@@ -111,7 +111,7 @@ export function UsageView() {
                   <tr key={l.id} className="border-t">
                     <td className="py-2 text-muted-foreground">{new Date(l.createdAt).toLocaleString("pt-BR")}</td>
                     <td>{REASON[l.reason] ?? l.reason}</td>
-                    <td className={l.delta < 0 ? "text-rose-400" : "text-emerald-400"} title={formatCredits(l.delta)}>{l.delta > 0 ? "+" : ""}{formatCreditsAsUsd(l.delta)}</td>
+                    <td className={l.delta < 0 ? "text-spectrum-red" : "text-spectrum-green"} title={formatCredits(l.delta)}>{l.delta > 0 ? "+" : ""}{formatCreditsAsUsd(l.delta)}</td>
                     <td title={formatCredits(l.balanceAfter)}>{formatCreditsAsUsd(l.balanceAfter)}</td>
                   </tr>
                 ))}

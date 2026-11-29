@@ -177,7 +177,7 @@ function McpServers() {
             const readOnly = s.tools.filter((t) => t.readOnly).length;
             return (
               <li key={s.id} className="flex flex-wrap items-center gap-3 p-4 text-xs">
-                {s.lastError ? <XCircle className="size-4 text-destructive" /> : <CheckCircle2 className="size-4 text-emerald-500" />}
+                {s.lastError ? <XCircle className="size-4 text-destructive" /> : <CheckCircle2 className="size-4 text-spectrum-green" />}
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium">{s.name}</p>
                   <p className="truncate text-muted-foreground">{s.url}{s.hasAuth && ` · ${s.authHeaderName}: ••••`}</p>

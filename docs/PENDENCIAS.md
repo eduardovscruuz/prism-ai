@@ -14,6 +14,13 @@ Legenda: ✅ corrigido (commit) · ⏳ pendente · ➖ não será feito (motivo)
 3. ✅ Login por senha em conta só Google → mesma mensagem genérica + dica ("Continuar com Google" ou criar senha em "Esqueci minha senha"; o reset cria a senha nessas contas).
 4. ✅ Google sempre pedia "Escolha uma conta" → removido `prompt=select_account` (Google e Microsoft).
 
+### B) Identidade visual
+5. ✅ Logo original em SVG: balão de chat em forma de prisma (com rabicho), luz entrando, seis faixas curtas saindo para baixo/direita.
+   `PrismMark`/`PrismWordmark` (`src/components/brand/prism-logo.tsx`), marca "PRISM AI" em Unbounded. Favicon (`favicon.ico` 16/32/48 + `icon.svg`),
+   `apple-icon.png` 180, `manifest` com 32/192/512 e maskable 512. Usada na sidebar e no estado vazio do chat (faixas acendem uma vez); login no grupo C.
+6. ✅ Paleta em tokens (`globals.css`): base neutra (croma 0) preto/cinzas/branco; `--spectrum-{red,orange,yellow,green,blue,violet}` só como acento
+   (foco = azul, destrutivo = vermelho, gráficos = espectro, `success`/`warning`/`info`). Cores avulsas do Tailwind trocadas pelos tokens. "Sair" em vermelho.
+
 ---
 
 ## Go-live (só quando o Eduardo escrever "vamos fazer o go-live")

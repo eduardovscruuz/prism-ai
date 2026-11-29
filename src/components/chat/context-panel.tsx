@@ -5,12 +5,12 @@ import { cn } from "@/lib/utils";
 import type { ContextPanelData } from "@/shared/chat";
 
 const CATEGORIES = [
-  { key: "system", label: "Instruções do sistema", color: "bg-sky-500" },
-  { key: "tools", label: "Definições de tools", color: "bg-violet-500" },
-  { key: "summary", label: "Resumo", color: "bg-amber-500" },
-  { key: "messages", label: "Mensagens", color: "bg-emerald-500" },
-  { key: "attachments", label: "Anexos", color: "bg-rose-500" },
-  { key: "toolResults", label: "Resultados de tools", color: "bg-fuchsia-500" },
+  { key: "system", label: "Instruções do sistema", color: "bg-spectrum-blue" },
+  { key: "tools", label: "Definições de tools", color: "bg-spectrum-violet" },
+  { key: "summary", label: "Resumo", color: "bg-spectrum-orange" },
+  { key: "messages", label: "Mensagens", color: "bg-spectrum-green" },
+  { key: "attachments", label: "Anexos", color: "bg-spectrum-red" },
+  { key: "toolResults", label: "Resultados de tools", color: "bg-spectrum-violet" },
 ] as const;
 
 export function formatTokens(n: number) {
@@ -38,7 +38,7 @@ export function ContextPanel({ data }: { data: ContextPanelData | undefined }) {
       <PopoverTrigger
         className={cn(
           "flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-muted-foreground tabular-nums hover:bg-accent",
-          nearLimit && "text-amber-500",
+          nearLimit && "text-spectrum-orange",
         )}
         aria-label="Uso do contexto"
         title={WINDOW_NOTE[data.windowReason]}
@@ -47,7 +47,7 @@ export function ContextPanel({ data }: { data: ContextPanelData | undefined }) {
           <span className="absolute inset-y-0 left-0 bg-current" style={{ width: `${used}%` }} />
         </span>
         {formatTokens(total)} / {formatTokens(data.window)}
-        {data.demo && <span className="rounded bg-amber-500/15 px-1 text-[10px] text-amber-500">demo</span>}
+        {data.demo && <span className="rounded bg-spectrum-orange/15 px-1 text-[10px] text-spectrum-orange">demo</span>}
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80">
         <div className="space-y-3 text-xs">
@@ -91,7 +91,7 @@ export function ContextPanel({ data }: { data: ContextPanelData | undefined }) {
               );
             })}
             <li className="flex items-center gap-2">
-              <span className="size-2 rounded-sm bg-amber-500/40" />
+              <span className="size-2 rounded-sm bg-spectrum-orange/40" />
               <span className="flex-1 text-muted-foreground">Reserva da compactação</span>
               <span className="tabular-nums">{formatTokens(data.window - data.trigger)}</span>
               <span className="w-10 text-right tabular-nums text-muted-foreground">{(100 - reserveStart).toFixed(0)}%</span>

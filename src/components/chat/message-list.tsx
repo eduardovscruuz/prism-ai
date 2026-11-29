@@ -80,8 +80,8 @@ export function MessageList({ messages, labels, status, autoScroll = true, notic
         return items;
       })}
       {notice && (
-        <div className="flex items-center gap-2 text-xs text-amber-500">
-          <span className="size-2 animate-pulse rounded-full bg-amber-500" /> {notice}
+        <div className="flex items-center gap-2 text-xs text-spectrum-orange">
+          <span className="size-2 animate-pulse rounded-full bg-spectrum-orange" /> {notice}
         </div>
       )}
       {status === "submitted" && !notice && <TypingIndicator />}

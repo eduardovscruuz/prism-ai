@@ -41,16 +41,16 @@ const CATEGORIES = [
 ] as const;
 
 const COLORS: Record<string, string> = {
-  auth: "text-sky-400",
-  conversation: "text-violet-400",
-  model: "text-violet-400",
-  message: "text-emerald-400",
-  llm: "text-amber-400",
-  tool: "text-fuchsia-400",
-  file: "text-rose-400",
-  credit: "text-yellow-400",
-  platform: "text-yellow-400",
-  share: "text-cyan-400",
+  auth: "text-spectrum-blue",
+  conversation: "text-spectrum-violet",
+  model: "text-spectrum-violet",
+  message: "text-spectrum-green",
+  llm: "text-spectrum-orange",
+  tool: "text-spectrum-violet",
+  file: "text-spectrum-red",
+  credit: "text-spectrum-yellow",
+  platform: "text-spectrum-yellow",
+  share: "text-spectrum-blue",
   settings: "text-zinc-400",
 };
 
@@ -141,7 +141,7 @@ export function AuditView() {
                       {e.status === "failure" && <span className="ml-1.5 rounded bg-destructive/15 px-1 text-destructive">falha</span>}
                       {Boolean((e.metadata as { reconstructed?: boolean }).reconstructed) && (
                         <span
-                          className="ml-1.5 cursor-help rounded border border-amber-500/40 bg-amber-500/10 px-1 text-[10px] text-amber-500"
+                          className="ml-1.5 cursor-help rounded border border-spectrum-orange/40 bg-spectrum-orange/10 px-1 text-[10px] text-spectrum-orange"
                           title={`Reconstruído após o incidente de 28/11\nFonte: ${String((e.metadata as { source?: string }).source ?? "")}\nHorário original (aprox.): ${String((e.metadata as { original_time?: string }).original_time ?? "")}\nConfiança: ${String((e.metadata as { confidence?: string }).confidence ?? "")}`}
                         >
                           reconstruído
@@ -232,10 +232,10 @@ function cost(e: AuditEvent) {
     if (m.free) return <span className="text-muted-foreground">gratuito</span>;
     return formatUsd(Number(m.costUsd ?? 0));
   }
-  if (e.action === "credit.debited") return <span className="text-rose-400">−{formatCreditsAsUsd(Number(m.credits ?? 0))}</span>;
+  if (e.action === "credit.debited") return <span className="text-spectrum-red">−{formatCreditsAsUsd(Number(m.credits ?? 0))}</span>;
   if (e.action === "admin.credits_adjusted" || e.action === "credit.adjusted" || e.action === "invite.redeemed") {
     const delta = Number(m.delta ?? m.creditsGranted ?? 0);
-    return <span className={delta < 0 ? "text-rose-400" : "text-emerald-400"}>{delta > 0 ? "+" : ""}{formatCreditsAsUsd(delta)}</span>;
+    return <span className={delta < 0 ? "text-spectrum-red" : "text-spectrum-green"}>{delta > 0 ? "+" : ""}{formatCreditsAsUsd(delta)}</span>;
   }
   return null;
 }

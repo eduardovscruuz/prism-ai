@@ -145,7 +145,7 @@ export function Sidebar({ userName, userEmail, userImage, isAdmin, onNavigate }:
 
       <div className="flex flex-col gap-0.5 border-t p-2">
         {[
-          { href: "/usage", label: "Uso", Icon: BarChart3, accent: "text-spectrum-green" },
+          { href: "/usage", label: "Seu uso", Icon: BarChart3, accent: "text-spectrum-green" },
           { href: "/audit", label: "Auditoria", Icon: ScrollText, accent: "text-spectrum-blue" },
           { href: "/settings", label: "Configurações", Icon: Settings, accent: "text-spectrum-violet" },
           ...(isAdmin ? [{ href: "/admin", label: "Administração", Icon: Shield, accent: "text-spectrum-orange" }] : []),

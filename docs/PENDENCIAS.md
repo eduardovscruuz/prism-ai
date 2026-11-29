@@ -127,3 +127,15 @@ Checklist no dia:
    não apagadas do MESMO usuário (filtro por `user_id` + `deleted_at is null`), indexa sob demanda as 15 mais recentes, e cada trecho volta com
    o título e o link da conversa. Teste automatizado de isolamento (outro usuário e conversa apagada nunca aparecem). Testado ao vivo:
    numa conversa nova, "em outra conversa eu te pedi para guardar um código" → o modelo usou "todas" e achou o código na conversa certa.
+
+## Lote 3 (29/11, manhã)
+
+### Seu uso
+- ✅ "Uso" virou **Seu uso** (sidebar e página): só a conta do usuário. A seção "Plataforma (só administradores)" saiu daqui (fica em Administração).
+- ✅ Origem no topo: **Tudo** (padrão, soma créditos + suas chaves) · **Créditos Prism AI** · **Com suas chaves** — resolve "quero ver os dois juntos" sem perder o detalhe.
+  "Minhas chaves" deixou de parecer lugar de cadastro: agora é "Com suas chaves", com link para Configurações → Minhas chaves.
+- ✅ Saldo com barra de "% usado dos créditos recebidos"; gasto com a divisão créditos / suas chaves.
+- ✅ Legendas dos cards viraram ícone "i" com tooltip.
+- ✅ "Como funcionam os créditos e o limite" (expansível) veio para cá.
+- ✅ Gráfico por dia refeito: últimos 14 dias (inclusive os zerados), barras com altura certa, eixo de datas, máximo no canto — antes o contêiner
+  não tinha altura definida e as barras sumiam. Abas **Por dia · Por modelo · Por conversa**; **Extrato** continua seção própria.

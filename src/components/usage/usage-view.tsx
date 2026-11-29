@@ -1,180 +1,214 @@
 "use client";
 
-import { ArrowDownRight, ExternalLink, KeyRound, Server, Sparkles, Wallet } from "lucide-react";
+import { ArrowDownRight, ExternalLink, KeyRound, Layers, Receipt, Sparkles, Wallet } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 import useSWR from "swr";
+import { ProviderLogo } from "@/components/chat/provider-logo";
+import { InfoTip } from "@/components/info-tip";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { fetcher } from "@/lib/fetcher";
+import { cn } from "@/lib/utils";
 import { PROVIDER_LABEL, type Provider } from "@/shared/models";
 import { formatCredits, formatCreditsAsUsd, formatUsd } from "@/shared/money";
 
 type Totals = { calls: number; inputTokens: number; outputTokens: number; cacheReadTokens: number; cacheWriteTokens: number; credits: number; costUsd: number };
+type Source = "all" | "credits" | "byok";
 type Usage = {
+  source: Source;
   creditBalance: number;
+  creditsReceived: number;
+  split: { credits: Totals; byok: Totals };
   byDay: (Totals & { day: string })[];
   byConversation: (Totals & { conversationId: string | null; title: string | null })[];
-  byModel: (Totals & { modelId: string; label: string | null; byok: boolean; availability: string | null })[];
+  byModel: (Totals & { modelId: string; label: string | null; provider: Provider; byok: boolean; availability: string | null })[];
   ledger: { id: string; createdAt: string; delta: number; balanceAfter: number; reason: string }[];
-  platform: { totalUsd: number } | null;
-  byokByProvider: (Totals & { provider: Provider })[];
 };
 
 const n = (v: number) => v.toLocaleString("pt-BR");
-const REASON: Record<string, string> = { initial_grant: "Crédito inicial", llm_usage: "Uso de IA", admin_adjust: "Ajuste do admin", invite_grant: "Código de convite" };
+const REASON: Record<string, string> = {
+  initial_grant: "Crédito inicial",
+  llm_usage: "Uso de IA",
+  admin_adjust: "Ajuste do administrador",
+  invite_grant: "Código de convite",
+};
 const CONSOLES: Record<Provider, string> = {
   anthropic: "https://console.anthropic.com",
   openai: "https://platform.openai.com/usage",
   google: "https://aistudio.google.com",
 };
+const SOURCES: { id: Source; label: string; Icon: typeof Layers }[] = [
+  { id: "all", label: "Tudo", Icon: Layers },
+  { id: "credits", label: "Créditos Prism AI", Icon: Sparkles },
+  { id: "byok", label: "Com suas chaves", Icon: KeyRound },
+];
+const DAYS = 14;
+
+const dateTime = (iso: string) =>
+  new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
 export function UsageView() {
-  const { data } = useSWR<Usage>("/api/usage", fetcher);
-  const sum = (k: keyof Totals) => data?.byDay.reduce((a, d) => a + Number(d[k]), 0) ?? 0;
-  // Escala pelo maior dia (antes era no mínimo US$ 1, o que achatava as barras de dias baratos).
-  const maxDay = Math.max(1e-9, ...(data?.byDay.map((d) => d.costUsd) ?? []));
-  const platformModels = data?.byModel.filter((m) => !m.byok) ?? [];
+  const [source, setSource] = useState<Source>("all");
+  const { data } = useSWR<Usage>(`/api/usage?source=${source}`, fetcher, { keepPreviousData: true });
+  const t = data ? sumTotals(source === "credits" ? [data.split.credits] : source === "byok" ? [data.split.byok] : [data.split.credits, data.split.byok]) : null;
+  const usedPct = data && data.creditsReceived > 0 ? Math.min(100, (data.split.credits.credits / data.creditsReceived) * 100) : 0;
 
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col">
       <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4 pl-14 md:pl-4">
-        <h1 className="text-sm font-medium">Uso</h1>
-        <span className="hidden text-xs text-muted-foreground sm:inline">últimos 30 dias · preços oficiais de cada provedor</span>
+        <h1 className="text-sm font-medium">Seu uso</h1>
+        <span className="hidden text-xs text-muted-foreground sm:inline">sua conta · últimos 30 dias · preços oficiais de cada provedor</span>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-4xl space-y-10 px-4 py-6">
-          {/* ───────── Créditos Prism AI ───────── */}
-          <section className="space-y-6">
-            <SectionTitle icon={<Sparkles className="size-4" />} title="Seus créditos Prism AI" hint="Créditos que a plataforma concede à sua conta para usar os modelos incluídos. 1 crédito = US$ 0,0001." />
-            <div className="grid gap-3 sm:grid-cols-2">
+        <div className="mx-auto max-w-5xl space-y-12 px-4 pt-8 pb-24">
+          {/* Origem do uso */}
+          <div role="radiogroup" aria-label="Origem do uso" className="inline-flex flex-wrap rounded-xl border p-1">
+            {SOURCES.map(({ id, label, Icon }) => (
+              <button
+                key={id}
+                type="button"
+                role="radio"
+                aria-checked={source === id}
+                onClick={() => setSource(id)}
+                className={cn(
+                  "inline-flex cursor-pointer items-center gap-2 rounded-lg px-3.5 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+                  source === id ? "bg-secondary font-medium text-foreground" : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <Icon className="size-4" /> {label}
+              </button>
+            ))}
+          </div>
+
+          <Block Icon={Wallet} title="Saldo e gasto" hint="O saldo é o que você ainda pode gastar; o gasto é o que já saiu.">
+            <div className="grid gap-3 md:grid-cols-2">
               <Hero
-                icon={<Wallet className="size-4" />}
                 label="Saldo disponível"
+                tip="Créditos Prism AI que a plataforma concedeu à sua conta (convite, crédito inicial ou ajuste do administrador). Valem para todos os modelos incluídos; cada modelo gasta conforme o próprio preço."
                 value={data ? formatCreditsAsUsd(data.creditBalance) : "—"}
-                caption="O que você ainda pode gastar. Recebe mais com um código de convite ou pelo administrador."
-                tone={data && data.creditBalance <= 0 ? "danger" : "positive"}
                 detail={data ? formatCredits(data.creditBalance) : ""}
-              />
-              <Hero
-                icon={<ArrowDownRight className="size-4" />}
-                label="Gasto nos últimos 30 dias"
-                value={formatUsd(sum("costUsd"))}
-                caption="Debitado do saldo pelo uso de IA: mensagens, títulos, leitura de PDFs, compactação e voz."
-                detail={`${formatCredits(sum("credits"))} debitados`}
-              />
-            </div>
-            <div>
-              <h3 className="mb-2 text-sm font-medium">Detalhes do consumo</h3>
-              <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-                <Stat label="Chamadas ao modelo" value={n(sum("calls"))} hint="inclui título, OCR, compactação e voz" />
-                <Stat label="Tokens" value={n(sum("inputTokens") + sum("outputTokens"))} hint={`${n(sum("inputTokens"))} entrada · ${n(sum("outputTokens"))} saída`} />
-                <Stat label="Cache lido" value={n(sum("cacheReadTokens"))} hint="reaproveitados, até 10× mais baratos" />
-                <Stat label="Cache gravado" value={n(sum("cacheWriteTokens"))} hint="guardados para as próximas mensagens" />
-              </div>
-            </div>
-
-            <Sub title="Gasto por dia (US$)" aside={data?.byDay.length ? `máx. ${formatUsd(maxDay)}` : undefined}>
-              {data?.byDay.length ? (
-                <div className="flex h-32 items-end gap-1">
-                  {data.byDay.map((d) => (
-                    <div key={d.day} className="group flex flex-1 flex-col items-center gap-1" title={`${d.day}: ${formatUsd(d.costUsd)} · ${n(d.calls)} chamadas`}>
-                      <div className="w-full rounded-t bg-chart-1/70 transition-colors group-hover:bg-chart-1" style={{ height: `${Math.max(2, (d.costUsd / maxDay) * 100)}%` }} />
-                      <span className="text-xs text-muted-foreground">{d.day.slice(8)}/{d.day.slice(5, 7)}</span>
+                tone={data && data.creditBalance <= 0 ? "danger" : undefined}
+              >
+                {data && data.creditsReceived > 0 && (
+                  <div className="mt-4">
+                    <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                      <div className="h-full rounded-full bg-spectrum-green" style={{ width: `${Math.max(usedPct > 0 ? 1 : 0, usedPct)}%` }} />
                     </div>
+                    <p className="mt-1.5 text-xs text-muted-foreground">
+                      Você já usou {usedPct.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}% dos {formatCreditsAsUsd(data.creditsReceived)} recebidos.
+                    </p>
+                  </div>
+                )}
+              </Hero>
+              <Hero
+                label={source === "byok" ? "Gasto estimado com suas chaves" : "Gasto nos últimos 30 dias"}
+                tip={
+                  source === "byok"
+                    ? "Estimativa pelo preço oficial do provedor. Esse valor é cobrado na SUA conta do provedor, não sai dos créditos Prism AI."
+                    : "Custo real de cada chamada pelo preço oficial (entrada, cache e saída). Inclui título, leitura de PDFs, compactação e voz."
+                }
+                value={t ? formatUsd(t.costUsd) : "—"}
+                detail={
+                  data && source === "all"
+                    ? `${formatUsd(data.split.credits.costUsd)} dos créditos · ${formatUsd(data.split.byok.costUsd)} com suas chaves`
+                    : t
+                      ? `${formatCredits(t.credits)} debitados`
+                      : ""
+                }
+                icon={<ArrowDownRight className="size-4" />}
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+              <Stat label="Chamadas ao modelo" value={t ? n(t.calls) : "—"} tip="Cada etapa do agente conta como uma chamada: resposta, uso de tools, título automático, leitura de PDF escaneado, compactação e transcrição de voz." />
+              <Stat label="Tokens" value={t ? n(t.inputTokens + t.outputTokens) : "—"} tip={t ? `${n(t.inputTokens)} de entrada e ${n(t.outputTokens)} de saída. Token é a unidade que os provedores cobram (≈ 3/4 de uma palavra).` : ""} />
+              <Stat label="Cache lido" value={t ? n(t.cacheReadTokens) : "—"} tip="Tokens reaproveitados de mensagens anteriores. Custam até 10× menos que tokens novos." />
+              <Stat label="Cache gravado" value={t ? n(t.cacheWriteTokens) : "—"} tip="Tokens guardados no cache do provedor para as próximas mensagens ficarem mais baratas." />
+            </div>
+            <HowItWorks />
+          </Block>
+
+          <Block Icon={Layers} title="Detalhes do consumo" hint="Por dia, por modelo e por conversa, conforme a origem escolhida acima.">
+            <Tabs defaultValue="dia" className="gap-4">
+              <TabsList>
+                <TabsTrigger value="dia" className="px-3">Por dia</TabsTrigger>
+                <TabsTrigger value="modelo" className="px-3">Por modelo</TabsTrigger>
+                <TabsTrigger value="conversa" className="px-3">Por conversa</TabsTrigger>
+              </TabsList>
+              <TabsContent value="dia">
+                <DailyChart days={data?.byDay ?? []} />
+              </TabsContent>
+              <TabsContent value="modelo">
+                <Table head={["Modelo", "Origem", "Chamadas", "Tokens", "Cache lido", "Custo"]} empty={!data?.byModel.length}>
+                  {data?.byModel.map((m) => (
+                    <tr key={`${m.modelId}-${m.byok}`} className="border-t">
+                      <td className="py-2.5">
+                        <span className="inline-flex items-center gap-2">
+                          <ProviderLogo provider={m.provider} /> {m.label ?? m.modelId}
+                          {m.availability === "free" && <Tag>gratuito</Tag>}
+                        </span>
+                      </td>
+                      <td className="text-muted-foreground">{m.byok ? "sua chave" : "créditos"}</td>
+                      <td>{n(m.calls)}</td>
+                      <td>{n(m.inputTokens + m.outputTokens)}</td>
+                      <td>{n(m.cacheReadTokens)}</td>
+                      <td>{formatUsd(m.costUsd)}</td>
+                    </tr>
                   ))}
-                </div>
-              ) : (
-                <Empty />
-              )}
-            </Sub>
-
-            <Sub title="Por modelo">
-              <Table head={["Modelo", "Chamadas", "Tokens", "Cache lido", "Cache gravado", "Custo"]}>
-                {platformModels.map((m) => (
-                  <tr key={m.modelId} className="border-t">
-                    <td className="py-2">{m.label ?? m.modelId}{m.availability === "free" && <Tag>gratuito</Tag>}</td>
-                    <td>{n(m.calls)}</td>
-                    <td>{n(m.inputTokens + m.outputTokens)}</td>
-                    <td>{n(m.cacheReadTokens)}</td>
-                    <td>{n(m.cacheWriteTokens)}</td>
-                    <td>{formatUsd(m.costUsd)}</td>
-                  </tr>
+                </Table>
+              </TabsContent>
+              <TabsContent value="conversa">
+                <Table head={["Conversa", "Chamadas", "Tokens", "Custo"]} empty={!data?.byConversation.length}>
+                  {data?.byConversation.map((c) => (
+                    <tr key={c.conversationId ?? "none"} className="border-t">
+                      <td className="max-w-72 truncate py-2.5">
+                        {c.conversationId ? (
+                          <Link className="hover:underline" href={`/c/${c.conversationId}`}>
+                            {c.title ?? "Conversa"}
+                          </Link>
+                        ) : (
+                          "—"
+                        )}
+                      </td>
+                      <td>{n(c.calls)}</td>
+                      <td>{n(c.inputTokens + c.outputTokens)}</td>
+                      <td>{formatUsd(c.costUsd)}</td>
+                    </tr>
+                  ))}
+                </Table>
+              </TabsContent>
+            </Tabs>
+            {source !== "credits" && (
+              <p className="text-xs text-muted-foreground">
+                O saldo da sua conta em cada provedor fica no painel dele:{" "}
+                {(Object.keys(CONSOLES) as Provider[]).map((p, i) => (
+                  <span key={p}>
+                    {i > 0 && " · "}
+                    <a href={CONSOLES[p]} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 underline underline-offset-2 hover:text-foreground">
+                      {PROVIDER_LABEL[p]} <ExternalLink className="size-3" />
+                    </a>
+                  </span>
                 ))}
-              </Table>
-            </Sub>
+                . Para cadastrar uma chave, vá em <Link href="/settings?tab=keys" className="underline underline-offset-2 hover:text-foreground">Configurações → Minhas chaves</Link>.
+              </p>
+            )}
+          </Block>
 
-            <Sub title="Por conversa">
-              <Table head={["Conversa", "Chamadas", "Tokens", "Custo"]}>
-                {data?.byConversation.map((c) => (
-                  <tr key={c.conversationId ?? "none"} className="border-t">
-                    <td className="max-w-64 truncate py-2">
-                      {c.conversationId ? <Link className="hover:underline" href={`/c/${c.conversationId}`}>{c.title ?? "Conversa"}</Link> : "—"}
-                    </td>
-                    <td>{n(c.calls)}</td>
-                    <td>{n(c.inputTokens + c.outputTokens)}</td>
-                    <td>{formatUsd(c.costUsd)}</td>
-                  </tr>
-                ))}
-              </Table>
-            </Sub>
-
-            <Sub title="Extrato dos créditos Prism AI">
-              <Table head={["Quando", "Movimento", "Valor", "Créditos após"]}>
+          {source !== "byok" && (
+            <Block Icon={Receipt} title="Extrato dos créditos Prism AI" hint="Cada entrada e saída do seu saldo, em ordem (registro que não pode ser apagado nem alterado).">
+              <Table head={["Quando", "Movimento", "Valor", "Saldo depois"]} empty={!data?.ledger.length}>
                 {data?.ledger.map((l) => (
                   <tr key={l.id} className="border-t">
-                    <td className="py-2 text-muted-foreground">{new Date(l.createdAt).toLocaleString("pt-BR")}</td>
+                    <td className="py-2.5 text-muted-foreground">{dateTime(l.createdAt)}</td>
                     <td>{REASON[l.reason] ?? l.reason}</td>
-                    <td className={l.delta < 0 ? "text-spectrum-red" : "text-spectrum-green"} title={formatCredits(l.delta)}>{l.delta > 0 ? "+" : ""}{formatCreditsAsUsd(l.delta)}</td>
+                    <td className={l.delta < 0 ? "text-spectrum-red" : "text-spectrum-green"} title={formatCredits(l.delta)}>
+                      {l.delta > 0 ? "+" : ""}
+                      {formatCreditsAsUsd(l.delta)}
+                    </td>
                     <td title={formatCredits(l.balanceAfter)}>{formatCreditsAsUsd(l.balanceAfter)}</td>
                   </tr>
                 ))}
               </Table>
-            </Sub>
-          </section>
-
-          {/* ───────── Minhas chaves ───────── */}
-          <section className="space-y-4">
-            <SectionTitle icon={<KeyRound className="size-4" />} title="Minhas chaves" hint="Uso feito com a sua própria chave de API (BYOK). Não sai dos créditos Prism AI." />
-            {data?.byokByProvider.length ? (
-              <Table head={["Provedor", "Chamadas", "Tokens", "Cache lido", "Custo estimado"]}>
-                {data.byokByProvider.map((p) => (
-                  <tr key={p.provider} className="border-t">
-                    <td className="py-2">{PROVIDER_LABEL[p.provider] ?? p.provider}</td>
-                    <td>{n(p.calls)}</td>
-                    <td>{n(p.inputTokens + p.outputTokens)}</td>
-                    <td>{n(p.cacheReadTokens)}</td>
-                    <td>{formatUsd(p.costUsd)}</td>
-                  </tr>
-                ))}
-              </Table>
-            ) : (
-              <p className="rounded-lg border p-4 text-sm text-muted-foreground">
-                Nenhum uso com chave própria nos últimos 30 dias. Cadastre sua chave em{" "}
-                <Link href="/settings?tab=keys" className="underline underline-offset-2">Configurações → Minhas chaves</Link>.
-              </p>
-            )}
-            <p className="text-xs text-muted-foreground">
-              O custo é uma estimativa pelo preço oficial. O saldo total da sua conta no provedor fica no painel dele:{" "}
-              {(Object.keys(CONSOLES) as Provider[]).map((p, i) => (
-                <span key={p}>
-                  {i > 0 && " · "}
-                  <a href={CONSOLES[p]} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 underline underline-offset-2">
-                    {PROVIDER_LABEL[p]} <ExternalLink className="size-3" />
-                  </a>
-                </span>
-              ))}
-            </p>
-          </section>
-
-          {data?.platform && (
-            <section className="space-y-4 border-t pt-8">
-              <SectionTitle icon={<Server className="size-4" />} title="Plataforma (só administradores)" hint="Gasto de todas as contas com as chaves da plataforma. Não é o seu saldo." />
-              <div className="rounded-xl border p-5">
-                <p className="text-[13px] text-muted-foreground">Gasto total da plataforma</p>
-                <p className="mt-1 text-2xl font-semibold tabular-nums">{formatUsd(data.platform.totalUsd)}</p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Desde o início, com as chaves da plataforma. Detalhes em <Link href="/admin#orcamento" className="underline underline-offset-2">Administração → Orçamento</Link>.
-                </p>
-              </div>
-            </section>
+            </Block>
           )}
         </div>
       </div>
@@ -182,53 +216,137 @@ export function UsageView() {
   );
 }
 
-function Hero({ icon, label, value, caption, detail, tone }: { icon: React.ReactNode; label: string; value: string; caption: string; detail?: string; tone?: "positive" | "danger" }) {
-  return (
-    <div className="rounded-xl border bg-card p-5">
-      <p className="flex items-center gap-2 text-[13px] text-muted-foreground">{icon} {label}</p>
-      <p className={`mt-2 text-3xl font-semibold tracking-tight tabular-nums ${tone === "danger" ? "text-destructive" : ""}`}>{value}</p>
-      {detail && <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">{detail}</p>}
-      <p className="mt-3 text-[13px] text-muted-foreground">{caption}</p>
-    </div>
+function sumTotals(list: Totals[]): Totals {
+  return list.reduce(
+    (a, b) => ({
+      calls: a.calls + b.calls,
+      inputTokens: a.inputTokens + b.inputTokens,
+      outputTokens: a.outputTokens + b.outputTokens,
+      cacheReadTokens: a.cacheReadTokens + b.cacheReadTokens,
+      cacheWriteTokens: a.cacheWriteTokens + b.cacheWriteTokens,
+      credits: a.credits + b.credits,
+      costUsd: a.costUsd + b.costUsd,
+    }),
+    { calls: 0, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, credits: 0, costUsd: 0 },
   );
 }
 
-function SectionTitle({ icon, title, hint }: { icon: React.ReactNode; title: string; hint: string }) {
-  return (
-    <div>
-      <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight">{icon} {title}</h2>
-      <p className="mt-0.5 text-[13px] text-muted-foreground">{hint}</p>
-    </div>
-  );
-}
-
-function Stat({ label, value, hint }: { label: string; value: string; hint: string }) {
+/** Últimos 14 dias (inclusive os sem uso), com escala pelo maior dia e valor no hover. */
+function DailyChart({ days }: { days: (Totals & { day: string })[] }) {
+  const byKey = new Map(days.map((d) => [d.day, d]));
+  const today = new Date();
+  const series = Array.from({ length: DAYS }, (_, i) => {
+    const d = new Date(today);
+    d.setDate(today.getDate() - (DAYS - 1 - i));
+    const key = d.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+    return { key, label: `${key.slice(8)}/${key.slice(5, 7)}`, cost: byKey.get(key)?.costUsd ?? 0, calls: byKey.get(key)?.calls ?? 0 };
+  });
+  const max = Math.max(...series.map((s) => s.cost));
+  if (max === 0) return <Empty>Sem consumo nos últimos {DAYS} dias.</Empty>;
   return (
     <div className="rounded-xl border p-4">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="mt-1 text-lg font-semibold tabular-nums">{value}</p>
-      <p className="mt-0.5 truncate text-xs text-muted-foreground">{hint}</p>
+      <div className="mb-2 flex justify-between text-xs text-muted-foreground tabular-nums">
+        <span>US$ por dia</span>
+        <span>máx. {formatUsd(max)}</span>
+      </div>
+      <div className="flex h-44 items-stretch gap-1.5 border-b border-border/70">
+        {series.map((s) => (
+          <div key={s.key} className="group relative flex flex-1 flex-col justify-end" title={`${s.label}: ${formatUsd(s.cost)} · ${n(s.calls)} chamadas`}>
+            <div
+              className={cn(
+                "w-full rounded-t-md transition-[background-color,height] duration-300",
+                s.cost > 0 ? "bg-chart-1/70 group-hover:bg-chart-1" : "bg-muted/40",
+              )}
+              style={{ height: s.cost > 0 ? `${Math.max(4, (s.cost / max) * 100)}%` : "2px" }}
+            />
+          </div>
+        ))}
+      </div>
+      <div className="mt-1.5 flex h-4 gap-1.5 overflow-hidden text-2xs text-muted-foreground tabular-nums">
+        {series.map((s, i) => (
+          <span key={s.key} className={cn("relative min-w-0 flex-1", i % 2 === 1 && "max-sm:invisible")}>
+            <span className="absolute left-1/2 -translate-x-1/2 whitespace-nowrap">{s.label}</span>
+          </span>
+        ))}
+      </div>
     </div>
   );
 }
 
-function Sub({ title, aside, children }: { title: string; aside?: string; children: React.ReactNode }) {
+function HowItWorks() {
   return (
-    <div>
-      <h3 className="mb-2 flex items-baseline justify-between text-sm font-medium">
-        {title} {aside && <span className="text-xs font-normal text-muted-foreground tabular-nums">{aside}</span>}
-      </h3>
+    <details className="group rounded-xl border bg-card/40 p-4 text-[13px] text-muted-foreground [&_summary::-webkit-details-marker]:hidden">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-medium text-foreground">
+        Como funcionam os créditos e o limite
+        <span className="text-xs text-muted-foreground transition-transform duration-200 group-open:rotate-180">▾</span>
+      </summary>
+      <ul className="mt-3 list-disc space-y-1.5 pl-5 animate-in fade-in-0 duration-200">
+        <li>Os créditos Prism AI são um saldo único, em dólar, que vale para todos os modelos incluídos. 1 crédito = US$ 0,0001 é uma convenção deste app (não um padrão do mercado) para mostrar frações de centavo.</li>
+        <li>Cada chamada debita o custo real pelo preço oficial do modelo (tokens de entrada, cache e saída). Por isso modelos maiores gastam mais créditos por mensagem que o Claude Haiku.</li>
+        <li>Quando o saldo acaba, os modelos pagos param de responder. O Gemini gratuito continua, dentro do limite diário da plataforma.</li>
+        <li>Com a sua própria chave (BYOK), nada sai dos créditos: o gasto vai para a sua conta no provedor.</li>
+        <li>Acima de tudo isso existe o orçamento da plataforma (saldo pré-pago em cada provedor), controlado pelo administrador.</li>
+      </ul>
+    </details>
+  );
+}
+
+function Block({ Icon, title, hint, children }: { Icon: React.ComponentType<{ className?: string }>; title: string; hint: string; children: React.ReactNode }) {
+  return (
+    <section className="space-y-4">
+      <div className="flex items-start gap-3">
+        <span className="grid size-9 shrink-0 place-items-center rounded-lg border bg-card">
+          <Icon className="size-[18px] text-muted-foreground" />
+        </span>
+        <div>
+          <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
+          <p className="text-[13px] text-muted-foreground">{hint}</p>
+        </div>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function Hero({ label, tip, value, detail, tone, icon, children }: { label: string; tip: string; value: string; detail?: string; tone?: "danger"; icon?: React.ReactNode; children?: React.ReactNode }) {
+  return (
+    <div className="rounded-xl border bg-card p-5">
+      <div className="flex items-center justify-between gap-2">
+        <p className="flex items-center gap-2 text-[13px] text-muted-foreground">{icon} {label}</p>
+        <InfoTip>{tip}</InfoTip>
+      </div>
+      <p className={cn("mt-2 text-3xl font-semibold tracking-tight tabular-nums", tone === "danger" && "text-destructive")}>{value}</p>
+      {detail && <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">{detail}</p>}
       {children}
     </div>
   );
 }
 
-function Table({ head, children }: { head: string[]; children: React.ReactNode }) {
+function Stat({ label, value, tip }: { label: string; value: string; tip: string }) {
   return (
-    <div className="overflow-x-auto rounded-lg border px-4">
-      <table className="w-full text-left text-xs tabular-nums">
-        <thead className="text-muted-foreground">
-          <tr>{head.map((h) => <th key={h} className="py-2 font-medium">{h}</th>)}</tr>
+    <div className="rounded-xl border p-4">
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-xs text-muted-foreground">{label}</p>
+        <InfoTip className="-mt-0.5 -mr-1">{tip}</InfoTip>
+      </div>
+      <p className="mt-1 text-lg font-semibold tabular-nums">{value}</p>
+    </div>
+  );
+}
+
+function Table({ head, children, empty }: { head: string[]; children: React.ReactNode; empty?: boolean }) {
+  if (empty) return <Empty>Sem consumo no período.</Empty>;
+  return (
+    <div className="overflow-x-auto rounded-xl border px-4">
+      <table className="w-full text-left text-[13px] tabular-nums">
+        <thead className="text-xs text-muted-foreground">
+          <tr>
+            {head.map((h) => (
+              <th key={h} className="py-2.5 font-medium">
+                {h}
+              </th>
+            ))}
+          </tr>
         </thead>
         <tbody>{children}</tbody>
       </table>
@@ -237,9 +355,9 @@ function Table({ head, children }: { head: string[]; children: React.ReactNode }
 }
 
 function Tag({ children }: { children: React.ReactNode }) {
-  return <span className="ml-1.5 rounded border px-1 text-2xs text-muted-foreground">{children}</span>;
+  return <span className="ml-1 rounded border px-1 text-2xs text-muted-foreground">{children}</span>;
 }
 
-function Empty() {
-  return <p className="rounded-lg border p-6 text-center text-xs text-muted-foreground">Sem consumo no período.</p>;
+function Empty({ children }: { children: React.ReactNode }) {
+  return <p className="rounded-xl border border-dashed p-8 text-center text-[13px] text-muted-foreground">{children}</p>;
 }

@@ -21,7 +21,7 @@ const args = new Set(process.argv.slice(2));
 const CONFIRM = args.has("--confirm");
 const VERIFY_ONLY = args.has("--verify");
 
-const PROTECTED = ["audit_events", "credit_ledger", "llm_calls"] as const;
+const PROTECTED = ["audit_events", "credit_ledger", "llm_calls", "provider_deposits", "platform_spend_adjustments"] as const;
 const EXPECTED_TRIGGERS = [
   "audit_events_append_only",
   "audit_events_no_truncate",
@@ -29,6 +29,10 @@ const EXPECTED_TRIGGERS = [
   "credit_ledger_no_truncate",
   "llm_calls_guard",
   "llm_calls_no_truncate",
+  "platform_spend_adjustments_append_only",
+  "platform_spend_adjustments_no_truncate",
+  "provider_deposits_append_only",
+  "provider_deposits_no_truncate",
 ];
 const EXPECTED_EVENT_TRIGGERS = ["tinygpt_guard_ddl", "tinygpt_guard_drop"];
 
@@ -130,6 +134,7 @@ async function main() {
   log("  4. migrations ./drizzle (pgvector, tabelas, travas append-only, event triggers)");
   log("  5. seed: modelos e tools (nenhuma conta, nenhum código de convite)");
   log("  6. verificar: tabelas vazias, seed aplicado, triggers ativos, pgvector");
+  log("  depois: o dono entra com o Google e lança no Orçamento o depósito do console e os gastos de testes anteriores");
   log();
 
   if (!CONFIRM) {

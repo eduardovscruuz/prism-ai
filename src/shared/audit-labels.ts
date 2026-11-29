@@ -29,6 +29,8 @@ export const AUDIT_LABELS: Record<AuditAction | string, string> = {
   "credit.blocked": "Bloqueado por saldo",
   "credit.adjusted": "Saldo ajustado",
   "platform.cap_reached": "Orçamento da plataforma esgotado",
+  "platform.deposit_added": "Depósito no provedor registrado",
+  "platform.spend_adjusted": "Gasto da plataforma lançado",
   "share.created": "Link de compartilhamento criado",
   "share.revoked": "Link revogado",
   "share.viewed": "Link visualizado",

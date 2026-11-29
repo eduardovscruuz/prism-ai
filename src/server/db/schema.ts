@@ -477,6 +477,19 @@ export const platformSpendAdjustments = pgTable("platform_spend_adjustments", {
   createdAt: createdAt(),
 });
 
+/**
+ * Depósitos feitos pelo dono no console de cada provedor (ex.: +US$ 10 na Anthropic).
+ * Com os gastos registrados, dão o saldo estimado da plataforma. Append-only (trigger).
+ */
+export const providerDeposits = pgTable("provider_deposits", {
+  id: uuid().primaryKey().defaultRandom(),
+  provider: text().notNull(),
+  amountUsd: numeric({ precision: 12, scale: 6, mode: "number" }).notNull(),
+  note: text(),
+  createdBy: text(),
+  createdAt: createdAt(),
+});
+
 const tsvector = customType<{ data: string }>({ dataType: () => "tsvector" });
 
 /**

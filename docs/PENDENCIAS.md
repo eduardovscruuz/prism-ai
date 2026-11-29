@@ -93,7 +93,9 @@ Checklist no dia:
 3. ⏳ Uso (admin): nota "o gasto da plataforma conta a partir do lançamento; o painel do provedor inclui o desenvolvimento."
 4. ⏳ Deploy do commit; rodar o dry-run e depois o `--confirm`; reiniciar o serviço web (o boot reaplica migrations/seed sem efeito).
 5. ⏳ Verificar em produção (`--verify` + login page no ar) e avisar o Eduardo para criar a conta de dono com o Google.
-6. ⏳ O dono cria os códigos de convite no painel admin (ex.: um para avaliadores com US$ 4 e um "limite" com US$ 0,01) e os envia só no e-mail de entrega.
+6. ⏳ Admin → Orçamento: lançar o **depósito** feito no console da Anthropic e um **gasto não rastreado** "Gastos em testes anteriores ao lançamento"
+   com o total gasto que o console mostra (o histórico detalhado some com o reset; o valor fica registrado e explicado).
+7. ⏳ O dono cria os códigos de convite no painel admin (ex.: um para avaliadores com US$ 4 e um "limite" com US$ 0,01) e os envia só no e-mail de entrega.
 
 ## Lote 2 (29/11)
 
@@ -162,3 +164,10 @@ Checklist no dia:
 - ⏳ Saldo da Anthropic no app: a Anthropic não expõe o saldo pré-pago por API (o console mostra; a Admin API dá relatórios de uso/custo).
   Alternativa possível: o dono informa o saldo em Orçamento (valor + data) e o app desconta o gasto registrado desde então.
 - ➖ Filtro "Só reconstruídos e lacunas" da Auditoria: sai no go-live, junto com a reconstrução.
+
+### Saldo da plataforma (29/11, ~08h40)
+- ✅ Orçamento com **saldo estimado por provedor** = depósitos registrados − gastos lançados − gasto rastreado pelo app, com barra, gráfico de gasto
+  da plataforma por dia e extrato de lançamentos. O dono registra "Depósito no provedor" (recarga no console) e "Gasto não rastreado"
+  (ex.: testes antes do go-live). Tabelas `provider_deposits` e `platform_spend_adjustments` são append-only (trigger, migration 0012);
+  lançamentos auditados (`platform.deposit_added` / `platform.spend_adjusted`). Teste automatizado. O número oficial segue sendo o do console
+  (a Anthropic não expõe o saldo por API).

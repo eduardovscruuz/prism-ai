@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 import { getOwnedConversation } from "@/server/chat/store";
@@ -97,5 +98,19 @@ describe("cobranças simultâneas", () => {
     const { eq } = await import("drizzle-orm");
     const [row] = await database.select({ b: users.creditBalance }).from(users).where(eq(users.id, u.id));
     expect(row.b).toBe(10_000 - total);
+  });
+});
+
+describe("orçamento por provedor (saldo estimado)", () => {
+  it("saldo = depósitos − gastos lançados − gasto rastreado; lançamentos são append-only", async () => {
+    const { platformSpendAdjustments, providerDeposits } = await import("@/server/db/schema");
+    const { providerBudget } = await import("@/server/platform");
+    const before = (await providerBudget()).providers.find((p) => p.provider === "openai")!;
+    const [dep] = await db.insert(providerDeposits).values({ provider: "openai", amountUsd: 10, note: "recarga de teste" }).returning();
+    await db.insert(platformSpendAdjustments).values({ provider: "openai", amountUsd: 1.5, reason: "testes antes do lançamento" });
+    const after = (await providerBudget()).providers.find((p) => p.provider === "openai")!;
+    expect(after.depositedUsd - before.depositedUsd).toBeCloseTo(10);
+    expect(after.balanceUsd!).toBeCloseTo(after.depositedUsd - after.adjustedUsd - after.trackedUsd);
+    await expect(db.update(providerDeposits).set({ amountUsd: 99 }).where(eq(providerDeposits.id, dep.id))).rejects.toThrow();
   });
 });

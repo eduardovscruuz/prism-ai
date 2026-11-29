@@ -57,7 +57,7 @@ export function AdminView() {
             <ModelsTab />
           </Block>
 
-          <Block id="orcamento" Icon={Wallet} title="Orçamento da plataforma" hint="O limite real é o saldo pré-pago em cada provedor; aqui fica o gasto registrado.">
+          <Block id="orcamento" Icon={Wallet} title="Orçamento da plataforma" hint="Saldo estimado em cada provedor: depósitos registrados menos o que foi gasto. O número oficial é o do console de cada um.">
             <PotTab />
           </Block>
 

@@ -85,6 +85,13 @@
       "when": 1795921191287,
       "tag": "0011_append_only_guards",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1795949690719,
+      "tag": "0012_provider_deposits",
+      "breakpoints": true
     }
   ]
 }

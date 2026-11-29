@@ -232,7 +232,7 @@ function sumTotals(list: Totals[]): Totals {
 }
 
 /** Últimos 14 dias (inclusive os sem uso), com escala pelo maior dia e valor no hover. */
-function DailyChart({ days }: { days: (Totals & { day: string })[] }) {
+export function DailyChart({ days }: { days: { day: string; costUsd: number; calls: number }[] }) {
   const byKey = new Map(days.map((d) => [d.day, d]));
   const today = new Date();
   const series = Array.from({ length: DAYS }, (_, i) => {

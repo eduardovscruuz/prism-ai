@@ -28,6 +28,8 @@ export const AUDIT_ACTIONS = [
   "credit.blocked",
   "credit.adjusted",
   "platform.cap_reached",
+  "platform.deposit_added",
+  "platform.spend_adjusted",
   // Compartilhamento
   "share.created",
   "share.revoked",

@@ -17,6 +17,8 @@ export const GET = handler(async (req: Request) => {
     calls: sql<number>`count(*)::int`,
     inputTokens: sql<number>`coalesce(sum(${llmCalls.inputTokens}),0)::int`,
     outputTokens: sql<number>`coalesce(sum(${llmCalls.outputTokens}),0)::int`,
+    cacheReadTokens: sql<number>`coalesce(sum(${llmCalls.cachedInputTokens}),0)::int`,
+    cacheWriteTokens: sql<number>`coalesce(sum(${llmCalls.cacheWriteTokens}),0)::int`,
     credits: sql<number>`coalesce(sum(${llmCalls.creditsCharged}),0)::int`,
     costUsd: sql<number>`coalesce(sum(${llmCalls.costUsd}),0)::float`,
   };

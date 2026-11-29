@@ -189,8 +189,12 @@ export const POST = handler(async (req: Request) => {
   const mcp = model.supports.tools
     ? await mcpToolsFor(user.id, { ctx, conversationId: conversation.id })
     : { tools: {}, close: async () => {} };
+  // Ordem determinística (cache de prompt): nativas primeiro, depois MCP, cada grupo por nome.
   const tools: ToolSet = model.supports.tools
-    ? { ...(await enabledToolsFor(user.id, { ctx, conversationId: conversation.id })), ...mcp.tools }
+    ? {
+        ...sortByName(await enabledToolsFor(user.id, { ctx, conversationId: conversation.id })),
+        ...sortByName(mcp.tools),
+      }
     : {};
   const settings = await db.query.userSettings.findFirst({
     where: eq(userSettingsTable.userId, user.id),
@@ -437,4 +441,8 @@ function withPromptCache(
   const last = out[out.length - 1];
   out[out.length - 1] = { ...last, providerOptions: { ...last.providerOptions, ...CACHE } } as ModelMessage;
   return { instructions: { role: "system", content: instructions, providerOptions: CACHE }, messages: out };
+}
+
+function sortByName(tools: ToolSet): ToolSet {
+  return Object.fromEntries(Object.entries(tools).sort(([a], [b]) => a.localeCompare(b)));
 }

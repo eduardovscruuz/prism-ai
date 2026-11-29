@@ -5,7 +5,7 @@ import useSWR from "swr";
 import { fetcher } from "@/lib/fetcher";
 import { formatCredits, formatCreditsAsUsd, formatUsd } from "@/shared/money";
 
-type Totals = { calls: number; inputTokens: number; outputTokens: number; credits: number; costUsd: number };
+type Totals = { calls: number; inputTokens: number; outputTokens: number; cacheReadTokens: number; cacheWriteTokens: number; credits: number; costUsd: number };
 type Usage = {
   creditBalance: number;
   byDay: (Totals & { day: string })[];
@@ -32,11 +32,13 @@ export function UsageView() {
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto max-w-4xl space-y-6 px-4 py-6">
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
             <Stat label="Saldo" value={data ? formatCreditsAsUsd(data.creditBalance) : "—"} hint={data ? formatCredits(data.creditBalance) : ""} />
             <Stat label="Gasto" value={usd(sum("costUsd"))} hint={`${formatCredits(sum("credits"))} debitados`} />
             <Stat label="Chamadas ao modelo" value={n(sum("calls"))} hint="inclui título, OCR e compactação" />
             <Stat label="Tokens" value={n(sum("inputTokens") + sum("outputTokens"))} hint={`${n(sum("inputTokens"))} entrada · ${n(sum("outputTokens"))} saída`} />
+            <Stat label="Cache lido" value={n(sum("cacheReadTokens"))} hint="tokens reaproveitados (até 10× mais baratos)" />
+            <Stat label="Cache gravado" value={n(sum("cacheWriteTokens"))} hint="tokens gravados para as próximas mensagens" />
           </div>
 
           {data?.platform && (
@@ -63,7 +65,7 @@ export function UsageView() {
           </Section>
 
           <Section title="Por modelo">
-            <Table head={["Modelo", "Chamadas", "Tokens", "Custo"]}>
+            <Table head={["Modelo", "Chamadas", "Tokens", "Cache lido", "Cache gravado", "Custo"]}>
               {data?.byModel.map((m) => (
                 <tr key={`${m.modelId}-${m.byok}`} className="border-t">
                   <td className="py-2">
@@ -73,6 +75,8 @@ export function UsageView() {
                   </td>
                   <td>{n(m.calls)}</td>
                   <td>{n(m.inputTokens + m.outputTokens)}</td>
+                  <td>{n(m.cacheReadTokens)}</td>
+                  <td>{n(m.cacheWriteTokens)}</td>
                   <td>{usd(m.costUsd)}</td>
                 </tr>
               ))}

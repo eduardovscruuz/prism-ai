@@ -7,6 +7,7 @@ import { db } from "@/server/db";
 import { files as filesTable, tools as toolsTable, userToolSettings } from "@/server/db/schema";
 import { createHash } from "node:crypto";
 import { tavilyExtract, tavilySearch } from "./tavily";
+import { ensureIndexed, searchHistory } from "@/server/rag";
 
 /** ~15 mil tokens (≈ 4 caracteres por token). */
 const FETCH_MAX_CHARS = 60_000;
@@ -83,6 +84,19 @@ function safeFileName(name: string, format: keyof typeof FILE_FORMATS) {
 
 export function nativeTools(tc: ToolCtx) {
   return {
+    buscar_no_historico: tool({
+      description:
+        "Busca trechos exatos de mensagens anteriores DESTA conversa (busca híbrida: por significado e por termos exatos). Use quando precisar de um detalhe antigo — principalmente depois que o histórico foi resumido (números, nomes, códigos, decisões).",
+      inputSchema: z.object({ consulta: z.string().min(2).max(300).describe("O que procurar no histórico") }),
+      execute: audited("buscar_no_historico", tc, async ({ consulta }: { consulta: string }) => {
+        if (!tc.ctx.actorUserId) throw new ToolError("Usuário não identificado.");
+        await ensureIndexed(tc.conversationId, tc.ctx.actorUserId);
+        const hits = await searchHistory(tc.conversationId, consulta);
+        return {
+          results: hits.map((h) => ({ mensagem: h.seq, autor: h.role === "user" ? "usuário" : "assistente", trecho: h.content, encontrado_por: h.via })),
+        };
+      }),
+    }),
     gerar_arquivo: tool({
       description:
         "Gera um arquivo para o usuário baixar. Use quando ele pedir um arquivo/documento (relatório em markdown, texto, planilha CSV ou JSON). Até 200 KB.",

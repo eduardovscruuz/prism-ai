@@ -11,6 +11,12 @@ const TOOL_CATALOG = [
     enabledByDefault: true,
   },
   {
+    id: "buscar_no_historico",
+    name: "Buscar no histórico",
+    description: "Recupera trechos exatos de mensagens antigas da conversa (útil depois de uma compactação).",
+    enabledByDefault: true,
+  },
+  {
     id: "gerar_arquivo",
     name: "Gerar arquivo",
     description: "Cria um arquivo para download (md, txt, csv ou json, até 200 KB) quando você pede um documento.",

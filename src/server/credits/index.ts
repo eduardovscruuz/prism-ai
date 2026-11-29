@@ -61,6 +61,11 @@ export async function recordLlmCall(input: LlmCallInput) {
   const charge = input.byok || free ? 0 : computed.credits;
 
   const { callId, balanceAfter } = await db.transaction(async (tx) => {
+    // Trava o usuário ANTES de inserir: o insert em llm_calls/ledger pega um lock de FK na linha
+    // do usuário, e duas cobranças simultâneas (título + resposta) em ordem diferente davam deadlock.
+    if (charge > 0) {
+      await tx.execute(sql`select 1 from ${user} where ${user.id} = ${input.userId} for update`);
+    }
     const [call] = await tx
       .insert(llmCalls)
       .values({

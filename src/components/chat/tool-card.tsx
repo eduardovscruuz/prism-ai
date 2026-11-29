@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, ChevronRight, FileDown, Globe, Loader2, Plug, Search, Wrench } from "lucide-react";
+import { AlertCircle, ChevronRight, FileDown, Globe, History, Loader2, Plug, Search, Wrench } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 
@@ -12,13 +12,14 @@ export type ToolPartView = {
   errorText?: string;
 };
 
-const ICONS: Record<string, typeof Wrench> = { web_search: Search, web_fetch: Globe, gerar_arquivo: FileDown };
-const LABELS: Record<string, string> = { web_search: "Busca na web", web_fetch: "Ler página", gerar_arquivo: "Gerando arquivo" };
+const ICONS: Record<string, typeof Wrench> = { web_search: Search, web_fetch: Globe, gerar_arquivo: FileDown, buscar_no_historico: History };
+const LABELS: Record<string, string> = { web_search: "Busca na web", web_fetch: "Ler página", gerar_arquivo: "Gerando arquivo", buscar_no_historico: "Busca no histórico" };
 
 function summary(toolName: string, input: unknown) {
   const i = (input ?? {}) as Record<string, unknown>;
   if (toolName === "web_search" && typeof i.query === "string") return `“${i.query}”`;
   if (toolName === "web_fetch" && typeof i.url === "string") return i.url;
+  if (toolName === "buscar_no_historico" && typeof i.consulta === "string") return `“${i.consulta}”`;
   return "";
 }
 

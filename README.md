@@ -34,7 +34,7 @@ contexto, créditos com contabilização e auditoria completa — construído pa
 | Cap de créditos com contabilização | Saldo no topo (em US$), página **Uso**, extrato do ledger, Admin → Orçamento |
 | Auditoria completa | Página **Auditoria**: clique no `request_id` para ver o fio inteiro de uma mensagem |
 | Diferencial: MCP | Configurações → Minhas chaves → Servidores MCP (ex.: DeepWiki) |
-| Extras | BYOK (chave própria), ditado por voz, login social, painel admin, limites diários por modelo |
+| Extras | BYOK (chave própria), ditado por voz, login social, painel admin, limites diários, esforço de raciocínio, gerar arquivos, busca no histórico (RAG) |
 
 ## Diagrama
 
@@ -60,10 +60,10 @@ Navegador ── HTTPS ──▶ Railway: Next.js 16 (telas + /api/**), servidor
 
 ## Banco: pgvector disponível (base para o próximo passo)
 
-Verificado em 28/11/2026 no Postgres do Railway (PostgreSQL 18.7): a extensão **pgvector 0.8.7** está disponível e foi
-habilitada com `CREATE EXTENSION IF NOT EXISTS vector` (teste de distância cosseno OK). Nenhuma tabela usa vetores ainda.
-Próximo passo planejado: a tool `buscar_no_historico` — RAG híbrido (pgvector + full-text do Postgres) sobre as mensagens
-de cada conversa, para recuperar detalhes exatos depois de uma compactação.
+Verificado em 28/11/2026 no Postgres do Railway (PostgreSQL 18.7): a extensão **pgvector 0.8.7** está disponível e
+habilitada. Ela já é usada pela tool **`buscar_no_historico`**: RAG híbrido (pgvector com índice HNSW + full-text em
+português com índice GIN, fundidos por Reciprocal Rank Fusion) sobre as mensagens de cada conversa, com embeddings do
+`gemini-embedding-2`. O modelo usa principalmente depois de uma compactação, para recuperar detalhes exatos que o resumo perdeu.
 
 ## Limitações conhecidas e próximos passos
 
@@ -79,7 +79,7 @@ de cada conversa, para recuperar detalhes exatos depois de uma compactação.
 
 ```bash
 pnpm install
-docker run -d --name prism-pg -e POSTGRES_PASSWORD=dev -e POSTGRES_DB=prism -p 5433:5432 postgres:17-alpine
+docker run -d --name prism-pg -e POSTGRES_PASSWORD=dev -e POSTGRES_DB=prism -p 5433:5432 pgvector/pgvector:pg17
 cp .env.example .env.local   # preencha DATABASE_URL, BETTER_AUTH_SECRET, ENCRYPTION_KEY e as chaves de IA
 pnpm build && pnpm start      # migrations e seed rodam sozinhos no boot
 ```

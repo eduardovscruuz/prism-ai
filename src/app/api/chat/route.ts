@@ -45,6 +45,7 @@ import { systemPrompt } from "@/server/llm/system-prompt";
 import { rateLimit } from "@/server/rate-limit";
 import { enabledToolsFor, toolErrorMessage } from "@/server/tools";
 import { mcpToolsFor } from "@/server/mcp";
+import { indexMessage } from "@/server/rag";
 import { isProviderBudgetError, PROVIDER_BUDGET_MESSAGE } from "@/server/platform";
 import { fileIdsIn, resolveAttachmentsForModel } from "@/server/chat/attachments";
 import { FILE_URL_PATTERN, getOwnedFilesMeta } from "@/server/files/storage";
@@ -152,12 +153,22 @@ export const POST = handler(async (req: Request) => {
   if (!text.trim() && attachmentIds.length === 0) throw new HttpError(400, "Mensagem vazia.");
 
   if (!credential.byok) await countDailyMessage(user.id, model.id);
+  const indexInBackground = (m: { id: string; seq: number; role: string; parts: unknown }) =>
+    void indexMessage({
+      messageId: m.id,
+      conversationId: conversation.id,
+      userId: user.id,
+      seq: m.seq,
+      role: m.role,
+      parts: m.parts as TinyUIMessage["parts"],
+    }).catch((error) => console.error("[rag] falha ao indexar", error));
 
   const userRow = await appendMessage({
     conversationId: conversation.id,
     role: "user",
     parts: message.parts,
   });
+  indexInBackground(userRow);
   if (attachmentIds.length > 0) {
     await db
       .update(filesTable)
@@ -231,7 +242,11 @@ export const POST = handler(async (req: Request) => {
       const build = async (keepAllRecent = true, truncatePdfs = false) => {
         const active = allMessages.filter((m) => (m.metadata?.seq ?? 0) > (summary?.coversUntilSeq ?? 0));
         const resolved = await resolveAttachmentsForModel(active, model, user.id, { truncatePdfs });
-        const instructions = systemPrompt() + (summary ? `\n\nResumo da conversa até aqui:\n${summary.content}` : "");
+        const instructions =
+          systemPrompt() +
+          (summary
+            ? `\n\nResumo da conversa até aqui:\n${summary.content}\n\nO histórico anterior foi resumido. Se precisar de um detalhe exato que não está no resumo, use a tool buscar_no_historico.`
+            : "");
         const breakdown = estimateBreakdown({
           instructions: systemPrompt(),
           tools,
@@ -392,6 +407,7 @@ export const POST = handler(async (req: Request) => {
         calls.map((c) => c.callId),
         saved.id,
       );
+      indexInBackground(saved);
       const generated = parts
         .filter((p) => p.type === "tool-gerar_arquivo")
         .map((p) => (p as { output?: { fileId?: string } }).output?.fileId)

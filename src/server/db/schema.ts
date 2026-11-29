@@ -13,6 +13,7 @@ import {
   unique,
   uniqueIndex,
   uuid,
+  vector,
 } from "drizzle-orm/pg-core";
 
 const bytea = customType<{ data: Buffer; driverData: Buffer }>({
@@ -472,3 +473,36 @@ export const platformSpendAdjustments = pgTable("platform_spend_adjustments", {
   createdBy: text(),
   createdAt: createdAt(),
 });
+
+const tsvector = customType<{ data: string }>({ dataType: () => "tsvector" });
+
+/**
+ * Índice do histórico para a tool `buscar_no_historico` (RAG híbrido): cada mensagem vira
+ * trechos com embedding (pgvector, cosseno) e tsvector em português (full-text do Postgres).
+ */
+export const messageChunks = pgTable(
+  "message_chunks",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    messageId: uuid()
+      .notNull()
+      .references(() => messages.id, { onDelete: "cascade" }),
+    conversationId: uuid()
+      .notNull()
+      .references(() => conversations.id, { onDelete: "cascade" }),
+    userId: userId(),
+    seq: integer().notNull(),
+    role: text().notNull(),
+    chunkIndex: integer().notNull(),
+    content: text().notNull(),
+    // Null se o embedding falhar: o trecho continua achável pelo full-text.
+    embedding: vector({ dimensions: 768 }),
+    tsv: tsvector().generatedAlwaysAs(sql`to_tsvector('portuguese', content)`),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index().on(t.conversationId, t.seq),
+    index("message_chunks_embedding_hnsw").using("hnsw", t.embedding.op("vector_cosine_ops")),
+    index("message_chunks_tsv_gin").using("gin", t.tsv),
+  ],
+);

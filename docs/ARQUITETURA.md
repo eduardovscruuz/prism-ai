@@ -606,3 +606,5 @@ Usuários (foto, nome, e-mail, status, saldo e gasto em US$, criado em, último 
 - **Uso:** seções "Créditos Prism AI" e "Minhas chaves" (BYOK por provedor, custo estimado).
 - **pgvector 0.8.7** habilitado no Postgres (base para RAG do histórico).
 - **Visual:** Administração como painel único (indicadores + Usuários, Convites, Orçamento, Catálogo), logos dos provedores, nomes em português e tabelas mais legíveis.
+- **RAG do histórico:** `message_chunks` (embedding 768 + tsvector PT) e tool `buscar_no_historico` (pgvector + full-text, RRF). Indexação ao salvar cada mensagem; busca isolada por conversa.
+- **Correção de concorrência:** registro de uso trava o usuário antes de inserir (sem deadlock entre título e resposta).

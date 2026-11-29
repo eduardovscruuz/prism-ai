@@ -75,3 +75,23 @@ describe("isolamento entre usuários (IDOR)", () => {
     await expect(getOwnedConversation(b.id, randomUUID())).rejects.toMatchObject({ status: 404 });
   });
 });
+
+describe("cobranças simultâneas", () => {
+  it("várias chamadas ao mesmo tempo debitam tudo sem deadlock", async () => {
+    const { recordLlmCall } = await import("@/server/credits");
+    const u = await createUser({ status: "active" });
+    await applyLedgerEntry({ userId: u.id, delta: 10_000, reason: "admin_adjust" });
+    const haiku = (await getModel("claude-haiku-5-5"))!;
+    const results = await Promise.all(
+      Array.from({ length: 8 }, (_, i) =>
+        recordLlmCall({ ctx: ctx(), userId: u.id, purpose: i % 2 ? "title" : "chat", model: haiku, byok: false, usage: { inputTokens: 1_000, cachedInputTokens: 0, outputTokens: 1_000 } }),
+      ),
+    );
+    const total = results.reduce((a, r) => a + r.credits, 0);
+    const { db: database } = await import("@/server/db");
+    const { user: users } = await import("@/server/db/schema");
+    const { eq } = await import("drizzle-orm");
+    const [row] = await database.select({ b: users.creditBalance }).from(users).where(eq(users.id, u.id));
+    expect(row.b).toBe(10_000 - total);
+  });
+});
